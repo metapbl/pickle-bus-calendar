@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+.shiftcal_data/
+restored_payload.json
+.DS_Store
