@@ -1,5 +1,31 @@
+# 개인 데이터 및 백업 파일 (커밋 방지)
+*.zip
+*.db
+*.sqlite
+*.sqlite3
+shiftmanpro_backup.json
+alarm_history.json
+restored_payload.json
+.shiftcal_data/
+data_backup/
+
+# 환경변수 및 비밀값
+.env
+.env.*
+*.pem
+*.key
+
+# Python / 가상환경
 __pycache__/
 *.py[cod]
-.shiftcal_data/
-restored_payload.json
+*$py.class
+.venv/
+venv/
+
+# 로그 / 임시 파일 / OS / 편집기
+*.log
+*.tmp
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/

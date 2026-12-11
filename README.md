@@ -1,16 +1,14 @@
 # 🚌 교대 근무표 (pickle-bus-calendar)
 
-교대 근무자를 위한 달력 미니앱입니다. 근무·휴무·메모를 달력에 적고, 연차·통계를 보며,
-**나는교대자다 Pro** 백업 `.zip` 을 그대로 올려 복원할 수 있습니다.
+**피클(Pickle) 미니앱 전용 코드파일**입니다. 교대 근무자를 위한 달력 미니앱으로, 근무·휴무·메모를 달력에 적고 연차·통계를 보며, **나는교대자다 Pro** 백업 `.zip` 을 그대로 올려 복원할 수 있습니다.
 
-이 저장소는 **개인정보가 없는 빈 껍데기**입니다. 이름·입사일·근무·메모는 0건이고,
-`.zip` 을 복원하면 내 기록이 그대로 돌아옵니다.
+이 저장소는 **개인정보가 없는 빈 껍데기**입니다. 이름·입사일·근무·메모는 0건이고, `.zip` 을 복원하면 내 기록이 그대로 돌아옵니다.
 
 ## 실행 방법
 
-### 1) 정적 웹 (서버 없이)
+### 1) 피클(Pickle) 미니앱 / 정적 웹 (서버 없이)
 
-`index.html` 하나만 있으면 됩니다. 아무 정적 호스팅(GitHub Pages 등)에 올리거나,
+피클 미니앱 환경 또는 정적 호스팅(GitHub Pages 등)에서는 `index.html` · `data.js` · `bus.png`만으로 동작합니다.
 
 ```bash
 python3 -m http.server 8000
@@ -22,7 +20,7 @@ python3 -m http.server 8000
 브라우저 안에서(`DecompressionStream` / `CompressionStream`) 처리됩니다.
 (같은 브라우저·같은 주소에서만 유지됩니다. 기기를 바꾸면 `.zip` 으로 옮겨 주세요.)
 
-### 2) Python (선택)
+### 2) Python 백엔드 (선택)
 
 ```bash
 pip install -r requirements.txt
@@ -50,3 +48,4 @@ PORT=9000 python app.py  # 포트 변경
 | `app.py` | (선택) Python 서버 — `/api/load`, `/api/import-zip`, `/api/export-zip` |
 | `bus.png` | 아이콘 |
 | `requirements.txt` | `flask` |
+| `LICENSE` | MIT License |
