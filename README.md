@@ -1,0 +1,52 @@
+# 🚌 교대 근무표 (pickle-bus-calendar)
+
+교대 근무자를 위한 달력 미니앱입니다. 근무·휴무·메모를 달력에 적고, 연차·통계를 보며,
+**나는교대자다 Pro** 백업 `.zip` 을 그대로 올려 복원할 수 있습니다.
+
+이 저장소는 **개인정보가 없는 빈 껍데기**입니다. 이름·입사일·근무·메모는 0건이고,
+`.zip` 을 복원하면 내 기록이 그대로 돌아옵니다.
+
+## 실행 방법
+
+### 1) 정적 웹 (서버 없이)
+
+`index.html` 하나만 있으면 됩니다. 아무 정적 호스팅(GitHub Pages 등)에 올리거나,
+
+```bash
+python3 -m http.server 8000
+# 브라우저에서 http://127.0.0.1:8000/ 열기
+```
+
+브라우저에서 `index.html` 을 직접 열어도 됩니다.
+서버가 없을 때는 복원본이 브라우저 `localStorage` 에 저장되고, `.zip` 해제·생성도
+브라우저 안에서(`DecompressionStream` / `CompressionStream`) 처리됩니다.
+(같은 브라우저·같은 주소에서만 유지됩니다. 기기를 바꾸면 `.zip` 으로 옮겨 주세요.)
+
+### 2) Python (선택)
+
+```bash
+pip install -r requirements.txt
+python app.py            # http://127.0.0.1:8000
+PORT=9000 python app.py  # 포트 변경
+```
+
+서버로 열면 복원본이 `DATA_DIR`(기본 `.shiftcal_data/`)에 남아 브라우저를 바꿔도 유지됩니다.
+
+## 백업 `.zip` 복원 / 내려받기
+
+**설정 → 복원하기(.zip)** 에서 나는교대자다 Pro 백업 파일을 고르면 바로 복원됩니다.
+근무·메모와 함께 `preferences` 의 `MINICAL_*`(이름·입사일·모닝콜)까지 돌아옵니다.
+순정 Pro 백업(`MINICAL_*` 없음)은 근무·메모만 복원하고 오류 없이 지나갑니다.
+
+**설정 → 백업하기(.zip)** 은 지금 화면의 근무·메모와 대기 중 변경을 담은
+나는교대자다 Pro 백업 형식 `.zip` 을 내려받습니다.
+
+## 파일
+
+| 파일 | 설명 |
+| --- | --- |
+| `index.html` | 앱 화면 전체(HTML·CSS·JS 한 파일) |
+| `data.js` | 빈 데이터 껍데기 — `work:{}`, `memos:{}`, 공휴일 표만 |
+| `app.py` | (선택) Python 서버 — `/api/load`, `/api/import-zip`, `/api/export-zip` |
+| `bus.png` | 아이콘 |
+| `requirements.txt` | `flask` |

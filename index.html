@@ -1,0 +1,3539 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0D12">
+<title>버스 근무표</title>
+<!-- v1.3.18 (2026-12-11): 포커스 카드 우측 여유 확보 · 모닝콜 기본 시간 `저장` 버튼 제거 —
+     · 상단 포커스 카드(.fcard.v2) 좌우 배분을 `1.44fr 1fr`(좌 58.5%) → `1fr 48%` 로.
+       우측 칸이 카드 안쪽 폭의 48%(360px 161.3 · 384 172.8 · 411 185.8px)를 갖고, 두 행이 그 안에서
+       가운데 정렬돼 좌우 여백이 생겼다. 좌측은 남는 52%(360 174.7 · 384 187.2 · 411 201.3px)를 받는다.
+       → `다음근무 12.22(화) ❙시프트 D-10` 과 `내일 ❙단축휴일 · 모닝콜 08:00` 이 360·384·411px 다크/라이트에서
+         잘림·줄바꿈·겹침 0 (v1.3.17 은 우측 칸이 4px 모자라 `08:00`·`D-10` 끝이 잘렸다).
+     · 구분선을 `::after`(left 58.5%) → `.fc-r::before`(우측 칸 왼쪽 끝)로 옮겨 두 칸 경계와 언제나 일치.
+     · 좌측 여백·간격 조임 — 화살표 15→13/11/10px, 날짜·배지 간격 5→3/2.5/2px, 카드 좌우 패딩 7·2→2px,
+       배지 17→16.6px, 상대일 자간 -1.7→-1.9px. 그래도 넘치면 fitFocusCard() 가 --fcl 을 0.02씩 낮춰
+       (최소 0.82) 상대일·4글자 배지 잘림 0 으로 맞춘다.
+     · 모닝콜 기본 시간 카드의 `저장` 버튼 제거 — `오전 근무일`·`그 외 날` 시각 입력이 바뀌는 즉시 저장
+       (이름·입사일과 같은 방식 · renderAll → 변경 내역·배지 갱신). 기본값(06:00 / 08:00)과 같아지면
+       저장값을 지워 변경 건에서 자동으로 빠진다. 상태 칩(`기본값`/`변경 N건`)은 카드 오른쪽 끝으로.
+       우측 열 컨트롤은 5개, 폭 126px · 가운데 정렬은 그대로.
+     · 레이아웃·문구·기능·저장값은 v1.3.17 과 같다(위 네 가지 외 변경 없음). -->
+<!-- v1.3.17 (2026-12-11): `미니앱 수정하기` 1행 복귀 · 우측 열 6개 가운데 정렬 · 탭 `설정` · 0건 스크롤 없음 —
+     · 하단 우측 `미니앱 수정하기`(#appEdit)를 2행(`미니앱` / `수정하기`)에서 다시 1행 `✎ 미니앱 수정하기` 로.
+       126px 상자 안에서 줄바꿈·잘림 없이 한 줄로 들어가도록 아이콘 12px · 간격 4px · 글자 12px · 좌우 패딩 5px 로 실측 맞춤
+       (내용 97.02px / 안쪽 114px · 여유 17px, 320~411px 잘림 0). 글꼴이 넓은 기기는 fitAppEdit() 가 --eds 를 낮춘다.
+     · 우측 열 6개 컨트롤(`저장` 버튼 · `오전 근무일`·`그 외 날` 시각 · `이름` · `입사일` · `미니앱 수정하기`)의
+       내부 콘텐츠를 모두 가운데 정렬로 통일 — `.mxnm`(#nameInput)을 `text-align:right` → `center`,
+       `.mxsave`·`.mxhire .mxdate`·`.mxedit` 도 `text-align:center`(입사일은 값+아이콘 flex 가운데).
+     · 하단 왼쪽 데이터 표기를 2행으로 — `저장된 데이터 : 근무 5,226일 · 메모 1,468건`(공휴일 건수는 뺐다) / `버전 v1.3.17`.
+       360·384·411px 모두 1줄 유지(fitDataNote() 가 --dnote-fs 를 낮춤 — 360px 에서 9.2px).
+     · 다섯 번째 탭 이름 `변경` → `설정`(대기 건수 배지는 그대로 `설정 5` 처럼).
+     · 설정 탭 0건 빈 목록 상자를 140px → min-height 88px 로 낮춰 384×790 한 화면(세로 스크롤 0)에 맞췄다.
+     · 레이아웃·문구·기능·저장값은 v1.3.16 과 같다(위 다섯 가지 외 변경 없음). -->
+<!-- v1.3.16 (2026-12-11): 우측 열 폭 통일 · `미니앱 수정하기` 하단 우측 이동 —
+     · 변경 탭 우측 컨트롤 6개의 가로폭을 `--rw:126px` 하나로 통일 — `모닝콜 기본 시간` 카드의 `저장` 버튼,
+       `오전 근무일`·`그 외 날` 시각 입력창, `설정 · 관리` 카드의 `이름`·`입사일` 입력창, 하단 `미니앱 수정하기`.
+       360·384·411px 모두 `2026-01-01 📅`·`오전 04:30 🕒`가 잘리지 않고, 6개의 좌·우 끝이 한 줄로 맞는다.
+     · `설정 · 관리` 카드의 전체 폭 `미니앱 수정하기` 행을 없애고, 맨 아래 데이터·버전 줄 오른쪽으로 옮겼다.
+       버튼은 같은 폭 · 높이 40px · 글자 2행(`미니앱` / `수정하기`), href(prompt:캘린더 미니앱을 수정하고 싶습니다.)는 그대로.
+     · 좌측 데이터는 3행 — `저장된 데이터` / `근무 5,226일 · 공휴일 1,919일 · 메모 1,468건` / `버전 v1.3.16`.
+       왼쪽 칸 폭(360px 에서 178px)에 맞춰 fitDataNote() 가 모든 데이터 줄의 글자를 0.1px씩 줄인다(최소 8.2px).
+     · 레이아웃·문구·기능·저장값은 v1.3.15 와 같다(위 세 가지 외 변경 없음). -->
+<!-- v1.3.15 (2026-12-11): 상단 헤더 그라데이션 제거 · 변경 내역 버튼 2행 · 입사일 입력창 통일 —
+     · `header.top` 배경을 `linear-gradient(var(--bg) 76%, rgba(0,0,0,0))` → 단색 `var(--bg)` 로.
+       헤더 아래로 스크롤 내용이 비쳐 흐려지던 띠가 사라지고, 다크·라이트 모두 배경과 같은 단색이 된다.
+     · `변경 내역` 카드 버튼을 2행으로 — 1행 전체 폭 `[구글 캘린더 적용]`(앰버 주 버튼),
+       2행 2열 `[백업하기 .zip]` | `[복원하기 .zip]`(같은 높이·같은 sec 스타일).
+       `설정 · 관리` 카드에 있던 `백업으로 복원하기 .zip` 을 이 2행 오른쪽으로 옮기고 라벨을 `복원하기` 로 줄였다.
+       복원 방식(label+숨은 파일 입력 → /api/import-zip → 카드 안 결과 상자)은 v1.3.14 그대로다.
+     · `설정 · 관리` 카드는 이름 → 입사일 → 미니앱 수정하기 → 데이터·버전 2행으로 한 줄 간결해졌다.
+     · `입사일` 값을 `모닝콜 기본 시간`·`이름` 입력창과 같은 둥근 테두리 상자(높이 36·테두리·배경·패딩·radius 9)로 감쌌다.
+     · 레이아웃·문구·기능·저장값은 v1.3.14 와 같다(위 세 가지 외 변경 없음). -->
+<!-- v1.3.14 (2026-12-11): `.zip` 전체 백업·복원 —
+     · `백업하기 .zip` 이 preferences 에 미니앱 개인 설정도 함께 담는다(나는교대자다 Pro 키는 그대로):
+       MINICAL_NAME(이름) · MINICAL_HIREDATE(입사일) · MINICAL_ALARM_AM/OTHER(기본 모닝콜) ·
+       MINICAL_DAY_ALARMS(날짜별 일일 모닝콜 {날짜: HH:MM})
+     · 설정·관리 카드에 `백업으로 복원하기 (.zip)` — 숨은 파일 입력을 label 이 연다.
+       고르면 바로 /api/import-zip 으로 보내 복원한다(2안 · 확인 단계 없음). 순정 Pro .zip(MINICAL_* 없음)도
+       근무·메모만 복원하고 오류 없이 지나간다. 백엔드는 DATA_DIR/restored_payload.json 에 남겨
+       /api/load 가 data.js 보다 최신이면 우선 내려주므로 닫았다 열어도 복원 상태가 유지된다.
+     · 복원하면 대기 중이던 변경(override_*·alarm_override_*)은 백업 시점 내용으로 대체되고,
+       결과(복원 일수·메모 건수·개인 설정 포함 여부)를 카드 안에 남긴다.
+     · `미니앱 수정하기` prompt 문구를 제목에 맞춰 한 줄 `캘린더 미니앱을 수정하고 싶습니다.` 로 바꿈
+     · 헤더 글자 크기는 v1.3.13 의 -2px 그대로(이름 11.8 / 님·인사말 9.8) -->
+<!-- v1.3.13 (2026-12-11): 상단 헤더 9안-c + 이름 설정 + prompt 줄바꿈 수정 —
+     · 헤더 — 좌 `🚌 캘린더`(22px/800, '입사 2016년 09월 10일'은 화면에서 뺌) · 가운데 2행
+       (이름 11.8px/800 + 님 9.8px/400 · 인사말 9.8px/400, 제목과 근속 사이 정중앙) ·
+       우 2행(`10년 3개월` / `5호봉`, .tn/.hb) · 끝 `🌙` · 헤더 높이 ~40px 그대로
+     · 인사말 윗부분이 잘리지 않게 .say 의 line-height 를 1.33배로 넉넉히, 잘라내는 상자(overflow:hidden) 없음
+     · 설정·관리 카드에 `이름` 입력칸 — localStorage(userName, 기본 사용자), 타이핑 즉시 저장·헤더 반영
+     · `미니앱 수정하기` prompt — %0A(글자로 노출)와 &#10;(줄바꿈 → 앱이 링크를 버림) 둘 다 안 돼서
+       한 줄 `버스 근무표 미니앱을 수정해 주세요. ● 바꿀내용:` 로 정리(prompt: 는 한 줄·120자 제한) -->
+<!-- v1.3.12 (2026-12-11): 구분자·데이터 단위·스위치 분리 —
+     · 달력 우하단 카드 요약 '총 31일 중 | 근무 17일 · 휴일 14일 · 잔여연차 9일' — '중' 뒤 `|`, 항목 사이 `·`
+     · 통계 탭 연간·월간 '총 365일 중 | 근무 x일 · 휴일 y일' 도 같은 구분자
+     · 변경 탭 하단 데이터 2행 — 1행 '저장된 데이터 : 근무 5,226일 · 공휴일 1,919일 · 메모 1,468건'(단위 포함),
+       2행 '버전 v1.3.12' · 넘칠 때만 글자를 0.1px씩 줄이는 fitDataNote()
+     · `구글 캘린더 적용` prompt 에서 백업 .zip 언급 제거 — '…구글 캘린더와 data.js에 양방향 동기화한 뒤…'
+     · `미니앱 수정하기` prompt 기본 문구에 줄바꿈(%0A) — '…수정해 주세요.' / '● 바꿀내용:' / (빈 줄)
+     · 백엔드: /api/load 가 downloads/ 옛 .zip 대신 data.js 최신 근무·메모를 우선 사용,
+       /api/export-zip 은 data.js 최신값 + overrides 를 기준 zip 템플릿에 반영해 메모리에서만 만든다 -->
+<!-- v1.3.11 (2026-12-11): 변경 탭을 시안 v2 1안(3단 컴팩트 카드형)으로 개편 —
+     · 카드 3장: ① 변경 내역(목록 + [구글 캘린더 적용][백업하기 .zip] 2열 한 줄 + 안내 한 줄)
+       ② 모닝콜 기본 시간(오전 근무일 · 그 외 날, 우측 저장) ③ 설정·관리(입사일 → 미니앱 수정하기 → 데이터·버전 2행)
+     · '공휴일 변경 요청' → '미니앱 수정하기'(하단 설정·관리 카드), '반영 요청' → '구글 캘린더 적용'(변경 내역 카드)
+     · 안내 문구 '구글 캘린더에 적용하면 변경 숫자가 사라집니다.' · 0건이면 적용 버튼만 비활성(백업은 활성)
+     · 데이터 표기를 2행으로 분리 — '근무 5,226 · 공휴일 1,919 · 메모 1,464' / '버전 v1.3.11'
+     · 0건·N건 모두 버튼 줄 y좌표가 같아 화면이 튀지 않는다(목록 자리 140px 고정) · 달력·연차·통계·검색 탭은 그대로 -->
+<!-- v1.3.10 (2026-12-11): 달력 우하단 카드 상단 요약을 한 줄로 — '총 31일 중 근무 17일 휴일 14일 잔여연차 9일'.
+     · 폰트 크기를 폭에 비례(clamp)해 키우고, 실제 폭은 JS(fitMsumTop)가 재어 넘칠 때만 0.1px씩 줄인다(최소 8.4px)
+       → 360·384·411px 모두 줄바꿈 0·가로 잘림 0, 잔여연차가 두 자리(10일 이상)가 되는 달도 한 줄 유지
+     · 숫자는 모노·굵게·밝은 색으로 강조하고 크기는 글자의 6%만 키운다(20%로 키우면 한 줄이 안 들어가 글자를 0.4px 줄여야 함)
+     · 두 줄이던 v1.3.9가 되찾아 두었던 카드 안쪽 여백·블록 간격을 원래대로(5px 6px · gap 6px · 항목 줄 간격 2px) 돌려
+       막대·캡슐·항목·카드 높이는 그대로 두고 남는 세로 공간을 숨통으로 되돌림(넘침 0) -->
+<!-- v1.3.9 (2026-12-11): 요약 문구를 '총 N일 중 근무 x일 휴일 y일' 형식으로 통일.
+     · 달력 우하단 카드 — 1행 '총 31일 중 근무 17일 휴일 14일' + 2행 '잔여연차 9일'(두 줄, 320~411px 잘림 0)
+     · 통계 탭 연간 '총 365/366일 중 근무 x일 휴일 y일' · 월간 '총 28~31일 중 근무 x일 휴일 y일'(그 달 달력 일수 기준)
+     · 연차 탭 도넛 — 통계 탭과 같은 렌더러(캡슐 2개 · 바깥선 1.8px · 내부 흰선 1px)로 통일,
+       비어 있던 '남은 연차' 구간을 범례와 같은 녹색(--accent)으로 채움(사용 완료+사용 예정+남은 연차 = 전체 링) -->
+<!-- v1.3.8 (2026-12-10): 연차 탭 상단의 별도 행('연차' 텍스트 + '이번 기간' 버튼)을 없애고, 아래 카드의
+     기간 줄 안에 [연차](좌) · [‹ 2026.09.10 – 2027.09.09  ›](중앙) · [이번 기간](우)로 한 줄 통합.
+     좌·우 칸 1fr 대칭으로 날짜 묶음이 카드 정중앙, 화살표는 날짜 숫자 바로 옆(gap 1px)·상자 없는 셰브런(터치 26px 높이).
+     날짜 글자·화살표 폭은 폭에 비례(clamp)해 320~411px 어디서도 줄바꿈·겹침 0, 상단 25.6px만큼 줄어 384·360px 스크롤 0 -->
+<!-- v1.3.7 (2026-12-10): 인사말 2행을 좌측(버스 근무표)·우측(입사/근속) 블록 사이 '정중앙'으로 —
+     좌우 블록은 자연폭, 남는 가로 여유를 인사말의 좌·우 auto 여백이 똑같이 나눠 두 간격이 항상 같다(실측 차 ≤0.02px)
+     · .hmeta 사이 공백 제거로 우측 블록 폭을 글자 폭에 정확히 맞춤(잉크 바닥 정렬·헤더 높이 40.25px 그대로)
+     · 포커스 카드 오늘 칸: 카드 왼쪽 패딩 5→2, 그만큼 화살표 상자 9→15px(≤400 13, ≤374 12)로 화살표 좌우 여백 확보,
+     날짜 (목)↔배지 간격 1→5px(≤400 4.5, ≤374 4) · 4글자 배지(무급휴일·단축휴일·유급휴일·연차휴가) 잘림 0 유지 -->
+<!-- v1.3.6 (2026-12-10): 헤더 세 덩어리의 '아랫줄' 맞춤 — align-items:flex-end 로 세 블록 바닥을 붙이고
+     --n-title/--n-meta(글자 크기별 잉크 여백 보정)로 제목·인사말 2행째·근속 줄의 글자 바닥을 한 줄로(실측 차 ≤0.4px)
+     · 제목↔인사말 간격 8 → 382px 이상에서 최대 24px(폭에 비례, 인사말 오른쪽 여유 공간 활용) · 포커스 카드 좌측 칸 축소
+     (카드 좌우 패딩 7→5·3→2, 날짜/배지 사이 여백·화살표 10→9px) → 중간 구분선 60.5%→58.5%(≤400 57.2%, ≤374 57%) 왼쪽 이동,
+     우측 섹션 여백 +6.4px(384·411) · 4글자 배지 잘림 0 유지 -->
+<!-- v1.3.5 (2026-12-10): 헤더 아이콘을 국환님 고화질 버스 아이콘(bus.png, 512px)으로 교체 · 제목 '교대 근무표'→'버스 근무표'
+     · 제목 우측 인사말 2행(사용자님 반갑습니다. / 오늘 근무일이면 '안전운행 하세요.', 휴무면 '즐거운 휴일 되세요.')
+     · 글자 +2px 확대 — 제목 22px(≤340 20, ≥760 24), 포커스 카드 오늘 18·날짜 19·배지 17px(360 16.6/17.6/15.8), 색 바 4.5×15
+     · 좌측 칸 60.5%(≤400 59.2%, ≤374 58.9%)로 넓히고 상대일 라벨이 먼저 줄어들게 해 4글자 근무명을 지킴 -->
+<!-- v1.3.3 (2026-12-10): 포커스 카드 좌측 순서 '오늘 ‹ 12.10(목) ❙무급휴일 ›' · 내일/다음근무 라벨 우측 여백 · 좌측 칸 비율 조정(4글자 근무명 잘림 없음)
+     · 그래프 UI 복원 — 근무 3종·휴무 묶음을 각각 r 3.5px 캡슐로 분리(요약·월간·연간 막대·도넛)
+     · 바깥선은 전부 1.8px 하나(불투명), 내부 흰 구분선은 전부 1px 하나(예외 없음) · 연차 계산 기준 선택 포커스도 호봉수와 동일 스타일
+     v1.3.2 (2026-12-10): 선 굵기 1.5px 통일(바깥선·내부 흰 구분선 전부) · 보라 점 제거 · 포커스 카드 좌측 확대 · 일자별 팝업 '임시공휴일' 제거 → 변경 탭 '공휴일 변경 요청'
+     v1.3.0 (2026-12-10): 모닝콜 외 아침 안내 제거(포커스 카드는 모닝콜 시각만) · 일자별 팝업에서 '휴무' 선택 제거(10종) · 임시공휴일 섹션 맨 아래로
+     · 모닝콜 섹션 3단계 — 기록 없는 과거 숨김 / 기록 있는 지난 날은 읽기 전용(통화 완료) / 앞으로 올 날은 일일 시간 수정 + '기본 시간으로 복원'
+     · 변경 탭에 '모닝콜 기본 시간'(오전 근무일·그 외 날) 설정 · 배지에 alarm_override_*·alarm_default_* 합산 · 백엔드 /api/load 가 alarmHistory·alarmDefaults·alarmOverrides 반환
+     v1.2.0 (2026-12-10): 백엔드(app.py)로 최신 나는교대자다 Pro 백업 .zip을 읽어 근무·메모를 화면에 반영 · 변경 탭 '백업 .zip 바로 내려받기'(수정분 포함) · 데이터 요약에 연동 .zip 파일명
+     검색 탭 — 80건 고정 상한 제거, 전체 일치 수집 후 100건씩 표시 + '더 보기(+N건)' · 안내 '검색 결과 총 N건 · M건 표시'
+     v1.1.7 (2026-12-09): 포커스 카드 — D-N을 모닝콜 숫자와 같은 색·크기·굵기로, 카드 배경 그라데이션 제거(단색), '내일'/'다음 근무' 시작점 정렬(우측 2행 그리드)
+     · 연차 탭 — 상단 '근속 N년 · N호봉' 삭제, 계산 기준 행 우측에 '근로기준법 60조'·'임금협정서 4조', 긴 설명 삭제 후 384×790 한 화면 채움
+     · 통계 탭 — 도넛을 '휴일' 회색 묶음 대신 항목별 고유 색으로 분할 · 변경 탭 — 데이터 요약 3줄 + 버전 표시
+     v1.1.3 (2026-12-09): 우하단 요약 카드 1안 외형(민트·블루 그라데이션·12px 라운드) + v1.0.1 단일 누적 막대·색 점 전체 항목
+     v1.1.2 (2026-12-09): 상단 우측 입사·근속 2행 2열 정렬(좌 라벨·우 값)
+     v1.1.1 (2026-12-09): 상단 우측 근속을 "N년 N개월 · N호봉"으로 표기(일수 생략) · 입사/근속 두 줄 시작점 좌측 정렬
+     v1.1.0 (2026-12-09): 날짜 포커스 이동 · 연·월 통합 스위치 · 포커스 일정 카드 · 우하단 요약 카드(수목금토) ·
+     앞뒤 달 흐린 날짜 · 통계 탭 재구성 · 입사일 변경 · 2000~2100 공휴일(음력 테이블 기반) -->
+<style>
+:root{
+  --font: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --r: 14px;
+  /* 달력 칸 높이: 화면 높이(100dvh)에서 위쪽 UI와 아래 8px를 뺀 값을 6주로 나눈 값
+     → 어떤 달이든 6행이 같고, 항상 스크롤 없이 한 화면에 들어온다. JS(fitCalendar)가 실측해 px로 덮어쓴다. */
+  --cellh: clamp(62px, calc((100dvh - 219px) / 6), 104px);
+  --dnfs: clamp(9px, min(2.7vw, calc(var(--cellh) * 0.118)), 11.5px);
+  --wkfs: clamp(7px, min(2.2vw, calc(var(--cellh) * 0.097)), 9.6px);
+  --hfs: clamp(6.6px, min(2vw, calc(var(--cellh) * 0.086)), 8.8px);
+  --mfs: clamp(7px, min(2.2vw, calc(var(--cellh) * 0.094)), 9px);
+  /* 우하단 요약 카드 상단 한 줄 글자 크기 — 폭에 비례해 키우고, 실제 폭은 JS(fitMsumTop)가 재어 줄인다 */
+  --msfs: clamp(9px, calc(2.98vw - 0.36px), 11.2px);
+  --ych: 135px;                          /* 연간 세로 막대 그래프 그리기 높이 */
+}
+html[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0A0D12; --bg2:#070A0E; --panel:#12171F; --panel2:#171E28; --cell:#141B24;
+  --line:#243040; --line2:#1C2531; --text:#E9EEF4; --muted:#8B98A8; --dim:#61707F;
+  --amber:#F5C542; --amber-bg:rgba(245,197,66,.12);
+  --accent:#4ADE80; --sun:#FF7A85; --sat:#7FB2FF;
+  --off:#5A6779;
+  --shadow: 0 12px 28px rgba(0,0,0,.5);
+  --btn:#1E2833; --btn2:#27323F;
+}
+html[data-theme="light"]{
+  color-scheme: light;
+  --bg:#F1F4F9; --bg2:#E7ECF3; --panel:#FFFFFF; --panel2:#F7F9FC; --cell:#FFFFFF;
+  --line:#D7DFEA; --line2:#E6ECF4; --text:#0E1520; --muted:#5B6777; --dim:#8A96A5;
+  --amber:#A87000; --amber-bg:rgba(245,197,66,.20);
+  --accent:#0E9F57; --sun:#D8323F; --sat:#1F5FD0;
+  --off:#AFBCCB;
+  --shadow: 0 8px 20px rgba(16,32,56,.10);
+  --btn:#EFF3F9; --btn2:#E3EAF4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.45;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overflow-x:hidden;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.wrap{max-width:600px;margin:0 auto;padding:0 9px calc(20px + env(safe-area-inset-bottom))}
+
+/* ---------- header ---------- */
+header.top{
+  position:sticky; top:0; z-index:30;
+  background:var(--bg);
+  padding:calc(7px + env(safe-area-inset-top)) 0 6px;
+}
+/* v1.3.13: 상단 헤더 9안-c — 9안-b(이름 13.8 · 님/인사말 11.8)를 2px 줄인 판.
+   좌 `🚌 캘린더`(22px/800) · 가운데 2행(이름 11.8/800 + 님 9.8/400 · 인사말 9.8/400) ·
+   우 `10년 3개월`/`5호봉` 2행 · 끝 `🌙`. 한 줄(~40px) 안에서 양쪽 두 줄의 줄 상자를 같게 맞춘다. */
+.topline{display:flex;align-items:center;gap:8px}
+/* 가운데 블록 — 제목 오른쪽과 근속 블록 왼쪽 사이의 남는 폭을 flex:1 로 다 차지하고
+   그 안에서 두 줄을 가운데 정렬한다. 그래서 두 블록 사이의 정중앙에 선다(9안-b와 같은 방식). */
+.brand{display:flex;align-items:center;gap:7px;min-width:0;flex:0 0 auto}
+/* v1.3.5: 헤더 아이콘을 국환님의 고화질 버스 아이콘(bus.png, 512px)으로 교체.
+   아이콘 자체가 파란 라운드 타일이라 배경·테두리 없이 26px 상자에 꽉 채운다. */
+.mark{width:26px;height:26px;flex:0 0 auto;border-radius:7px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center}
+.mark img{display:block;width:100%;height:100%;object-fit:contain;
+  -webkit-user-drag:none;user-select:none}
+.brand h1{font-size:22px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.9px;white-space:nowrap}
+/* 9안-c 크기 — 이름 11.8 · 님/인사말 9.8. 두 줄 상자 높이는 글자 크기에서 계산해
+   기기 픽셀 밀도(DPR)가 달라도 헤더 높이가 흔들리지 않게 한다(--r1h/--r2h). */
+.topline.o9c{--nmfs:11.8px;--grfs:9.8px;--svfs:clamp(8.8px,2.55vw,10px);
+  --r1h:calc(var(--nmfs) * 1.12);--r2h:calc(var(--grfs) * 1.33)}
+.o9c .mid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center}
+/* 1행 — 이름(800) + 님(400). .nm 을 font-size:0/line-height:0 으로 두어 줄 상자(strut)를 없애고
+   이름의 줄 높이(--r1h)만 남긴다. overflow 는 열어 두어 글자 윗부분이 잘리지 않게 한다. */
+.o9c .mid .nm{display:block;max-width:100%;white-space:nowrap;font-size:0;line-height:0;
+  letter-spacing:0;height:var(--r1h)}
+.o9c .mid .who{font-size:var(--nmfs);line-height:var(--r1h);font-weight:800;color:var(--text);
+  letter-spacing:-.55px}
+.o9c .mid .nim{font-size:var(--grfs);line-height:var(--r1h);font-weight:400;color:var(--muted);
+  letter-spacing:-.2px;margin-left:1px}
+/* 2행 — 인사말. line-height 를 글자 크기의 1.33배로 넉넉히 두어 한글 윗부분이 잘리지 않고,
+   상자 높이도 --r2h 로 고정한다(overflow 는 열어 둔다 — 잘라내는 상자를 만들지 않는다). */
+.o9c .mid .say{display:block;max-width:100%;white-space:nowrap;margin-top:1px;
+  font-size:var(--grfs);line-height:var(--r2h);height:var(--r2h);font-weight:400;color:var(--text);
+  letter-spacing:-.3px}
+/* 우측 근속 2행 — 가운데 1·2행과 같은 줄 상자 높이(--r1h/--r2h)를 써서 세로 높이 균형을 맞춘다.
+   연차 탭의 .hob(호봉 격자)와 겹치지 않도록 .tn/.hb 라는 별도 클래스를 쓴다. */
+.o9c .serv{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;
+  text-align:right;min-width:0}
+.o9c .serv .tn{display:block;font-size:var(--svfs);line-height:var(--r1h);height:var(--r1h);
+  font-weight:800;color:var(--text);letter-spacing:-.3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.o9c .serv .hb{display:block;margin-top:1px;font-size:var(--svfs);line-height:var(--r2h);height:var(--r2h);
+  font-weight:700;color:var(--muted);letter-spacing:-.3px;white-space:nowrap}
+.iconbtn{width:26px;height:26px;border-radius:8px;flex:0 0 auto;background:var(--panel);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.iconbtn:active{background:var(--btn2)}
+
+/* ---------- segmented nav ---------- */
+nav.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;margin:6px 0 7px}
+nav.seg button{min-width:0;border-radius:8px;padding:5px 0 4px;font-size:11.5px;font-weight:600;color:var(--muted);
+  letter-spacing:-.3px;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+nav.seg button.on{background:var(--btn2);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+nav.seg .bdg{font-family:var(--mono);font-size:9.5px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;
+  background:var(--amber);color:#1A1200;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+nav.seg .bdg.zero{display:none}
+
+/* ---------- 포커스 일정 카드 (v1.3.1 A안: 좌 50% / 우 50% 2분할 + 우측 2행) ---------- */
+/* 배경은 단색(--panel) — 그라데이션 글로우 없음 */
+.fcard{position:relative;overflow:hidden;display:flex;align-items:center;gap:5px;width:100%;
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:5px 7px;margin-bottom:6px;text-align:left}
+.fcard:active{background:var(--panel2)}
+/* 좌우 분할 — 왼쪽(오늘·날짜·배지·화살표)이 더 넓다: 4글자 근무명과 'NN일후' 같은 긴 상대일도
+   한 묶음으로 담기게. 구분선은 두 칸이 만나는 지점에 그린다.
+   v1.3.4: 좌측 글자 +2px — 좌측 칸을 넓히고 화살표·간격을 조여 4글자 근무명 잘림 0 유지
+   v1.3.5: 좌측 글자 한 번 더 +2px(오늘 18·날짜 19·배지 17px) — 좌측 칸을 56→60.8%로 더 넓혀
+   우측 2행(최소 146px)은 그대로 두고 좌측에 자리를 넘겼다
+   v1.3.18: 비율을 fr → 퍼센트로 바꿨다. 우측 칸은 카드 안쪽 폭의 48%를 차지하고(칸 안에서 내용은
+   가운데 정렬 → 좌우 여백이 생긴다), 남는 52%가 모두 좌측으로 간다. 구분선은 우측 칸 왼쪽 끝
+   (.fc-r::before)에 그어 두 칸이 만나는 지점과 언제나 정확히 일치한다. */
+.fcard.v2{display:grid;grid-template-columns:minmax(0,1fr) minmax(44%,48%);gap:0;align-items:stretch;
+  padding:5px 2px;min-height:44px;position:relative;overflow:hidden}
+.fcard.v2 .fhalf{display:flex;align-items:center;min-width:0;overflow:hidden}
+/* 좌측: 화살표 안쪽에서 한 묶음으로 가운데 정렬. 좌우 3px 는 글자가 카드 테두리·구분선에
+   닿지 않게 남기는 최소 여백(fitFocusCard 가 이 여백까지 보고 글자를 맞춘다) */
+.fcard.v2 .fc-l{justify-content:center;gap:0;padding:0 3px}
+.fcard.v2 .fc-rel{flex:0 1 auto;flex-shrink:var(--fcrl,1);min-width:0;overflow:hidden;text-overflow:ellipsis;
+  font-size:calc(var(--fcl,1) * clamp(16.6px,4.69vw,18px));font-weight:800;color:var(--text);
+  letter-spacing:-1.9px;white-space:nowrap;line-height:1}
+/* 테두리 없는 화살표 — 아래 연·월 스위치(.sw .arw)와 같은 모양.
+   v1.3.7: 왼쪽 칸 바깥 여백을 줄인 만큼 화살표 상자를 넓혀 글자 좌우에 손가락이 닿을 여유를 준다
+   v1.3.18: 우측 칸에 폭을 넘겨주려고 15 → 13px 로 조금 줄였다(높이 32px 는 그대로) */
+.fcard.v2 .fc-arw2{width:13px;height:32px;display:flex;align-items:center;justify-content:center;
+  background:none;border:0;color:var(--muted);font-size:13px;line-height:1;flex:0 0 auto;padding:0}
+.fcard.v2 .fc-arw2:active{color:var(--text)}
+.fcard.v2 .fc-mid{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;
+  flex:0 1 auto;flex-shrink:var(--fcm,1);overflow:hidden;padding:0;background:none;border:0}
+.fcard.v2 .fc-date{flex:0 0 auto;font-family:var(--mono);
+  font-size:calc(var(--fcl,1) * clamp(17.4px,4.95vw,19px));font-weight:800;
+  letter-spacing:-1.4px;line-height:1.1;white-space:nowrap}
+.fcard.v2 .fc-date em{font-style:normal;font-family:var(--font);
+  font-size:calc(var(--fcl,1) * clamp(11.2px,3.18vw,12.8px));
+  font-weight:600;color:var(--muted);margin-left:0;letter-spacing:-.2px}
+.fcard.v2 .fc-badge{display:inline-flex;align-items:center;gap:1.5px;
+  font-size:calc(var(--fcl,1) * clamp(15.2px,4.33vw,16.6px));
+  font-weight:700;letter-spacing:-1.3px;line-height:1.1;max-width:108px;white-space:nowrap;
+  flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fcard.v2 .fc-badge i{width:4.5px;height:15px;border-radius:2px;flex:0 0 auto;background:var(--c,#8B98A8)}
+.fcard.v2 .fc-badge .t,.fcard.v2 .bsw .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcard.v2 .fc-badge.none{color:var(--dim);font-weight:600}
+/* 우측 2행: 두 행이 '같은 폭 박스'를 공유한다.
+   grid-template-columns:max-content → 칼럼 폭 = 두 행 중 넓은 쪽(가운데 정렬)
+   각 행(.rrow)은 그 박스를 가득 채우는 flex + space-between →
+   1행·2행의 좌측 시작점(내일 / 다음근무)과 우측 끝점(08:00 / D-2)이 정확히 일치한다. */
+/* v1.3.18: 구분선 — 우측 칸의 왼쪽 끝에 세로 1px(위·아래 6px 안쪽). 절대 위치라 grid 행에 끼지 않는다.
+   좌우 4px 패딩이 구분선·카드 오른쪽 테두리와 글자 사이의 여백이 된다. */
+.fcard.v2 .fc-r{padding:0 4px;display:grid;grid-template-columns:minmax(0,max-content);
+  justify-content:center;align-content:center;row-gap:3px;column-gap:0;min-width:0;max-width:100%;
+  position:relative}
+.fcard.v2 .fc-r::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:1px;
+  transform:translateX(-.5px);background:var(--line);pointer-events:none}
+.fcard.v2 .rrow{display:flex;align-items:center;justify-content:space-between;gap:3px;
+  min-width:0;white-space:nowrap;line-height:1;position:relative}
+/* 두 행 사이 가로 헤어라인 */
+.fcard.v2 .rrow + .rrow::before{content:"";position:absolute;left:0;right:0;top:-2px;height:1px;
+  background:var(--line)}
+.fcard.v2 .rlab{flex:0 0 auto;font-size:clamp(11.4px,3.385vw,13px);font-weight:800;color:var(--text);
+  letter-spacing:-.5px;line-height:1;white-space:nowrap;margin-right:3px}
+/* 우측 근무 배지 — 테두리 없이 얇은 색 바 + 글자 */
+.fcard.v2 .bsw{display:inline-flex;align-items:center;gap:3px;flex:0 1 auto;width:fit-content;
+  padding:0;background:none;border:0;border-radius:0;
+  font-size:clamp(9.8px,2.9vw,10.8px);font-weight:700;letter-spacing:-.4px;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1}
+.fcard.v2 .bsw i{width:2.5px;height:9px;border-radius:2px;flex:0 0 auto;background:var(--c,#8B98A8)}
+.fcard.v2 .bsw.none{color:var(--dim);font-weight:600}
+.fcard.v2 .tm{font-family:var(--mono);font-size:clamp(9.5px,2.9vw,10px);font-weight:700;color:var(--text);
+  letter-spacing:-.5px;white-space:nowrap;line-height:1}
+.fcard.v2 .dn{font-family:var(--mono);font-size:clamp(9.5px,2.9vw,10px);font-weight:700;color:var(--text);
+  letter-spacing:-.5px;white-space:nowrap;line-height:1}
+.fcard.v2 .dn.na{color:var(--dim);font-weight:600}
+.fcard.v2 .mi{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:-.2px;white-space:nowrap;line-height:1}
+.fcard.v2 .sep{color:var(--dim);font-size:8.5px;line-height:1}
+/* 모닝콜 묶음(· 모닝콜 08:00) */
+.fcard.v2 .rtime{display:inline-flex;align-items:center;gap:3px;min-width:0;flex:0 1 auto}
+/* 값이 없는 예외 표기('기록 없음' · '없음')는 라벨에 붙여 둔다 */
+.fcard.v2 .rgrp{display:inline-flex;align-items:center;gap:3px;min-width:0;flex:0 0 auto}
+/* 다음근무 날짜 */
+.fcard.v2 .nd{font-family:var(--mono);font-size:clamp(9.2px,2.72vw,9.8px);font-weight:700;
+  color:var(--muted);letter-spacing:-.5px;line-height:1;white-space:nowrap;flex:0 0 auto}
+.fcard.v2 .nd em{font-style:normal;font-family:var(--font);font-size:clamp(8.4px,2.5vw,9px);
+  font-weight:600;color:var(--dim);margin-left:.5px;letter-spacing:-.2px}
+/* 행의 오른쪽 끝(값) — 모닝콜 시각 · D-N · 없음 */
+.fcard.v2 .rval{margin-left:auto;display:inline-flex;align-items:center;gap:3px;min-width:0;flex:0 0 auto}
+
+/* 좌측 반쪽 폭 조임 — 4글자 배지(무급휴일·단축휴일)가 좌측에서 잘리지 않게
+   v1.3.5: 글자 +2px에 맞춰 좌측 비중을 56.7→59.2%로 */
+@media (max-width:400px){
+  .topline.o9c{--svfs:clamp(8.6px,2.5vw,9.4px)}
+  .fcard.v2 .fc-l{gap:0;padding:0 2.5px}
+  .fcard.v2 .fc-mid{gap:2.5px;padding:0}
+  .fcard.v2 .fc-badge{gap:.5px;letter-spacing:-1.8px;max-width:102px}
+  .fcard.v2 .fc-badge i{width:4px;height:14.5px}
+  .fcard.v2 .fc-arw2{width:11px}
+  .fcard.v2 .fc-rel{letter-spacing:-1.9px;flex-shrink:var(--fcrl,20)}
+  .fcard.v2 .fc-date{letter-spacing:-1.7px}
+  .fcard.v2 .fc-r{padding:0 3.5px}
+}
+@media (max-width:374px){
+  .topline{gap:6px}
+  .topline.o9c{--svfs:8.6px;gap:5px}
+  .fcard.v2 .fc-arw2{width:10px;font-size:12px}
+  .fcard.v2 .fc-mid{gap:2px;padding:0}
+  .fcard.v2 .fc-badge{gap:.5px;letter-spacing:-1.8px;max-width:96px}
+  .fcard.v2 .fc-badge i{width:3.5px;height:13.8px}
+  .fcard.v2 .fc-rel{font-size:calc(var(--fcl,1) * 16.6px);letter-spacing:-2px;flex-shrink:var(--fcrl,20)}
+  .fcard.v2 .fc-date{font-size:calc(var(--fcl,1) * 17.6px);letter-spacing:-1.8px}
+  .fcard.v2 .fc-date em{font-size:calc(var(--fcl,1) * 12px)}
+  .fcard.v2 .fc-badge{font-size:calc(var(--fcl,1) * 15.4px)}
+  .fcard.v2 .fc-r{padding:0 3px}
+  .fcard.v2 .rrow{gap:1.5px}
+}
+
+/* ---------- 연·월 스위치 ---------- */
+.mbar{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+.sw{display:flex;align-items:center;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  overflow:hidden;flex:1 1 auto;min-width:0}
+.sw .arw{width:22px;height:27px;display:flex;align-items:center;justify-content:center;color:var(--muted);
+  font-size:13px;line-height:1;flex:0 0 auto}
+.sw .arw:active{background:var(--btn2)}
+.sw .lab{flex:1 1 auto;min-width:0;padding:4px 2px;font-family:var(--mono);font-size:11.5px;font-weight:700;
+  text-align:center;letter-spacing:-.5px;white-space:nowrap;color:var(--text)}
+.sw .lab:active{background:var(--btn2)}
+.mbar #swY{flex:1 1 58px}
+.mbar #swM{flex:1 1 42px}
+.ghost{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 8px;font-size:10.5px;
+  font-weight:600;color:var(--muted);white-space:nowrap;flex:0 0 auto;line-height:1.3}
+.ghost:active{background:var(--btn2)}
+
+/* ---------- calendar ---------- */
+.dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-bottom:3px}
+.dow span{text-align:center;font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.2px;line-height:1.2}
+.dow span:first-child{color:var(--sun)}
+.dow span:last-child{color:var(--sat)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,var(--cellh));
+  grid-auto-rows:var(--cellh);gap:2px}
+.cell{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;gap:1px;justify-content:flex-start;
+  padding:2px 1px 3px;background:var(--cell);border:1px solid var(--line2);border-radius:7px;text-align:center;
+  overflow:hidden;align-items:stretch;cursor:pointer;-webkit-user-select:none;user-select:none}
+.cell:active{background:var(--btn)}
+.cell:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.cell .dnum{flex:0 0 auto;min-height:1.15em;line-height:1.15;font-family:var(--mono);font-size:var(--dnfs);
+  font-weight:700;color:var(--muted);letter-spacing:-.4px}
+.cell.sun .dnum{color:var(--sun)}
+.cell.sat .dnum{color:var(--sat)}
+.cell.hol .dnum{color:var(--sun)}
+/* 오늘: 점 하나로 조용히 구분 (포커스 테두리는 따로) */
+.cell.today .dnum{color:var(--text)}
+.cell.today .dnum::before{content:"";display:inline-block;margin-right:2px;width:3.5px;height:3.5px;
+  border-radius:50%;background:var(--accent);vertical-align:1.5px}
+.cell.ov .dnum::after{content:"";display:inline-block;margin-left:2px;width:3px;height:3px;border-radius:50%;
+  background:var(--amber);vertical-align:middle}
+/* 포커스: 어느 날짜든 이동하는 테두리 */
+.cell.focus{border-color:var(--amber);box-shadow:0 0 0 1.5px var(--amber);background:var(--panel2)}
+.cell.focus.today{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
+/* 앞뒤 달 날짜: 흐리게, 편집 불가 */
+.cell.adj{opacity:.38;background:transparent}
+.cell.adj:active{background:var(--btn)}
+.swork{flex:0 0 auto;height:1.45em;line-height:1.45em;font-size:var(--wkfs);font-weight:700;letter-spacing:-.45px;
+  padding:0;border-radius:3px;white-space:nowrap;overflow:hidden;background:var(--sw-bg);color:var(--sw-fg);
+  border-left:2px solid var(--sw-c)}
+.swork.empty{background:transparent;border-left:0}
+.sholi{flex:0 0 auto;height:auto;width:100%;min-width:0;line-height:1.3;font-size:var(--hfs);color:var(--amber);
+  letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sholi.two{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;
+  word-break:keep-all;overflow-wrap:anywhere}
+.sholi.sub{display:block;white-space:normal}
+.sholi.sub i{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smemo{flex:0 0 auto;display:flex;align-items:flex-start;gap:0;width:100%;min-width:0;height:auto;overflow:hidden;
+  font-size:var(--mfs);line-height:1.2;letter-spacing:-.25px;color:var(--muted);text-align:left}
+.smemo .dot{flex:0 0 auto;width:4.5px;font-weight:700;line-height:1.2;opacity:.85}
+.smemo .stxt{flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;word-break:break-all;overflow-wrap:anywhere}
+.smemo .more{flex:0 0 auto;font-style:normal;color:var(--amber);font-size:.94em;line-height:1.2;margin-left:1px}
+
+/* ---------- 우하단 요약 카드 (수목금토 4칸) — 1안 외형 + v1.0.1 누적 막대·색 점 항목 ---------- */
+/* v1.3.10: 상단 요약이 다시 한 줄이 되어 세로 6px가 남으므로, v1.3.9가 되찾아 두었던 여백(5px 6px · gap 6px)을 돌려준다.
+   막대·캡슐·항목·카드 높이(달력 한 칸)는 그대로이고 넘침은 0 — 항목 3줄짜리 달(예: 2월)도 카드 안에 들어온다. */
+.msumbox{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-width:0;overflow:hidden;text-align:center;
+  padding:5px 6px;
+  background:linear-gradient(135deg,rgba(74,222,128,.11),rgba(96,165,250,.08)),var(--panel2);
+  border:1px solid rgba(74,222,128,.36);border-radius:12px;
+  box-shadow:0 4px 14px rgba(0,0,0,.35)}
+html[data-theme="light"] .msumbox{
+  background:linear-gradient(135deg,rgba(14,159,87,.08),rgba(31,95,208,.06)),#FFFFFF;
+  border:1px solid rgba(14,159,87,.32);
+  box-shadow:0 4px 12px rgba(16,32,56,.08)}
+/* v1.3.10: '총 N일 중 근무 x일 휴일 y일 잔여연차 z일'을 한 줄로 — 줄바꿈하지 않고(nowrap),
+   폭이 모자라면 JS(fitMsumTop)가 --msfs 를 낮춰 글자만 줄인다(넘침·잘림 0).
+   v1.3.12: '중' 뒤 `|`, 항목 사이 `·` 구분자 — 글자색은 --dim, 좌우 여백은 최소(맞춤 계산에 그대로 포함된다). */
+.ms-top{display:block;width:100%;text-align:center;
+  font-size:var(--msfs,10px);color:var(--muted);
+  letter-spacing:-.55px;white-space:nowrap;line-height:1.26}
+.ms-top>span{display:block;width:100%;text-align:center;min-width:0;white-space:nowrap;overflow:visible}
+.ms-top b{font-family:var(--mono);font-size:calc(var(--msfs,10px) * 1.06);font-weight:800;color:var(--text);letter-spacing:-.6px;line-height:1}
+.ms-top i{font-style:normal;font-weight:600;letter-spacing:0;color:var(--dim)}
+.ms-top .ssep{opacity:.9;margin:0 1.6px}
+.ms-top .dsep{opacity:.8;margin:0 1.2px}
+.ms-bar{display:flex;gap:0;width:100%;height:11.5px;flex:0 0 auto;margin:1px 0;
+  border-radius:var(--rad);overflow:hidden;background:var(--sepcol);position:relative}
+.ms-bar i{display:block;height:100%;min-width:var(--minseg)}
+.ms-items{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:2px;
+  min-width:0;flex:0 0 auto;width:100%;overflow:hidden}
+.ms-row{display:flex;align-items:center;justify-content:center;gap:0 6px;width:100%;min-width:0;overflow:hidden}
+.msi{display:flex;align-items:center;gap:2.5px;min-width:0;white-space:nowrap;
+  font-size:7.6px;line-height:1.3;color:var(--muted);letter-spacing:-.35px}
+.msi .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%}
+.msi b{font-family:var(--mono);font-size:8.6px;font-weight:800;color:var(--text)}
+
+/* ---------- 달력 뷰: 화면 한 장에 고정되는 틀 ---------- */
+html.cal-lock,html.cal-lock body{height:100vh;height:100dvh;overflow:hidden}
+html.cal-lock .wrap{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;padding-bottom:0;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+html.cal-lock header.top,html.cal-lock nav.seg{flex:0 0 auto}
+html.cal-lock section[data-view="cal"]{flex:1 0 auto;display:flex;flex-direction:column;min-height:0}
+html.cal-lock .grid{flex:0 0 auto}
+
+/* ---------- generic sections ---------- */
+.view{display:none}
+.view.on{display:block}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 0 6px}
+.sechead h2{font-size:13px;margin:0;font-weight:800;letter-spacing:-.3px}
+.sechead .hint{font-size:10px;color:var(--dim)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:11px;margin-bottom:9px}
+.view .card:last-child{margin-bottom:0}
+
+/* ---------- leave ---------- */
+/* v1.3.8: 연차 탭 상단의 별도 행('연차' + '이번 기간')을 없애고 카드 첫 줄 안에서
+   [연차](좌) · [‹ 날짜 ›](중앙) · [이번 기간](우) 한 줄로 합쳤다.
+   좌·우 칸을 1fr로 같게 두어 가운데 날짜 묶음이 카드의 정중앙에 오고,
+   화살표는 날짜 숫자 바로 옆에 붙인다(넓은 폭에서도 간격이 벌어지지 않게 gap 1px). */
+.lnav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:6px}
+.ltitle{margin:0;font-size:clamp(11.8px,3.4vw,13px);font-weight:800;letter-spacing:-.3px;
+  justify-self:start;white-space:nowrap}
+.lnavmid{display:flex;align-items:center;justify-content:center;gap:1px;min-width:0}
+.lnarw{flex:0 0 auto;width:clamp(17px,5vw,22px);height:26px;display:flex;align-items:center;
+  justify-content:center;border-radius:7px;color:var(--muted);font-size:15px;line-height:1}
+.lnarw:active{background:var(--btn2)}
+.lperiod{min-width:0;text-align:center}
+.lperiod .r{font-size:clamp(11.2px,3.36vw,13px);font-weight:700;letter-spacing:-.5px;white-space:nowrap}
+.lnow{justify-self:end;white-space:nowrap}
+@media (max-width:400px){.lnow{padding:5px 6px;font-size:10px}}
+@media (max-width:340px){.lnav{column-gap:4px}.lnow{padding:5px 5px;font-size:9.5px}}
+/* 원형 다이어그램은 가운데 크게, 요약·범례는 그 아래 */
+.lringcol{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+.ring{position:relative;width:172px;height:172px;flex:0 0 auto}
+.ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .mid b{font-family:var(--mono);font-size:45px;line-height:1;letter-spacing:-2.6px}
+.ring .mid span{font-size:10.5px;color:var(--dim);margin-top:7px;letter-spacing:.1px;white-space:nowrap}
+.lstats{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.lstat{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.lstat .k{display:flex;align-items:center;gap:3.5px;max-width:100%;min-width:0;
+  font-size:10.5px;color:var(--muted);letter-spacing:-.3px;white-space:nowrap}
+.lstat .k i{width:6px;height:6px;border-radius:2px;flex:0 0 auto}
+.lstat b{font-family:var(--mono);font-size:16px;line-height:1.15;color:var(--text);letter-spacing:-.6px}
+.lstat b.hl{color:var(--accent)}
+/* 계산 기준 — 연차 / 호봉수 두 항목 */
+.lcalc{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:9px}
+.lci-t{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  padding-left:8px;margin-bottom:4px;font-size:11.5px;font-weight:800;color:var(--text);letter-spacing:-.3px}
+.lci-t::before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:3px;border-radius:2px;background:var(--c,var(--line))}
+.lci-t b{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.4px;flex:0 0 auto}
+.lci-t .ref{font-family:var(--font);font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:-.2px;flex:0 0 auto}
+.lci p{margin:0;font-size:10.5px;line-height:1.6;color:var(--muted);letter-spacing:-.15px;word-break:keep-all;overflow-wrap:anywhere}
+.lci .lci-x{margin-top:3px;color:var(--amber)}
+.hob{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 4px;margin-top:6px}
+.hobc{display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0;
+  padding:3px 6px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);
+  font-size:9.5px;color:var(--muted);letter-spacing:-.3px;white-space:nowrap}
+.hobc em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hobc b{font-family:var(--mono);font-size:9.5px;font-weight:700;color:var(--text);flex:0 0 auto}
+.hobc.on{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+.hobc.on b{color:var(--amber)}
+/* 연차휴가 일수 표 (근속년수 → 일수) */
+.yleav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:7px}
+.yleav .hobc{padding:3px 5px;font-size:9px}
+.yleav .hobc b{font-size:9px}
+/* v1.3.3 — 선택 포커스는 호봉수 계산 기준(.hobc.on)과 같은 스타일을 그대로 쓴다(별도 색 지정 없음) */
+.lchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
+.lchip{font-family:var(--mono);font-size:10px;letter-spacing:-.4px;padding:3px 6px;border-radius:6px;
+  background:var(--panel2);border:1px solid var(--line2);color:var(--muted)}
+.lchip.pend{color:var(--amber);border-color:var(--amber-bg);background:var(--amber-bg)}
+.lchip:active{background:var(--btn2)}
+.chipsub{font-size:10px;color:var(--dim);margin:8px 0 3px;font-weight:700;letter-spacing:.2px}
+
+/* ---------- stats ---------- */
+section[data-view="stats"] .card{padding:13px;margin-bottom:11px}
+.heroc{padding:12px 9px 10px}
+.dnrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start}
+.dn{display:flex;flex-direction:column;align-items:center;min-width:0}
+.dnlb{display:flex;align-items:center;justify-content:center;gap:1px;margin-bottom:4px;
+  font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:-.3px;white-space:nowrap}
+.dnlt{min-width:44px;text-align:center}
+.dnring{position:relative;width:150px;height:150px;flex:0 0 auto}
+.dn svg.donut{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.dnarw{width:20px;height:19px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:6px;color:var(--dim);font-size:13px;line-height:1;flex:0 0 auto}
+.dnarw:active{background:var(--btn2);color:var(--text)}
+.dnmid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.dnmid b{font-family:var(--mono);font-size:26px;line-height:1;letter-spacing:-1.3px}
+.dnmid span{font-size:8.5px;color:var(--dim);margin-top:3px;letter-spacing:-.2px}
+.ctot{display:flex;align-items:baseline;gap:7px;font-size:10px;color:var(--muted);
+  letter-spacing:-.2px;margin-bottom:6px;white-space:nowrap;min-width:0}
+.ctot h2{font-size:13px;font-weight:800;letter-spacing:-.3px;color:var(--text);margin:0;flex:0 0 auto}
+.ctot b{font-family:var(--mono);font-size:11.5px;font-weight:800;color:var(--text)}
+.ctot em{font-style:normal;color:var(--dim);padding:0 3px}
+.ctot i{font-style:normal;font-weight:600;color:var(--dim)}
+.ctot .ssep{opacity:.9;margin:0 1px}
+.ctot .dsep{opacity:.8;margin:0 1px}
+.ctot .r{font-size:9.5px;color:var(--dim)}
+.ctlabel{margin-left:auto;font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:-.4px;white-space:nowrap}
+.ychart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;align-items:end;
+  height:calc(var(--ych,132px) + 14px);margin:0 0 2px}
+.ycol{display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}
+.ycol .bar{display:flex;flex-direction:column;border-radius:var(--rad);overflow:hidden;min-height:2px}
+.ycol .bar div{width:100%}
+.ycol .lb{font-family:var(--mono);font-size:7.5px;color:var(--dim);text-align:center;margin-top:2px;height:9px;line-height:9px;flex:0 0 auto}
+.ycol.cur .lb{color:var(--text);font-weight:700}
+/* 월간: 달력 우하단 요약 카드의 누적 막대를 크게 */
+.mbig{margin:10px 0 12px}
+.mbig .ms-bar{height:22px}
+.strows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5px 10px;margin-top:3px}
+.strows.one{grid-template-columns:minmax(0,1fr)}
+.strows .empty{grid-column:1 / -1;padding:8px 0;text-align:left;font-size:10.5px}
+.strow{display:flex;align-items:center;gap:4px;font-size:10px;min-width:0;height:14.8px}
+.strow .nm{width:44px;flex:0 0 auto;color:var(--muted);display:flex;align-items:center;gap:4px;min-width:0}
+.strow .nm i{width:5px;height:5px;border-radius:1.5px;flex:0 0 auto}
+.strow .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.4px;font-size:9px}
+.strow .tr{flex:1;min-width:0;height:4px;border-radius:2px;background:var(--panel2);overflow:hidden}
+.strow .tr div{height:100%;border-radius:2px;opacity:.9}
+.strow b{font-family:var(--mono);font-size:9.5px;width:16px;text-align:right;flex:0 0 auto;font-weight:700}
+
+/* ---------- search ---------- */
+.sbar{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.sbar svg{flex:0 0 auto;color:var(--dim)}
+.sbar input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:13.5px;padding:0}
+.sbar input::placeholder{color:var(--dim)}
+.sbar .clr{color:var(--dim);font-size:14px;flex:0 0 auto;padding:0 2px}
+.rhint{font-size:10.5px;color:var(--dim);margin:9px 0 6px}
+.results{display:flex;flex-direction:column;gap:6px}
+.res{display:flex;align-items:flex-start;gap:9px;background:var(--panel);border:1px solid var(--line2);
+  border-radius:10px;padding:9px 10px;text-align:left;min-width:0}
+.res:active{background:var(--btn)}
+.res .rd{flex:0 0 auto;width:62px}
+.res .rd b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:-.4px}
+.res .rd span{font-size:9px;color:var(--dim)}
+.res .rb{flex:1;min-width:0}
+.res .rt{font-size:11.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.res .rw{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;margin-bottom:2px}
+.res .rw i{width:6px;height:6px;border-radius:2px;display:block}
+.res .rmark{flex:0 0 auto;font-size:9px;color:var(--dim);margin-top:1px}
+/* 검색 결과 더 보기 */
+.more{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:2px;padding:11px 12px;
+  background:var(--panel);border:1px dashed var(--line);border-radius:11px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.more:active{background:var(--panel2)}
+.more span{font-size:9.5px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
+mark{background:var(--amber-bg);color:var(--amber);border-radius:2px;padding:0 1px}
+
+/* ---------- change : v1.3.11 시안 v2 1안(3단 컴팩트 카드형) ---------- */
+/* 카드 3장 — ① 변경 내역(목록 + 1행 [구글 캘린더 적용] + 2행 [백업하기 .zip][복원하기 .zip]) ·
+   ② 모닝콜 기본 시간 · ③ 설정·관리(v1.3.15: 버튼 줄이 2행이 되면서 복원 버튼은 ①로 옮겼다).
+   좁은 폭에서도 줄바꿈이 생기지 않도록 날짜·요일·버튼은 고정폭으로 두고 본문(.tx)만 말줄임한다. */
+/* v1.3.16: 변경 탭 우측 컨트롤 공통 폭 — 저장 버튼 · 시각 입력 2 · 이름 · 입사일 · 미니앱 수정하기
+   360px(카드 안쪽 312px)에서 `2026-01-01 📅`·`오전 04:30 🕒`가 잘리지 않고, 왼쪽 라벨 칸도 남는 폭. */
+.mx{--rw:126px;display:flex;flex-direction:column;gap:11px;padding-bottom:2px}
+.mxcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.mxhd{display:flex;align-items:center;gap:7px;min-width:0}
+.mxhd h3{margin:0;font-size:13.5px;font-weight:800;letter-spacing:-.5px;white-space:nowrap;line-height:1.2}
+.mxhd .sp{margin-left:auto}
+.mxct{font-family:var(--mono);font-size:10px;font-weight:800;letter-spacing:-.2px;color:var(--amber);
+  background:var(--amber-bg);border-radius:7px;padding:3.5px 7px;line-height:1;flex:0 0 auto}
+.mxct.zero{color:var(--dim);background:var(--panel2);border:1px solid var(--line2)}
+.mxst{font-size:10px;color:var(--dim);letter-spacing:-.25px;white-space:nowrap;flex:0 0 auto}
+.mxst.dirty{color:var(--amber);font-weight:700}
+.mxcard i{font-style:normal;color:var(--dim)}
+
+/* 변경 목록 행 — 48px 고정, 행 사이 1px 헤어라인 */
+.mxrow{display:flex;align-items:center;gap:6px;min-width:0;height:48px}
+.mxrow .d{font-family:var(--mono);font-size:12px;font-weight:800;letter-spacing:-.5px;flex:0 0 52px;
+  text-align:right}
+.mxrow .d.sm{font-size:10.5px;letter-spacing:-.7px}
+.mxrow .w{font-size:10.5px;color:var(--dim);flex:0 0 auto;margin-left:-2px}
+.mxrow .tx{min-width:0;flex:1 1 auto;font-size:12px;font-weight:600;color:var(--muted);
+  letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mxrow .tx b{color:var(--text);font-weight:700}
+.mxrow .tx .tm{font-family:var(--mono);font-weight:800;letter-spacing:-.5px}
+.mxundo{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;height:28px;padding:0 8px;
+  border:1px solid var(--line2);border-radius:7px;background:transparent;color:var(--dim);
+  font-size:10px;font-weight:700;letter-spacing:-.2px}
+.mxundo:active{background:var(--btn2);color:var(--muted)}
+.mxrow + .mxrow{box-shadow:inset 0 1px 0 var(--line2)}
+
+/* 2열 버튼 줄 — 구글 캘린더 적용(주 동작) · 백업하기 .zip */
+.mxbtn{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:var(--bh,46px);
+  border-radius:11px;border:1px solid var(--line);background:var(--btn2);color:var(--text);
+  font-size:13px;font-weight:800;letter-spacing:-.4px;min-width:0;text-decoration:none}
+.mxbtn .lb2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mxbtn svg{flex:0 0 auto}
+.mxbtn .fz{font-family:var(--mono);font-size:9px;font-weight:800;letter-spacing:-.2px;opacity:.7;margin-left:1px}
+.mxbtn:active{background:var(--btn)}
+/* 주 동작 — 라이트에서도 글자가 읽히도록 밝은 앰버 + 진한 글자(다크와 같은 색) */
+.mxbtn.amber{background:#F5C542;border-color:#F5C542;color:#191100;box-shadow:0 6px 16px rgba(168,112,0,.16)}
+html[data-theme="dark"] .mxbtn.amber:not(.off){box-shadow:0 6px 16px rgba(245,197,66,.14)}
+.mxbtn.sec{background:var(--panel2);border-color:var(--line);color:var(--text);font-weight:700}
+.mxbtn.off{background:var(--panel2);border-color:var(--line);color:var(--dim);font-weight:700;
+  box-shadow:none;pointer-events:none}
+.mxbtnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.mxbtnrow.tight{margin-top:8px}
+.mxbtnrow.one{grid-template-columns:1fr}
+
+/* 모닝콜 기본 시간 — 라벨(좌) · [기본값 힌트] · 시각 입력(우) */
+.mxarow{display:flex;align-items:center;gap:8px;height:52px;margin-top:2px}
+.mxarow + .mxarow{margin-top:0}
+.mxarow .al{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:-.3px;flex:0 0 auto}
+.mxtail{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}
+/* 시각 입력 — 브라우저가 정하는 표기(24시간/오전·오후)에 맞춰 폭이 늘어나고 줄지 않게 */
+.mxtime{width:var(--rw);min-width:0;max-width:none;flex:0 0 auto;height:36px;padding:0 9px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:9px;font-family:var(--mono);font-size:13px;font-weight:800;
+  letter-spacing:-.6px;text-align:center;color:var(--text);outline:none}
+.mxtime:focus{border-color:var(--muted)}
+.mxtime::-webkit-calendar-picker-indicator{opacity:.45}
+.abase{font-size:9.5px;color:var(--dim);white-space:nowrap;flex:0 0 auto}
+/* v1.3.18: 모닝콜 기본 시간의 `저장` 버튼(.mxsave)은 없앴다 — 시각 입력의 change 즉시 저장. */
+
+/* 설정·관리 — 이름 입력 → 입사일 행(행 전체를 date 입력이 덮어 탭하면 날짜 선택) → 데이터·버전 줄(+미니앱 수정하기)
+   v1.3.15: `백업으로 복원하기` 는 변경 내역 카드 2행으로 옮겼다.  v1.3.16: `미니앱 수정하기` 는 하단 데이터·버전 줄 오른쪽. */
+/* v1.3.13: 이름 입력칸 — 탭하면 바로 고치고, 타이핑하는 즉시 저장되어 상단 헤더 이름이 바뀍다 */
+.mxname{display:flex;align-items:center;gap:8px;height:50px;margin-top:2px}
+.mxname .al{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:-.3px;flex:0 0 auto}
+.mxnm{margin-left:auto;width:var(--rw);max-width:none;flex:0 0 auto;height:36px;padding:0 10px;
+  background:var(--panel2);border:1px solid var(--line);border-radius:9px;font-size:12.5px;font-weight:800;
+  letter-spacing:-.4px;text-align:center;color:var(--text);outline:none;-webkit-appearance:none;appearance:none}
+.mxnm:focus{border-color:var(--muted)}
+.mxnm::placeholder{font-weight:600;color:var(--dim)}
+.mxhire{position:relative;display:flex;align-items:center;gap:8px;height:50px;margin-top:2px}
+.mxhire .al{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:-.3px}
+/* v1.3.15: 이름(.mxnm)·모닝콜 기본 시간(.mxtime) 입력창과 같은 둥근 테두리 상자
+   — 높이 36 · 1px 테두리 · panel2 배경 · radius 9 · 좌우 패딩 9px 를 그대로 맞춘다. */
+.mxhire .mxdate{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;
+  width:var(--rw);height:36px;padding:0 9px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+  text-align:center}
+.mxhire .val{font-family:var(--mono);font-size:13px;font-weight:800;letter-spacing:-.6px;color:var(--text);
+  font-variant-numeric:tabular-nums}
+.mxhire .mxdate svg{color:var(--dim);flex:0 0 auto}
+.mxhit{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;background:none}
+/* v1.3.16: `미니앱 수정하기` — 설정·관리 카드의 전체 폭 행을 없애고 데이터·버전 줄 오른쪽으로 옮겼다.
+   우측 컨트롤 5개와 같은 폭(--rw) · 높이 40px.
+   v1.3.17: 다시 1행 `✎ 미니앱 수정하기` — 126px 안에 줄바꿈 없이 들어가도록 아이콘 12 · 간격 4 · 글자 12px · 패딩 5px 로 실측 맞춤.
+   기기 글꼴에 따라 글자가 조금 넓게 나오는 경우는 fitAppEdit() 이 --eds 를 0.1px씩 낮춰 넘침 0 으로 맞춘다(최소 9px). */
+.mxedit{display:flex;align-items:center;justify-content:center;gap:4px;width:var(--rw);flex:0 0 var(--rw);
+  height:40px;padding:0 5px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--text);font-size:var(--eds,12px);font-weight:800;letter-spacing:-.4px;line-height:1;
+  min-width:0;white-space:nowrap;text-align:center;text-decoration:none}
+.mxedit .lb2{display:block;min-width:0;white-space:nowrap;overflow:visible;text-overflow:clip}
+.mxedit svg{flex:0 0 auto;color:var(--muted)}
+.mxedit:active{background:var(--btn)}
+/* v1.3.14: 복원 버튼 — label 이 숨은 파일 입력을 연다.
+   v1.3.15: 변경 내역 카드 2행 오른쪽으로 옮겨 백업 버튼과 같은 .mxbtn.sec 모양을 쓴다. */
+.mxrestore{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mxrestore.busy{color:var(--muted);pointer-events:none;opacity:.75}
+.mxfile{display:none}
+/* 복원 결과 — 카드 안쪽 한 덩어리(제목 1줄 + 안내 1~2줄) */
+.mxres{margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--panel2);border:1px solid var(--line2);
+  font-size:10px;line-height:1.5;letter-spacing:-.2px;color:var(--muted)}
+.mxres b{display:block;font-size:10.5px;font-weight:800;color:var(--text);letter-spacing:-.3px}
+.mxres .s2{display:block;color:var(--dim)}
+.mxres i{font-style:normal;font-family:var(--mono);font-weight:800;color:var(--text);letter-spacing:-.4px}
+.mxres.err{border-color:var(--sun)}
+.mxres.err b{color:var(--sun)}
+/* v1.3.16: 데이터·버전(왼쪽 칸) + `미니앱 수정하기`(오른쪽, 우측 컨트롤과 같은 폭) 한 줄 */
+.mxfoot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);font-size:10px;color:var(--dim);
+  letter-spacing:-.25px;display:flex;align-items:center;gap:10px}
+.mxfoot .dwrap{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.mxfoot .dline{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v1.3.12: 데이터 줄은 왼쪽 칸 폭에 맞춰 글자를 줄인다 — fitDataNote()가 --dnote-fs 를 낮춘다. */
+.mxfoot .dline:not(.ver){font-size:var(--dnote-fs,10px)}
+.mxfoot .dline.dlab{color:var(--dim)}
+/* v1.3.17: `저장된 데이터 : 근무 …일 · 메모 …건` 한 줄 안의 라벨만 흐리게 */
+.mxfoot .dline .dlab{color:var(--dim)}
+.mxfoot .ver{margin-top:3px}
+.mxfoot b{font-family:var(--mono);font-size:.95em;font-weight:800;color:var(--muted);letter-spacing:-.4px}
+.mxfoot i{margin:0 3px;color:var(--dim);font-size:.9em;font-style:normal}
+
+.mxnote{margin:9px 1px 0;font-size:9.5px;line-height:1.55;color:var(--dim);letter-spacing:-.2px;
+  word-break:keep-all}
+/* 빈 목록 패널 — v1.3.17: 0건일 때 384×790 화면에서 세로 스크롤 0 이 되도록 높이를 140px → min-height 88px.
+   내용이 길어지면 auto 로 늘어나 글자가 잘리지 않고, 페이지 아래 여유로 소화한다. */
+.mxnone{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+  color:var(--dim);letter-spacing:-.3px}
+.mxnone.big{flex-direction:column;justify-content:center;gap:9px;height:auto;min-height:88px;margin-top:2px;
+  background:var(--panel2);border-radius:11px;font-size:11.5px}
+.mxnone .ic{width:16px;height:16px;border-radius:50%;background:var(--panel2);border:1px solid var(--line2);
+  display:flex;align-items:center;justify-content:center;color:var(--muted);flex:0 0 auto}
+.mxnone.big .ic{width:28px;height:28px;border:0;background:var(--amber-bg);color:var(--amber)}
+.mxnone.big .sub{font-size:10px;font-weight:500;color:var(--dim);letter-spacing:-.2px;margin-top:-3px}
+.empty{padding:26px 10px;text-align:center;color:var(--dim);font-size:11.5px;line-height:1.6}
+
+/* ---------- sheet ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(2px);opacity:0;pointer-events:none;
+  transition:opacity .18s ease;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:90vh;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;
+  transform:translateY(101%);transition:transform .22s cubic-bezier(.2,.8,.2,1);
+  padding:8px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px rgba(0,0,0,.45)}
+.sheet.on{transform:translateY(0)}
+.grab{width:36px;height:4px;border-radius:3px;background:var(--line);margin:2px auto 10px}
+.shead{display:flex;align-items:flex-start;gap:10px}
+.shead .sd{flex:1;min-width:0}
+.shead .sd b{font-family:var(--mono);font-size:16px;letter-spacing:-.7px}
+.shead .sd .wk{font-size:11px;color:var(--muted);margin-left:6px}
+.shead .sd .hl{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--amber);
+  background:var(--amber-bg);padding:1px 7px;border-radius:6px;margin-top:5px}
+.sclose{width:30px;height:30px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;color:var(--muted);flex:0 0 auto;font-size:14px}
+.field{margin-top:14px}
+.field .lb{font-size:10.5px;color:var(--dim);font-weight:700;letter-spacing:.3px;margin-bottom:6px;
+  display:flex;align-items:center;justify-content:space-between}
+.field .lb em{font-style:normal;font-size:10px;color:var(--dim);font-weight:500}
+.wchips{display:flex;flex-wrap:wrap;gap:5px}
+.wchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;
+  font-size:11px;font-weight:600;color:var(--muted);background:var(--panel2);letter-spacing:-.3px}
+.wchip i{width:7px;height:7px;border-radius:2px;display:block;background:var(--c)}
+.wchip.on{background:var(--sw-bg);border-color:var(--sw-c);color:var(--sw-fg)}
+.wchip.off{opacity:.85}
+.field textarea{width:100%;min-height:76px;resize:vertical;background:var(--panel2);border:1px solid var(--line);
+  border-radius:9px;padding:9px 10px;font-size:12.5px;line-height:1.5;outline:none}
+.field textarea:focus{border-color:var(--muted)}
+/* ---------- 일자별 팝업: 모닝콜 (v1.3.0) ---------- */
+.alarmro{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:9px;padding:9px 11px;font-size:11.5px;color:var(--muted)}
+.alarmro b{font-family:var(--mono);font-size:13px;color:var(--text);letter-spacing:-.4px}
+.alarmro .st{margin-left:auto;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.alarmedit{display:flex;gap:6px;align-items:center}
+.alarmedit input{flex:1 1 auto;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+  padding:8px 10px;font-size:13px;font-family:var(--mono);outline:none;letter-spacing:-.4px}
+.alarmedit input:focus{border-color:var(--muted)}
+.alarmedit .ghost{flex:0 0 auto;padding:8px 10px;font-size:10.5px}
+.alarmhint{font-size:10px;color:var(--dim);margin-top:5px;line-height:1.4}
+.alarmhint b{color:var(--muted);font-weight:600}
+.sact{display:flex;gap:8px;margin-top:14px}
+.sact button{flex:1;border-radius:11px;padding:12px 0;font-size:13px;font-weight:700}
+.sact .primary{background:var(--text);color:var(--bg)}
+.sact .ghost{flex:0 0 auto;padding-left:14px;padding-right:14px;font-size:12px;font-weight:600}
+
+/* ---------- picker (연도·월 선택) ---------- */
+.pick{position:fixed;inset:0;z-index:55;display:none;background:rgba(0,0,0,.5);backdrop-filter:blur(2px);
+  padding:18px;align-items:center;justify-content:center}
+.pick.on{display:flex}
+.pickbox{width:100%;max-width:330px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:12px;box-shadow:var(--shadow)}
+.pickhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.pickhead b{font-size:12.5px;font-weight:800;letter-spacing:-.3px}
+/* 선택창: 1열 세로 목록 — 열었을 때 현재 선택 항목이 가운데에 오도록 스크롤 */
+.pickgrid{display:grid;grid-template-columns:1fr;gap:3px;max-height:56vh;overflow-y:auto;
+  scroll-behavior:smooth;scroll-padding-block:40px}
+.pickgrid.months{grid-template-columns:1fr}
+.pickitem{border-radius:8px;padding:8px 0;font-size:12px;font-family:var(--mono);letter-spacing:-.4px;
+  background:var(--panel2);border:1px solid var(--line2);color:var(--muted);text-align:center}
+.pickitem.on{background:var(--text);color:var(--bg);font-weight:800;border-color:var(--text)}
+.pickitem:active{background:var(--btn2)}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  background:var(--text);color:var(--bg);font-size:12px;font-weight:700;padding:9px 15px;border-radius:11px;opacity:0;
+  pointer-events:none;transition:opacity .16s ease, transform .16s ease;z-index:60;white-space:nowrap;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- wide ---------- */
+@media (min-width:760px){
+  .wrap{max-width:760px;padding-left:16px;padding-right:16px}
+  body{font-size:15px}
+  :root{--dnfs:11.5px;--wkfs:10px;--hfs:9.2px;--mfs:9.4px}
+  .cell{padding:3px 2px 4px}
+  .grid{gap:3px}
+  .dow{gap:3px}
+  .ring{width:180px;height:180px}
+  .ring .mid b{font-size:44px}
+  .hint{font-size:11.5px}
+  .brand h1{font-size:24px}
+  .fc-date{font-size:14px}
+  .msi .t{font-size:8.6px}
+}
+@media (max-width:374px){
+  /* 좁은 폭: 좌측(상대일·날짜·배지)을 키운 만큼 간격을 조여 배지가 잘리지 않게 */
+  .fc-mid{gap:4px;padding:0 1px}
+  .fc-arw{width:17.5px}
+  .fc-left{gap:1px}
+  .fc-badge{letter-spacing:-.9px}
+}
+@media (max-width:360px){
+  .fcard{gap:4px}
+  .fcgrid{column-gap:2px}
+  .fcgrid .tail{gap:2px}
+  .fcgrid .sw{padding:0 3px}
+}
+@media (max-width:340px){
+  :root{--dnfs:9px;--wkfs:7px;--hfs:6.6px;--mfs:7.2px}
+  .fc-badge{max-width:62px}
+  .fc-mid{gap:3px}
+  .fc-arw{width:17.5px}
+  .dnring{width:132px;height:132px}
+  .dnmid b{font-size:23px}
+  .msumbox{padding:4px 4px}
+  .ms-top{letter-spacing:-.5px}
+  .ms-row{gap:0 4px}
+  .msi{font-size:7px}
+  .msi .dot{width:4px}
+  .msi b{font-size:8px}
+  .smemo .dot{width:4px}
+  nav.seg button{font-size:10.5px}
+  .fc-rel{display:none}
+  .brand h1{font-size:20px}
+  .hello{font-size:6.6px;letter-spacing:-.5px}
+  .ring{width:172px;height:172px}
+  .ring .mid b{font-size:42px}
+  .lstat .k{font-size:10px;gap:3px}
+  .hobc{padding:3px 5px;font-size:9px}
+  .hobc b{font-size:9px}
+}
+
+/* 320px대(초소형) — 인사말 2행이 들어갈 폭이 없어 겹침·잘림 대신 감춥니다 */
+@media (max-width:330px){
+  .hello{display:none}
+  /* v1.3.7: 인사말이 없을 때는 이 칸이 남는 폭을 가져가 우측 입사/근속·버튼이 오른쪽 끝에 붙는다 */
+  .hmeta{margin-left:auto}
+}
+
+/* ===== 통계 도넛 1안(v1.2.1): 세로 계층형 — 작은 라벨 → 가장 큰 출근율 % → 중간 출근일 + 작은 총일 ===== */
+.dnmid.v1 em.lb{font-style:normal;font-size:8px;font-weight:800;letter-spacing:.15px;
+  color:var(--muted);margin-bottom:3px;line-height:1}
+.dnmid.v1 b{font-size:27px;letter-spacing:-1.4px}
+.dnmid.v1 b .pc{font-family:var(--font);font-size:13.5px;font-weight:800;color:var(--muted);
+  margin-left:1px;letter-spacing:0;vertical-align:.24em}
+.dnmid.v1 .fr{display:flex;align-items:baseline;gap:0;margin-top:4px;white-space:nowrap;line-height:1.2}
+.dnmid.v1 .fr i{font-family:var(--mono);font-style:normal;font-size:11.5px;font-weight:700;
+  color:var(--text);letter-spacing:-.6px}
+.dnmid.v1 .fr u{text-decoration:none;font-size:9px;font-weight:700;color:var(--text);
+  margin-left:1px;letter-spacing:-.3px}
+.dnmid.v1 .fr s{text-decoration:none;font-size:8.5px;color:var(--dim);margin-left:4px;letter-spacing:-.2px}
+.dnmid.v1 .fr s .d{font-family:var(--mono);font-size:8.5px;letter-spacing:-.3px}
+/* 좁은 화면(도넛 132px)에서는 위 규칙이 기본 .dnmid b 축소를 덮으므로 함께 줄인다 */
+@media (max-width:340px){
+  .dnmid.v1 em.lb{font-size:7.5px;margin-bottom:2px}
+  .dnmid.v1 b{font-size:23px;letter-spacing:-1.1px}
+  .dnmid.v1 b .pc{font-size:11.5px}
+  .dnmid.v1 .fr{margin-top:3px}
+  .dnmid.v1 .fr i{font-size:10px}
+  .dnmid.v1 .fr u{font-size:8.5px}
+  .dnmid.v1 .fr s,.dnmid.v1 .fr s .d{font-size:7.5px}
+}
+
+/* v1.3.3 선 굵기 — 바깥 그룹 테두리는 굵게 1.8px 하나, 안쪽 흰 구분선은 얇게 1px 하나.
+   (예외 없음: 좁은 항목 옆 0.6px·큰 막대 2px 같은 별도 값은 두지 않는다.) */
+:root{--ring-work:#EBEFF4;--ring-rest:#EBEFF4;--ring-mark:#FFFFFF;--ringw:1.8px;
+  --rad:3.5px;--minseg:3.5px;--sep:1px;--sepcol:rgba(255,255,255,.85)}
+html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F172A;
+  --sepcol:#FFFFFF}
+/* 테두리 색은 불투명(#) — 반투명이면 밑에 깔린 흰 구분선이 비쳐 바깥선이 밝게 끊겨 보인다 */
+
+/* ===== 그래프 그룹·테두리·구분선 (v1.3.3) =====
+   근무 3종(오전·오후·시프트)과 휴무 묶음을 각각 하나의 캡슐(--rad 3.5px)로 따로 묶는다.
+   바깥 테두리는 ::after(inset box-shadow 1.8px)로 칸·구분선보다 위(z-index 2)에 그린다 — 내부선이 바깥선을 끊지 않는다.
+   border 대신 box-shadow인 이유: Chromium은 border-width 소수 px를 정수로 내림해 1.8px가 1px로 그려진다.
+   칸 사이 흰 구분선은 1px 하나 — 칸 사이 여백이 그룹 배경(--sepcol)을 드러내는 방식이라 바깥선을 넘지 않는다. */
+.ms-bar.gb{background:transparent;overflow:visible;gap:0}
+.ms-bar.gb .g{display:flex;gap:0;min-width:0;position:relative;overflow:hidden;background:var(--sepcol);
+  border:0;border-radius:var(--rad)}
+.ms-bar.gb .g::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+  box-shadow:inset 0 0 0 var(--ringw) var(--gring,transparent)}
+.ms-bar.gb .g>i{min-width:var(--minseg);margin-right:var(--sep)}
+.ms-bar.gb .g>i:last-child{margin-right:0}
+.ms-bar.gb .gw,.ycol .bar .gw{--gring:var(--ring-work)}
+.ms-bar.gb .gr,.ycol .bar .gr{--gring:var(--ring-rest)}
+/* 연간 세로 막대: 근무 묶음(위) + 휴무 묶음(아래) — 각각 한 캡슐 */
+.ycol .bar{gap:0}
+.ycol .bar .gb{display:flex;flex-direction:column;min-height:1px;min-width:0;position:relative;overflow:hidden;
+  background:var(--sepcol);border:0;border-radius:var(--rad)}
+.ycol .bar .gb::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+  box-shadow:inset 0 0 0 var(--ringw) var(--gring,transparent)}
+.ycol .bar .gb>div{width:100%;min-height:var(--minseg);margin-bottom:var(--sep)}
+.ycol .bar .gb>div:last-child{margin-bottom:0}
+/* 도넛: 띠의 바깥·안쪽·양끝을 한 줄로 감싸는 캡슐 path (SVG stroke는 소수 px 그대로 렌더)
+   v1.3.3 — 묶음마다 따로 둥근 캡슐 1.8px(화면 실측, non-scaling-stroke) · 칸 구분선은 1px 흰색 */
+.gcap.gc-w{stroke:var(--ring-work)}
+.gcap.gc-r{stroke:var(--ring-rest)}
+.gsep{stroke:var(--sepcol);stroke-linecap:butt}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="topline o9c">
+      <div class="brand">
+        <div class="mark">
+          <img src="bus.png" width="26" height="26" alt="" aria-hidden="true" decoding="async">
+        </div>
+        <h1>캘린더</h1>
+      </div>
+      <!-- v1.3.13: 가운데 2행 — 1행 이름 + 님, 2행 인사말(근무일이면 안전운행) -->
+      <div class="mid">
+        <span class="nm"><span class="who" id="hName">사용자</span><span class="nim">님</span></span>
+        <span class="say" id="helloLine2">즐거운 휴일 되세요.</span>
+      </div>
+      <!-- v1.3.13: 우측 2행 — 근속 연·월 / 호봉 (연차 탭 .hob 와 겹치지 않도록 .tn/.hb) -->
+      <div class="serv">
+        <span class="tn" id="hTen">-년 -개월</span>
+        <span class="hb" id="hHob">-호봉</span>
+      </div>
+      <!-- 예전 표기 — renderHeader() 가 그대로 찾으므로 hidden 으로 DOM 에 남긴다 -->
+      <span id="hHire" hidden>-년 -월 -일</span>
+      <span id="hServ" hidden>-년 -개월 · -호봉</span>
+      <button class="iconbtn" id="themeBtn" aria-label="라이트·다크 전환" title="라이트·다크 전환">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M15.5 12.2A6.6 6.6 0 0 1 7.8 4.5a6.6 6.6 0 1 0 7.7 7.7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="seg" id="seg" aria-label="화면 선택">
+    <button data-v="cal" class="on">달력</button>
+    <button data-v="leave">연차</button>
+    <button data-v="stats">통계</button>
+    <button data-v="search">검색</button>
+    <button data-v="change">설정<span class="bdg zero" id="segbdg">0</span></button>
+  </nav>
+
+  <!-- ===== 달력 ===== -->
+  <section class="view on" data-view="cal">
+    <div class="fcard v2" id="fcard" role="button" tabindex="0" aria-label="포커스 날짜 상세 열기"></div>
+
+    <div class="mbar">
+      <div class="sw" id="swY">
+        <button class="arw" id="prevY" aria-label="이전 해">‹</button>
+        <button class="lab" id="labY" aria-label="연도 선택">2026년</button>
+        <button class="arw" id="nextY" aria-label="다음 해">›</button>
+      </div>
+      <div class="sw" id="swM">
+        <button class="arw" id="prevM" aria-label="이전 달">‹</button>
+        <button class="lab" id="labM" aria-label="월 선택">12월</button>
+        <button class="arw" id="nextM" aria-label="다음 달">›</button>
+      </div>
+      <button class="ghost" id="btnToday">오늘</button>
+    </div>
+
+    <div class="dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- ===== 연차 ===== -->
+  <section class="view" data-view="leave">
+    <div class="card">
+      <div class="lnav">
+        <h2 class="ltitle">연차</h2>
+        <div class="lnavmid">
+          <button class="lnarw" id="lpPrev" aria-label="이전 연차 기간">‹</button>
+          <div class="lperiod">
+            <div class="r mono" id="lpRange">2026.09.10 – 2027.09.09</div>
+          </div>
+          <button class="lnarw" id="lpNext" aria-label="다음 연차 기간">›</button>
+        </div>
+        <button class="ghost lnow" id="lpNow">이번 기간</button>
+      </div>
+      <div class="lringcol">
+        <div class="ring" id="ring"></div>
+        <div class="lstats" id="lstats"></div>
+      </div>
+      <div id="lpBody"></div>
+      <div class="lcalc" id="lpNote"></div>
+    </div>
+  </section>
+
+  <!-- ===== 통계 ===== -->
+  <section class="view" data-view="stats">
+    <div class="card heroc">
+      <div class="dnrow" id="stDonuts"></div>
+    </div>
+
+    <div class="card">
+      <div class="ctot"><h2>연간</h2><span id="stYearTop"></span><span class="ctlabel" id="stYearLabel"></span></div>
+      <div class="ychart" id="stChart"></div>
+      <div class="strows" id="stYear"></div>
+    </div>
+
+    <div class="card">
+      <div class="ctot"><h2>월간</h2><span id="stMonthTop"></span><span class="ctlabel" id="stMonthLabel"></span></div>
+      <div class="mbig" id="stStrip"></div>
+      <div class="strows" id="stMonth"></div>
+    </div>
+  </section>
+
+  <!-- ===== 검색 ===== -->
+  <section class="view" data-view="search">
+    <div class="sechead"><h2>메모 검색</h2></div>
+    <div class="sbar">
+      <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="8.6" cy="8.6" r="5.4" stroke="currentColor" stroke-width="1.7"/>
+        <path d="m12.7 12.7 3.6 3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      <input id="q" type="search" placeholder="캠핑, 여행, 미술관 등" autocomplete="off" enterkeyhint="search">
+      <button class="clr zero" id="qClear" aria-label="지우기">✕</button>
+    </div>
+    <div class="rhint" id="qHint"></div>
+    <div class="results" id="results"></div>
+  </section>
+
+  <!-- ===== 변경 (v1.3.11 · 시안 v2 1안: 3단 컴팩트 카드형) ===== -->
+  <section class="view" data-view="change">
+    <div class="mx">
+      <!-- ① 변경 내역 : 목록 → [구글 캘린더 적용][백업하기 .zip] → 안내 한 줄 -->
+      <div class="mxcard">
+        <div class="mxhd">
+          <h3>변경 내역</h3>
+          <span class="mxct" id="chHint">0건</span>
+          <span class="sp mxst" id="chState">반영 전</span>
+        </div>
+        <div id="chlist"></div>
+        <!-- v1.3.15: 버튼 2행 — 1행 전체 폭 [구글 캘린더 적용], 2행 2열 [백업하기 .zip] | [복원하기 .zip] -->
+        <div class="mxbtnrow one" style="--bh:48px">
+          <a class="mxbtn amber" id="cta" href="prompt:버스 근무표 미니앱의 변경 내역을 구글 캘린더와 data.js에 양방향 동기화한 뒤 설정 탭을 비워 주세요.">
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.2" y="4.4" width="13.6" height="12.2" rx="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M3.4 8.3h13.2M6.9 3.2v2.6M13.1 3.2v2.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span class="lb2">구글 캘린더 적용</span>
+          </a>
+        </div>
+        <div class="mxbtnrow tight" style="--bh:48px">
+          <button class="mxbtn sec" id="zipDl" type="button">
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.4v8.9m0 0 3.1-3.1M10 12.3 6.9 9.2M4.2 15.4h11.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="lb2">백업하기</span><i class="fz">.zip</i>
+          </button>
+          <!-- v1.3.15: 복원하기 — label 이 숨은 파일 입력을 열고, 파일을 고르면 바로 복원한다(2안) -->
+          <label class="mxbtn sec mxrestore" id="restoreBtn" for="restoreFile">
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 13.2V4m0 0L6.9 7.1M10 4l3.1 3.1M4.2 16h11.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="lb2">복원하기</span><i class="fz">.zip</i>
+          </label>
+        </div>
+        <input class="mxfile" id="restoreFile" type="file" accept=".zip,application/zip,application/x-zip-compressed">
+        <p class="mxnote" id="chNote">구글 캘린더에 적용하면 변경 숫자가 사라집니다.</p>
+        <div class="mxres" id="restoreNote" hidden><b id="restoreTitle"></b><span id="restoreSub"></span><span class="s2" id="restoreSub2"></span></div>
+      </div>
+
+      <!-- ② 모닝콜 기본 시간 -->
+      <div class="mxcard">
+        <div class="mxhd">
+          <h3>모닝콜 기본 시간</h3>
+          <span class="mxst sp" id="alarmState">기본값</span>
+        </div>
+        <div class="mxarow">
+          <span class="al">오전 근무일</span>
+          <span class="mxtail">
+            <span class="abase" id="defMorningBase">기본 06:00</span>
+            <input class="mxtime" id="defMorning" type="time" step="60" aria-label="오전 근무일 기본 모닝콜">
+          </span>
+        </div>
+        <div class="mxarow">
+          <span class="al">그 외 날</span>
+          <span class="mxtail">
+            <span class="abase" id="defOtherBase">기본 08:00</span>
+            <input class="mxtime" id="defOther" type="time" step="60" aria-label="그 외 날 기본 모닝콜">
+          </span>
+        </div>
+      </div>
+
+      <!-- ③ 설정 · 관리 -->
+      <div class="mxcard">
+        <div class="mxhd"><h3>설정 · 관리</h3></div>
+        <div class="mxname">
+          <span class="al">이름</span>
+          <input id="nameInput" class="mxnm" type="text" maxlength="8" autocomplete="off" spellcheck="false"
+                 enterkeyhint="done" placeholder="사용자" aria-label="헤더에 표시할 이름">
+        </div>
+        <div class="mxhire">
+          <span class="al">입사일</span>
+          <span class="mxdate">
+            <span class="val" id="hireVal">미설정</span>
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.2" y="4.4" width="13.6" height="12.2" rx="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M3.4 8.3h13.2M6.9 3.2v2.6M13.1 3.2v2.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+          <input id="hireInput" class="mxhit" type="date" aria-label="입사일">
+        </div>
+        <!-- v1.3.13: prompt: 링크는 한 줄·120자까지만 동작한다(줄바꿈이 있으면 앱이 링크를 버린다).
+             %0A 는 글자로 새어나오고 &#10; 는 링크 자체가 죽어서, 한 줄로 이어 쓴다.
+             v1.3.14: 제목이 `캘린더`로 바뀐 데 맞춰 문구를 한 줄로 다듬었다. -->
+        <div class="mxfoot">
+          <div class="dwrap" id="dataNote"></div>
+          <!-- v1.3.16: 설정·관리 카드의 전체 폭 행을 없애고 데이터·버전 줄 오른쪽으로 옮겼다.
+               우측 컨트롤 5개와 같은 폭(--rw) · 높이 40px.
+               v1.3.17: 글자를 다시 1행 `미니앱 수정하기` 로(줄바꿈 없음) — 아이콘 연필 12px 과 한 줄. -->
+          <a class="mxedit" id="appEdit" href="prompt:캘린더 미니앱을 수정하고 싶습니다.">
+            <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.9 14.1v3.2h3.2L15.6 7.8l-3.2-3.2L2.9 14.1Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M11.9 5.1 13.5 3.5a1.1 1.1 0 0 1 1.6 0l1.4 1.4a1.1 1.1 0 0 1 0 1.6L14.9 8.1" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+            <span class="lb2">미니앱 수정하기</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="날짜 상세">
+  <div class="grab"></div>
+  <div class="shead">
+    <div class="sd">
+      <b id="shDate">2026.12.09</b><span class="wk" id="shWk">수요일</span>
+      <div id="shHoli"></div>
+    </div>
+    <button class="sclose" id="shClose" aria-label="닫기">✕</button>
+  </div>
+  <div class="field">
+    <div class="lb">근무 <em id="shWorkNote"></em></div>
+    <div class="wchips" id="workChips"></div>
+  </div>
+  <div class="field">
+    <div class="lb">메모 <em>여러 줄 가능</em></div>
+    <textarea id="memoInput" placeholder="메모가 없습니다"></textarea>
+  </div>
+  <div class="field" id="shAlarmField">
+    <div class="lb">모닝콜 <em id="shAlarmNote"></em></div>
+    <div id="shAlarmBody"></div>
+  </div>
+  <div class="sact">
+    <button class="ghost" id="shRevert">원래대로</button>
+    <button class="primary" id="shSave">저장</button>
+  </div>
+</div>
+
+<div class="pick" id="pick" role="dialog" aria-modal="true" aria-label="연도·월 선택">
+  <div class="pickbox">
+    <div class="pickhead"><b id="pickTitle">연도</b><button class="sclose" id="pickClose" aria-label="닫기">✕</button></div>
+    <div class="pickgrid" id="pickGrid"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  "use strict";
+  var D = window.SHIFT_DATA || {types:[],work:{},holidays:{},memos:{},meta:{}};
+  var WORK = D.work, HOL = D.holidays, MEMO = D.memos, TYPES = D.types, META = D.meta || {};
+  var COLOR = {}, TYPENAME = {};
+  for (var i=0;i<TYPES.length;i++){ COLOR[TYPES[i].name]=TYPES[i].color; TYPENAME[TYPES[i].name]=1; }
+  var HOL_TYPES = {"단축휴일":1,"무급휴일":1,"유급휴일":1,"주휴일":1};
+  var WORK_TYPES = {"오전":1,"오후":1,"시프트":1};
+  var MINY = 2000, MAXY = 2100, MINM = 1, MAXM = 12;
+  var DOW = ["일","월","화","수","목","금","토"];
+  var OVP = "override_";
+  var THEME_KEY = "theme";
+  var HIRE_KEY = "hireDate";
+  var DEFAULT_HIRE = "";            /* 입사일 기본값 없음 — .zip 복원 또는 설정에서 직접 입력 */
+  /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
+  var NAME_KEY = "userName";
+  var DEFAULT_NAME = "사용자";
+  var APP_VER = "v1.3.18";
+  var GROUP_GAP = 0;   /* 도넛 그룹 사이 각 간격(svg 단위, 100 = 링 지름) */
+  var ZIPINFO = null;   /* 백엔드가 읽은 최신 백업 .zip 정보 */
+  /* ---------- 모닝콜 (v1.3.0) ----------
+     기본값·단발 예약·실행 기록은 백엔드 /api/load (work_shiftcal/alarm_history.json) 에서,
+     사용자가 앱에서 바꾼 값은 localStorage 에 둔다.
+       alarm_default_morning / alarm_default_other : 기본 모닝콜 시각(HH:MM)
+       alarm_override_YYYY-MM-DD                   : 그날만의 모닝콜 시각(HH:MM) */
+  var ALARM_DEF_DEFAULT = { morning:"06:00", other:"08:00" };
+  var ALARM_DEF_KEY = { morning:"alarm_default_morning", other:"alarm_default_other" };
+  var ALARM_OVP = "alarm_override_";
+  var ALARM_HIST = {};       /* {"2026-12-08": {time, status}} — 이미 진행된 모닝콜 기록 */
+  var ALARM_ONEOFF = {};                          /* 서버 단발 예약(기본값보다 우선) */
+  var ALARM_DEF_SRV = { morning:"06:00", other:"08:00" };   /* 서버가 알려준 기본값 */
+
+  /* ---------- helpers ---------- */
+  function p2(n){ return (n<10?"0":"")+n; }
+  function isoOf(dt){ return dt.getFullYear()+"-"+p2(dt.getMonth()+1)+"-"+p2(dt.getDate()); }
+  function parseISO(s){
+    var p = String(s).split("-");
+    return new Date(+p[0], (+p[1])-1, +p[2]);
+  }
+  function addDays(s, n){
+    var d = parseISO(s);
+    return isoOf(new Date(d.getFullYear(), d.getMonth(), d.getDate()+n));
+  }
+  function todayDate(){ var n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); }
+  function todayISO(){ return isoOf(todayDate()); }
+  function mdText(s){ return s.slice(5,7)+"."+s.slice(8,10); }
+  function dotText(s){ return s.slice(0,4)+"."+s.slice(5,7)+"."+s.slice(8,10); }
+  function daysIn(y,m){ return new Date(y,m,0).getDate(); }
+  function clampRange(y,m){
+    if (y<MINY){ y=MINY; m=MINM; }
+    if (y>MAXY){ y=MAXY; m=MAXM; }
+    if (y===MINY && m<MINM) m=MINM;
+    if (y===MAXY && m>MAXM) m=MAXM;
+    return {y:y,m:m};
+  }
+  function inRange(s){ return s>=META.start && s<=META.end; }
+  function tone(color, theme){
+    if (!color) return "#8B98A8";
+    if (theme==="light") return mixHex(color, "#0B1220", 0.34);
+    return mixHex(color, "#FFFFFF", 0.42);
+  }
+  function mixHex(hex, to, amt){
+    var h = String(hex).replace("#","");
+    if (h.length===3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    var r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+    var t = String(to).replace("#","");
+    var tr = parseInt(t.slice(0,2),16), tg = parseInt(t.slice(2,4),16), tb = parseInt(t.slice(4,6),16);
+    var f = function(a,c){ return Math.round(a+(c-a)*amt); };
+    return "rgb("+f(r,tr)+","+f(g,tg)+","+f(b,tb)+")";
+  }
+  function rgba(hex, a){
+    var h = String(hex||"#8B98A8").replace("#","");
+    if (h.length===3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    return "rgba("+parseInt(h.slice(0,2),16)+","+parseInt(h.slice(2,4),16)+","+parseInt(h.slice(4,6),16)+","+a+")";
+  }
+  function esc(s){
+    return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function isWorkType(w){ return !!WORK_TYPES[w]; }
+
+  /* ---------- 최신 백업 .zip 데이터 덮어쓰기 (백엔드 /api/load → window.initialData) ----------
+     work 5,226일은 날짜 연속 문자열(한 글자 = 하루)로, 메모는 날짜→문장으로 온다.
+     공휴일(2000~2100)은 data.js 정적 파일 그대로 쓴다. */
+  var ALPHA62 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  function applyServerData(s){
+    if (!s || typeof s !== "object" || s.ok !== true) return false;
+    if (!s.workStart || typeof s.workSeq !== "string" || !s.workCodes) return false;
+    var codes = s.workCodes, seq = s.workSeq, cur = parseISO(s.workStart);
+    for (var i=0;i<seq.length;i++){
+      var ch = seq.charAt(i);
+      if (ch !== "."){
+        var ci = ALPHA62.indexOf(ch);
+        if (ci >= 0 && codes[ci] !== undefined) WORK[isoOf(cur)] = codes[ci];
+      }
+      cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate()+1);
+    }
+    if (s.memos && typeof s.memos === "object"){
+      for (var k in MEMO){ if (Object.prototype.hasOwnProperty.call(MEMO, k)) delete MEMO[k]; }
+      for (var k2 in s.memos){ if (Object.prototype.hasOwnProperty.call(s.memos, k2)) MEMO[k2] = s.memos[k2]; }
+    }
+    META.workStart = s.workStart;
+    if (s.workEnd) META.workEnd = s.workEnd;
+    META.days = s.workDays || Object.keys(WORK).length;
+    if (typeof s.memoCount === "number") META.memos = s.memoCount;
+    ZIPINFO = { name: s.zipName || "", bytes: s.zipBytes || 0, sha: s.zipSha || "" };
+    return true;
+  }
+  var SERVER_DATA = applyServerData(window.initialData);
+
+  /* 백엔드가 내려준 모닝콜 자료 (zip 로드 성공 여부와 무관하게 적용) */
+  function applyServerAlarm(s){
+    if (!s || typeof s !== "object") return false;
+    if (s.alarmDefaults && typeof s.alarmDefaults === "object"){
+      if (/^\d{2}:\d{2}$/.test(s.alarmDefaults.morning||"")) ALARM_DEF_SRV.morning = s.alarmDefaults.morning;
+      if (/^\d{2}:\d{2}$/.test(s.alarmDefaults.other||"")) ALARM_DEF_SRV.other = s.alarmDefaults.other;
+    }
+    if (s.alarmHistory && typeof s.alarmHistory === "object"){
+      ALARM_HIST = {};
+      for (var k in s.alarmHistory){
+        if (!Object.prototype.hasOwnProperty.call(s.alarmHistory, k)) continue;
+        var h = s.alarmHistory[k];
+        if (!h) continue;
+        if (typeof h === "string") h = { time: h, status: "통화 완료" };
+        var t = String(h.time||"");
+        if (!/^\d{2}:\d{2}$/.test(t)) continue;
+        ALARM_HIST[k] = { time: t, status: String(h.status||"통화 완료") };
+      }
+    }
+    if (s.alarmOverrides && typeof s.alarmOverrides === "object"){
+      ALARM_ONEOFF = {};
+      for (var k2 in s.alarmOverrides){
+        if (!Object.prototype.hasOwnProperty.call(s.alarmOverrides, k2)) continue;
+        var v = s.alarmOverrides[k2];
+        if (v && typeof v === "object") v = v.time;
+        if (/^\d{2}:\d{2}$/.test(String(v||""))) ALARM_ONEOFF[k2] = String(v);
+      }
+    }
+    return true;
+  }
+  applyServerAlarm(window.initialData);
+
+  /* ---------- 서버 모드 / 정적(서버리스) 모드 ----------
+     app.py 로 열면 /api/load · /api/import-zip · /api/export-zip 을 그대로 쓴다.
+     index.html 을 정적 호스팅(GitHub Pages·python -m http.server·파일 직접 열기)으로 열면
+     같은 일을 브라우저 안에서 한다 — 복원본은 localStorage(restored_payload)에, .zip 해제·생성은
+     DecompressionStream·CompressionStream 과 순수 JS ZIP 처리로. */
+  var LS_RESTORED = "restored_payload";
+  var ZIP_MEMBER = "shiftmanpro_backup.json";
+  var API_OK = !!SERVER_DATA;        /* 서버가 window.initialData 를 넣어 줬으면 서버 모드 */
+  function readLocalRestored(){
+    try {
+      var raw = localStorage.getItem(LS_RESTORED);
+      if (!raw) return null;
+      var doc = JSON.parse(raw);
+      if (!doc || !doc.payload || !doc.payload.workSeq) return null;
+      return doc;
+    } catch(e){ return null; }
+  }
+  function writeLocalRestored(doc){
+    try { localStorage.setItem(LS_RESTORED, JSON.stringify(doc)); return true; }
+    catch(e){ toast("브라우저 저장 공간이 부족해 복원본을 남기지 못했습니다"); return false; }
+  }
+
+  /* ---------- theme ---------- */
+  var theme = "dark";
+  try { var st = localStorage.getItem(THEME_KEY); if (st==="light"||st==="dark") theme = st; } catch(e){}
+  function applyTheme(){
+    document.documentElement.setAttribute("data-theme", theme);
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt) mt.setAttribute("content", theme==="dark" ? "#0A0D12" : "#F1F4F9");
+  }
+  applyTheme();
+
+  /* ---------- 입사일 ----------
+     빈 껍데기에서는 기본 입사일이 없다(ENTRY = null). .zip 복원 또는 설정·관리에서 고르면
+     그때부터 근속·호봉·연차 기간이 계산된다. 미설정 표기는 '-년 -개월 · -호봉'. */
+  var ENTRY = null;
+  function loadHire(){
+    var v = null;
+    try { v = localStorage.getItem(HIRE_KEY); } catch(e){}
+    if (v && /^\d{4}-\d{2}-\d{2}$/.test(v)){
+      var p = parseISO(v);
+      if (p.getFullYear()>=1950 && p.getFullYear()<=2100){ ENTRY = {y:p.getFullYear(), m:p.getMonth()+1, d:p.getDate()}; return; }
+    }
+    ENTRY = null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(DEFAULT_HIRE)){
+      var q = parseISO(DEFAULT_HIRE);
+      if (!isNaN(q.getTime())) ENTRY = {y:q.getFullYear(), m:q.getMonth()+1, d:q.getDate()};
+    }
+  }
+  function hireISO(){ return ENTRY ? (ENTRY.y+"-"+p2(ENTRY.m)+"-"+p2(ENTRY.d)) : ""; }
+  loadHire();
+
+  /* ---------- 이름 ---------- */
+  var userName = DEFAULT_NAME;
+  function loadName(){
+    var v = null;
+    try { v = localStorage.getItem(NAME_KEY); } catch(e){}
+    v = (v==null ? "" : String(v)).replace(/\s+/g," ").replace(/^ | $/g,"");
+    userName = v ? v.slice(0, 8) : DEFAULT_NAME;
+  }
+  function saveName(v){
+    try {
+      if (v) localStorage.setItem(NAME_KEY, v);
+      else localStorage.removeItem(NAME_KEY);
+    } catch(e){}
+  }
+  loadName();
+
+  /* ---------- overrides ---------- */
+  function ovGet(date){
+    var raw = null;
+    try { raw = localStorage.getItem(OVP+date); } catch(e){ return null; }
+    if (!raw) return null;
+    try { var o = JSON.parse(raw); return (o && typeof o === "object") ? o : null; } catch(e){ return null; }
+  }
+  function ovSet(date, obj){
+    try {
+      if (obj) localStorage.setItem(OVP+date, JSON.stringify(obj));
+      else localStorage.removeItem(OVP+date);
+    } catch(e){}
+  }
+  function baseOf(date){
+    return { work: WORK[date]||"", holi: HOL[date]||"", memo: MEMO[date]||"" };
+  }
+  function day(date){
+    var b = baseOf(date), o = ovGet(date);
+    return {
+      date: date, base: b, ov: !!o,
+      work: (o && Object.prototype.hasOwnProperty.call(o,"work")) ? (o.work||"") : b.work,
+      holi: (o && Object.prototype.hasOwnProperty.call(o,"holi")) ? (o.holi||"") : b.holi,
+      memo: (o && Object.prototype.hasOwnProperty.call(o,"memo")) ? (o.memo||"") : b.memo
+    };
+  }
+  function ovDates(){
+    var out = [];
+    try {
+      for (var i=0;i<localStorage.length;i++){
+        var k = localStorage.key(i);
+        if (k && k.indexOf(OVP)===0) out.push(k.slice(OVP.length));
+      }
+    } catch(e){}
+    out.sort();
+    return out;
+  }
+
+  /* ---------- state ---------- */
+  var td = todayDate();
+  var FOCUS = todayISO();
+  var view = {y: td.getFullYear(), m: td.getMonth()+1};
+  var leaveYear = null;
+  var curView = "cal";
+  var sheetDate = null, draft = null;
+
+  /* ---------- 날짜 관계·알람 ---------- */
+  function relText(iso){
+    var dd = Math.round((parseISO(iso) - td)/86400000);
+    if (dd === 0) return "오늘";
+    if (dd === 1) return "내일";
+    if (dd === 2) return "모레";
+    if (dd === -1) return "어제";
+    if (dd === -2) return "그저께";
+    return (dd>0 ? dd+"일후" : (-dd)+"일전");
+  }
+  /* v1.3.0 모닝콜 시각 규칙 — 우선순위: 그날 직접 바꾸 값(alarm_override) > 서버 단발 예약 > 기본값(오전 근무일·그 외 날) */
+  function alarmDefault(kind){
+    var s = null;
+    try { s = localStorage.getItem(ALARM_DEF_KEY[kind]); } catch(e){ s = null; }
+    return /^\d{2}:\d{2}$/.test(String(s||"")) ? s : ALARM_DEF_SRV[kind];
+  }
+  function alarmRuleBase(iso, work){
+    if (Object.prototype.hasOwnProperty.call(ALARM_ONEOFF, iso)) return ALARM_ONEOFF[iso];
+    return work === "오전" ? alarmDefault("morning") : alarmDefault("other");
+  }
+  function alarmOvGet(iso){
+    var s = null;
+    try { s = localStorage.getItem(ALARM_OVP+iso); } catch(e){ return null; }
+    if (!s) return null;
+    if (s.charAt(0) === "{"){ try { var o = JSON.parse(s); if (o && typeof o === "object") s = o.time; } catch(e){} }
+    s = String(s||"");
+    return /^\d{2}:\d{2}$/.test(s) ? s : null;
+  }
+  function alarmOvSet(iso, t){
+    try {
+      if (t) localStorage.setItem(ALARM_OVP+iso, t);
+      else localStorage.removeItem(ALARM_OVP+iso);
+    } catch(e){}
+  }
+  /* 화면에 보일 그날의 모닝콜 — 이미 진행됬면 기록된 시각, 아니면 규칙 기본값 */
+  function alarmOf(iso, work){
+    var h = ALARM_HIST[iso];
+    if (h) return h.time;
+    return alarmOvGet(iso) || alarmRuleBase(iso, work);
+  }
+  function alarmOvDates(){
+    var out = [];
+    try {
+      for (var i=0;i<localStorage.length;i++){
+        var k = localStorage.key(i);
+        if (k && k.indexOf(ALARM_OVP)===0) out.push(k.slice(ALARM_OVP.length));
+      }
+    } catch(e){}
+    out.sort();
+    return out;
+  }
+  /* 기본값을 서버 기본값에서 바꿔 둔 항목 수 (오전 근무일·그 외 날) */
+  function alarmDefaultDirty(){
+    var n = 0, kinds = ["morning","other"];
+    for (var i=0;i<kinds.length;i++){
+      var s = null;
+      try { s = localStorage.getItem(ALARM_DEF_KEY[kinds[i]]); } catch(e){ s = null; }
+      if (s && /^\d{2}:\d{2}$/.test(String(s)) && s !== ALARM_DEF_SRV[kinds[i]]) n++;
+    }
+    return n;
+  }
+  /* 포커스 다음 날부터 조건을 처음 만족하는 날 */
+  function nextBy(fromISO, pred, span){
+    var d = parseISO(fromISO), end = parseISO(META.end);
+    var lim = span || 1200;
+    for (var i=1;i<=lim;i++){
+      var n = new Date(d.getFullYear(), d.getMonth(), d.getDate()+i);
+      if (n > end) return null;
+      var s = isoOf(n);
+      if (pred(s)) return s;
+    }
+    return null;
+  }
+  function badgeHTML(name, color){
+    if (!name) return '<span class="fc-badge none"><span class="t">기록 없음</span></span>';
+    var c = color || "#8B98A8";
+    return '<span class="fc-badge" style="color:'+tone(c,theme)+'"><i style="--c:'+c+'"></i><span class="t">'+esc(name)+'</span></span>';
+  }
+  function swHTML(name, color){
+    if (!name) return '<span class="bsw none" style="color:var(--dim)"><span class="t">기록 없음</span></span>';
+    var c = color || "#8B98A8";
+    return '<span class="bsw" style="color:'+tone(c,theme)+'"><i style="--c:'+c+'"></i><span class="t">'+esc(name)+'</span></span>';
+  }
+
+  /* ---------- 포커스 일정 카드 (v1.3.1 A안) ----------
+     좌: 오늘 ‹ 12.10(목) ❙무급휴일 › (50%)
+     우: 1행 내일 ❙주휴일 · 모닝콜 08:00 / 2행 다음근무 12.12(토) ❙오후 D-2
+     두 행은 같은 폭 박스를 공유해 좌측 시작점·우측 끝점이 정확히 맞는다(CSS .fc-r). */
+  function renderFocusCard(){
+    var s = day(FOCUS), dt = parseISO(FOCUS);
+    var color = COLOR[s.work] || (s.work ? "#8B98A8" : null);
+    /* v1.3.8: 좌측 날짜(FOCUS)를 ‹ ›·달력으로 옮겨도 우측 '내일'·'다음근무'는 항상 실제 오늘(td) 기준.
+       포커스 날짜가 과거·미래 어디여도 오늘의 내일 근무·모닝콜·다음 근무 D-day가 그대로 보인다. */
+    var TD_ISO = isoOf(td);
+    var nextISO = addDays(TD_ISO, 1);
+    var nd = (nextISO <= META.end) ? day(nextISO) : null;
+    var wsISO = META.workStart || META.start, weISO = META.workEnd || META.end;
+    var searchFrom = (TD_ISO < wsISO) ? addDays(wsISO, -1) : TD_ISO;
+    var goal = (TD_ISO >= weISO) ? null
+      : nextBy(searchFrom, function(ds){ return isWorkType(day(ds).work); });
+    var goalDay = goal ? day(goal) : null;
+    var dd = goal ? Math.round((parseISO(goal) - parseISO(TD_ISO))/86400000) : null;
+
+    var h = '';
+    /* ---- 좌측 반쪽(v1.3.3): 오늘 + ‹ + 날짜(요일)·배지 + › 를 한 묶음으로 가운데 정렬 ---- */
+    h += '<span class="fhalf fc-l">';
+    h += '<span class="fc-rel">'+relText(FOCUS)+'</span>';
+    h += '<button class="fc-arw2" data-shift="-1" aria-label="포커스 하루 전">\u2039</button>';
+    h += '<button class="fc-mid" data-openfocus="1" aria-label="이 날 상세 열기">';
+    h += '<span class="fc-date">'+mdText(FOCUS)+'<em>('+DOW[dt.getDay()]+')</em></span>';
+    h += badgeHTML(s.work || s.holi || "", s.work ? color : (s.holi ? "#F5C542" : null));
+    h += '</button>';
+    h += '<button class="fc-arw2" data-shift="1" aria-label="포커스 하루 후">\u203a</button>';
+    h += '</span>';
+
+    /* ---- 우측 1행: 내일 (기록 없는 날은 '기록 없음' · 시각 없음) ---- */
+    var ndBadge = nd ? swHTML(nd.work || nd.holi || "", nd.work ? COLOR[nd.work] : (nd.holi ? "#F5C542" : null))
+                     : '<span class="bsw none" style="color:var(--dim)"><span class="t">기록 없음</span></span>';
+    var ndTime = (nd && (nd.work || nd.holi)) ? alarmOf(nextISO, nd.work) : "";  /* 모닝콜은 내일 날짜 기준 */
+    h += '<span class="fhalf fc-r">';
+    h += '<span class="rrow">';
+    if (ndTime){
+      h += '<span class="rlab">내일</span>';
+      h += ndBadge;
+      h += '<span class="rtime rval"><span class="sep">\u00b7</span><span class="mi">모닝콜</span><span class="tm">'+ndTime+'</span></span>';
+    } else {
+      h += '<span class="rgrp"><span class="rlab">내일</span>' + ndBadge + '</span>';
+    }
+    h += '</span>';
+    /* ---- 우측 2행: 다음 근무 (없는 날은 '없음') ---- */
+    h += '<span class="rrow">';
+    if (goal){
+      h += '<span class="rlab">다음근무</span>';
+      h += '<span class="nd">'+mdText(goal)+'<em>('+DOW[parseISO(goal).getDay()]+')</em></span>';
+      h += swHTML(goalDay.work, COLOR[goalDay.work]);
+      h += '<span class="dn rval">D-'+dd+'</span>';
+    } else {
+      h += '<span class="rgrp"><span class="rlab">다음근무</span><span class="dn na">없음</span></span>';
+    }
+    h += '</span>';
+    h += '</span>';
+    document.getElementById("fcard").innerHTML = h;
+    fitFocusCard();
+  }
+
+  /* ---------- 포커스 카드 좌측 칸 맞춤 (v1.3.18) ----------
+     학원일이 길어지면(`1479일후`) 4글자 배지(`단축휴일`·`연차휴가`)와 함께 좌측 칸을 넘칠 수 있다.
+     넘치면 --fcl 을 0.02씩 낮춰(기준 1 · 최소 0.82) 글자를 조금 줄여 잘림·겹침 0 으로 맞춘다.
+     배지가 자기 max-width 에 걸려 말줄임된 경우(긴 공휴일 이름)는 원래대로 두고, 상대일이
+     잘리거나 칸 자체가 넘칠 때만 줄인다. */
+  function fitFocusCard(){
+    var card = document.getElementById("fcard");
+    if (!card) return;
+    var L = card.querySelector(".fc-l");
+    if (!L) return;
+    card.style.removeProperty("--fcl");
+    card.style.removeProperty("--fcm");
+    card.style.removeProperty("--fcrl");
+    if (!L.clientWidth) return;
+    var rel = L.querySelector(".fc-rel"), badge = L.querySelector(".fc-badge"),
+        bt = badge ? badge.querySelector(".t") : null;
+    /* 배지 이름이 자기 상한(max-width)보다 긴 날(`근로자의 날·부처님오신날`) — 글자를 줄여도
+       배지는 어차피 말줄임이므로 카드 크기는 두고, 배지만 먼저 줄도록 --fcm 을 올린다. */
+    var capW = badge ? (parseFloat(getComputedStyle(badge).maxWidth) || 0) : 0;
+    if (bt && capW > 0 && bt.scrollWidth + 8 > capW){
+      card.style.setProperty("--fcm", 40);
+      card.style.setProperty("--fcrl", 0);
+      return;
+    }
+    function cut(){
+      if (L.scrollWidth > L.clientWidth + 0.5) return true;
+      if (rel && rel.scrollWidth > rel.clientWidth + 0.5) return true;
+      if (bt && bt.scrollWidth > bt.clientWidth + 0.5){
+        var cap = parseFloat(getComputedStyle(badge).maxWidth);
+        if (!(cap > 0) || badge.getBoundingClientRect().width < cap - 0.5) return true;
+      }
+      return false;
+    }
+    if (!cut()) return;
+    for (var i = 1; i <= 9; i++){
+      var s = Math.max(0.82, Math.round((1 - i * 0.02) * 100) / 100);
+      card.style.setProperty("--fcl", s);
+      if (!cut()) return;
+    }
+  }
+
+  /* ---------- 연·월 스위치 ---------- */
+  function renderSwitch(){
+    document.getElementById("labY").textContent = view.y+"년";
+    document.getElementById("labM").textContent = view.m+"월";
+  }
+
+  /* ---------- 공휴일 표기 도우미 ---------- */
+  var TOTAL_LINES = 6;
+  var BUDGET = 5;
+  var CHARS_PER_LINE = 5.0;
+  var WIDE = /[\u1100-\u115F\u2E80-\uA4CF\uA960-\uA97F\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/;
+  function visUnits(s){
+    var t = String(s||""), u = 0;
+    for (var i=0;i<t.length;i++) u += WIDE.test(t.charAt(i)) ? 1.0 : 0.56;
+    return u;
+  }
+  function needLines(text){ return Math.max(1, Math.ceil(visUnits(text) / CHARS_PER_LINE)); }
+  function subHolidayName(h){
+    var t = String(h||"").trim();
+    var m = t.match(/^(.+?)\s*대체\s*공휴일$/);
+    if (m && m[1]) return m[1].trim();
+    m = t.match(/^대체\s*공휴일\s*[\(\（]\s*(.+?)\s*[\)\）]$/);
+    if (m && m[1]) return m[1].trim();
+    return "";
+  }
+  function pairHolidayNames(h){
+    var t = String(h||"").trim();
+    if (t.indexOf("·") < 0) return null;
+    var p = t.split("·").map(function(s){ return s.trim(); }).filter(Boolean);
+    return p.length === 2 ? p : null;
+  }
+  function holiLines(h){
+    if (!h) return 0;
+    return (subHolidayName(h) || pairHolidayNames(h) || visUnits(h) > CHARS_PER_LINE) ? 2 : 1;
+  }
+  function holiHTML(h){
+    if (!h) return "";
+    var sub = subHolidayName(h);
+    if (sub) return '<span class="sholi sub"><i>·대체공휴일</i><i>('+esc(sub)+')</i></span>';
+    var pair = pairHolidayNames(h);
+    if (pair) return '<span class="sholi sub"><i>·'+esc(pair[0])+'</i><i>·'+esc(pair[1])+'</i></span>';
+    if (visUnits(h) > CHARS_PER_LINE) return '<span class="sholi two">·'+esc(h)+'</span>';
+    return '<span class="sholi">·'+esc(h)+'</span>';
+  }
+  function memoBudget(h){ return TOTAL_LINES - holiLines(h); }
+  function allocLines(parts, budget){
+    var B = budget || BUDGET;
+    var show = parts.slice(0, B), need = [], alloc = [], i;
+    for (i=0;i<show.length;i++){ need[i] = needLines(show[i]); alloc[i] = 1; }
+    var rem = B - show.length;
+    while (rem > 0){
+      var pick = -1;
+      for (i=0;i<show.length;i++){
+        if (alloc[i] >= need[i]) continue;
+        if (pick < 0) { pick = i; continue; }
+        if (alloc[i] < alloc[pick] || (alloc[i] === alloc[pick] && need[i] < need[pick])) pick = i;
+      }
+      if (pick < 0) break;
+      alloc[pick] += 1; rem -= 1;
+    }
+    return alloc;
+  }
+  function memoHTML(memo, budget){
+    var B = budget || BUDGET;
+    var parts = String(memo||"").split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+    if (!parts.length) return "";
+    var show = parts.slice(0, B), extra = parts.length - show.length;
+    var alloc = allocLines(parts, B);
+    var h = "";
+    for (var i=0;i<show.length;i++){
+      h += '<span class="smemo"><b class="dot">·</b>'
+        + '<span class="stxt" style="-webkit-line-clamp:'+alloc[i]+'">'+esc(show[i])+'</span>'
+        + ((i === show.length-1 && extra > 0) ? '<i class="more">+'+extra+'</i>' : '')
+        + '</span>';
+    }
+    return h;
+  }
+
+  /* ---------- 화면 높이에 맞춘 달력 칸 높이 (항상 6행) ---------- */
+  var calLocked = false, fitTimer = null;
+  function setCalLock(on){
+    if (on === calLocked) return;
+    calLocked = on;
+    document.documentElement.classList.toggle("cal-lock", on);
+  }
+  function memoLineHeight(){
+    var el = document.createElement("span");
+    el.className = "smemo";
+    el.style.cssText = "position:absolute;left:-999px;top:0;visibility:hidden";
+    el.textContent = "가나다";
+    document.body.appendChild(el);
+    var h = el.getBoundingClientRect().height;
+    document.body.removeChild(el);
+    return h || 0;
+  }
+  function fitCalendar(){
+    if (curView !== "cal") return;
+    var grid = document.getElementById("grid");
+    var sec = document.querySelector('section[data-view="cal"]');
+    var wrap = document.querySelector(".wrap");
+    if (!grid || !sec || !wrap) return;
+    var vh = Math.round(wrap.clientHeight || window.innerHeight || 0);
+    if (!vh) return;
+    var ROWS = 6, GAP = 2;
+    var gTop = grid.getBoundingClientRect().top - wrap.getBoundingClientRect().top + (wrap.scrollTop || 0);
+    var avail = vh - gTop - GAP * (ROWS - 1) - 8;
+    var cell = Math.floor(avail / ROWS);
+    if (!isFinite(cell) || cell < 56 || cell > 160) return;
+    cell = Math.max(60, Math.min(104, cell));
+    document.documentElement.style.setProperty("--cellh", cell + "px");
+
+    var cEl = grid.querySelector(".cell");
+    var dEl = grid.querySelector(".cell .dnum");
+    var wEl = grid.querySelector(".cell .swork");
+    var lineH = memoLineHeight();
+    if (!cEl || !dEl || !wEl || !lineH) return;
+    var cs = getComputedStyle(cEl);
+    var padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    var inner = cEl.clientHeight - padV;
+    var below = inner - dEl.getBoundingClientRect().height - wEl.getBoundingClientRect().height - 2;
+    var budget = Math.max(2, Math.min(6, Math.floor((below + 0.5) / lineH)));
+    var changed = (budget !== TOTAL_LINES);
+    TOTAL_LINES = budget;
+    if (changed) renderCal();
+  }
+  function scheduleFit(){
+    if (fitTimer) clearTimeout(fitTimer);
+    fitTimer = setTimeout(function(){ fitTimer = null; fitFocusCard(); fitCalendar(); fitMsumTop(); fitDataNote(); }, 60);
+  }
+
+  /* ---------- 집계 ---------- */
+  function rangeCounts(sy, sm, sd, ey, em, ed, span){
+    var c = {}, total = 0, work = 0, memoDays = 0, n = 0;
+    var d = new Date(sy, sm-1, sd), e = new Date(ey, em-1, ed);
+    for (var dt=new Date(d.getFullYear(),d.getMonth(),d.getDate()); dt<=e; dt.setDate(dt.getDate()+1)){
+      var s = isoOf(dt);
+      if (s < META.start || s > META.end) continue;
+      n++;
+      var dd = day(s);
+      if (dd.work){
+        c[dd.work] = (c[dd.work]||0)+1; total++;
+        if (WORK_TYPES[dd.work]) work++;
+      }
+      if (dd.memo) memoDays++;
+    }
+    if (span) n = span;
+    return { counts:c, n:n, total:total, work:work, off:total-work, memo:memoDays };
+  }
+  function daysInYear(y){ return (new Date(y,1,29).getDate()===29) ? 366 : 365; }
+  function monthCounts(y, m){ return rangeCounts(y, m, 1, y, m, daysIn(y, m), daysIn(y, m)); }
+  function yearCounts(y){ return rangeCounts(y, 1, 1, y, 12, 31, daysInYear(y)); }
+  /* 그 달에 있는 개별 항목 전부(근무 3종 + 휴일 종류별) */
+  function itemList(mc){
+    var out = [];
+    for (var i=0;i<TYPES.length;i++){
+      var nm = TYPES[i].name, v = mc.counts[nm]||0;
+      if (!v) continue;
+      out.push({ n:nm, v:v, c:TYPES[i].color, work:!!WORK_TYPES[nm] });
+    }
+    return out;
+  }
+
+  /* ---------- 우하단 요약 카드 ---------- */
+  /* v1.3.3: 근무 3종(.gw) · 휴무 묶음(.gr)을 각각 한 캡슐로 묶는다 —
+     칸 사이는 모두 같은 1px 흰 선, 바깥 테두리는 1.8px 하나 */
+  function mixBarHTML(mc){
+    var p = itemList(mc), w = [], r = [], sw = 0, sr = 0, i, j;
+    for (i=0;i<p.length;i++){ if (p[i].work){ w.push(p[i]); sw += p[i].v; } else { r.push(p[i]); sr += p[i].v; } }
+    if (mc.n > mc.total){ var bn = mc.n - mc.total; r.push({n:'', v:bn, c:'var(--line2)'}); sr += bn; }
+    function segsOf(list){
+      var s = '';
+      for (j=0;j<list.length;j++) s += '<i style="flex:'+list[j].v+' 1 0;background:'+list[j].c+'"></i>';
+      return s;
+    }
+    var h = '<div class="ms-bar gb">';
+    if (sw) h += '<span class="g gw" style="flex:'+sw+' 0 0">'+segsOf(w)+'</span>';
+    if (sr) h += '<span class="g gr" style="flex:'+sr+' 0 0">'+segsOf(r)+'</span>';
+    return h + '</div>';
+  }
+  /* 항목 줄: 근무 3종은 첫 줄, 나머지는 4개씩 아래 줄(최대 2줄) */
+  function msiHTML(list){
+    var h = '';
+    for (var j=0;j<list.length;j++){
+      h += '<span class="msi"><i class="dot" style="background:'+list[j].c+'"></i>'
+        + esc(list[j].n)+' <b>'+list[j].v+'</b></span>';
+    }
+    return h;
+  }
+  function msumboxHTML(y, m){
+    var mc = monthCounts(y, m);
+    var L = leaveInfo(periodYearFor(y+"-"+p2(m)+"-01"));
+    var items = itemList(mc), works = [], rest = [];
+    for (var j=0;j<items.length;j++){ (items[j].work ? works : rest).push(items[j]); }
+    var it = '';
+    if (works.length) it += '<div class="ms-row">'+msiHTML(works)+'</div>';
+    /* 휴일 항목: 1~4개는 1줄, 5~8개는 윗줄 적게(floor) · 아랫줄 많게(ceil)로 균형 분할 */
+    var rn = rest.length;
+    if (rn <= 4){
+      if (rn) it += '<div class="ms-row">'+msiHTML(rest)+'</div>';
+    } else if (rn <= 8){
+      var top = Math.floor(rn/2), bot = Math.ceil(rn/2);
+      it += '<div class="ms-row">'+msiHTML(rest.slice(0, top))+'</div>';
+      it += '<div class="ms-row">'+msiHTML(rest.slice(top, top+bot))+'</div>';
+    } else {
+      for (var k=0;k<rn;k+=4) it += '<div class="ms-row">'+msiHTML(rest.slice(k,k+4))+'</div>';
+    }
+    if (!items.length) it = '<div class="ms-row"><span class="msi" style="color:var(--dim)">기록 없음</span></div>';
+    return '<div class="msumbox" style="grid-column:4 / 8;grid-row:6">'
+      + '<div class="ms-top"><span class="ms-sum">총 <b>'+(mc.n||mc.total)+'</b>일 중 <i class="ssep">|</i> 근무 <b>'+mc.work
+      +   '</b>일 <i class="dsep">·</i> 휴일 <b>'+mc.off+'</b>일 <i class="dsep">·</i> 잔여연차 <b>'+L.left+'</b>일</span></div>'
+      + mixBarHTML(mc)
+      + '<div class="ms-items">'+it+'</div>'
+      + '</div>';
+  }
+
+  /* ---------- 달력 ---------- */
+  function renderCal(){
+    var y = view.y, m = view.m, t = todayISO();
+    renderSwitch();
+
+    var first = new Date(y, m-1, 1).getDay();
+    var n = daysIn(y,m);
+    var lead = first;                     /* 앞 빈칸 = 지난달 말일 */
+    var startPrev = new Date(y, m-1, 1 - lead);
+    var TOTAL = 42;                       /* 항상 6행 */
+    var html = '';
+    for (var idx=0; idx<TOTAL; idx++){
+      if (idx === 38){                    /* 6행 수목금토 = 우하단 요약 카드 */
+        html += msumboxHTML(y, m);
+        idx = 41;
+        break;
+      }
+      var dt = new Date(startPrev.getFullYear(), startPrev.getMonth(), startPrev.getDate()+idx);
+      var ds = isoOf(dt);
+      var inMonth = (dt.getMonth()+1) === m && dt.getFullYear() === y;
+      var w = dt.getDay();
+      var st = day(ds);
+      var cls = "cell";
+      if (w===0) cls += " sun";
+      if (w===6) cls += " sat";
+      if (!inMonth) cls += " adj";
+      if (ds===t && inMonth) cls += " today";
+      if (st.ov) cls += " ov";
+      if (st.holi) cls += " hol";
+      if (inMonth && ds===FOCUS) cls += " focus";
+      else if (!inMonth && ds===FOCUS) cls += " focus";
+      var c = COLOR[st.work] || "#8B98A8";
+      var wname = st.work;
+      var hname = st.holi;
+      html += '<div role="button" tabindex="0" class="'+cls+'" data-date="'+ds+'"'
+        + (inMonth?'':' data-adj="1"')+'>';
+      html += '<span class="dnum">'+dt.getDate()+'</span>';
+      if (wname){
+        html += '<span class="swork" style="--sw-c:'+c+';--sw-bg:'+rgba(c,.16)+';--sw-fg:'+tone(c,theme)+'">'+esc(wname)+'</span>';
+      } else {
+        html += '<span class="swork empty">&nbsp;</span>';
+      }
+      html += holiHTML(hname);
+      html += memoHTML(st.memo, memoBudget(hname));
+      html += '</div>';
+    }
+    document.getElementById("grid").innerHTML = html;
+    fitMsumTop();
+  }
+
+  /* ---------- 우하단 카드 상단 한 줄 맞춤 (v1.3.10) ----------
+     '총 N일 중 근무 x일 휴일 y일 잔여연차 z일'이 카드 안쪽 폭을 넘으면 --msfs 를 0.1px씩 낮춰
+     한 줄·가로 잘림 0 을 지킨다. 기준 크기는 CSS clamp(--msfs)이고, 여기서는 줄이기만 한다. */
+  function fitMsumTop(){
+    var box = document.querySelector('.msumbox');
+    if (!box) return;
+    var top = box.querySelector('.ms-top'), line = top && top.firstElementChild;
+    if (!line) return;
+    box.style.removeProperty('--msfs');                 /* 먼저 CSS 기준 크기로 되돌려 잰다 */
+    var bs = getComputedStyle(box);
+    var avail = box.clientWidth - (parseFloat(bs.paddingLeft)||0) - (parseFloat(bs.paddingRight)||0);
+    if (!(avail > 0)) return;
+    var size = parseFloat(getComputedStyle(top).fontSize) || 10;
+    /* v1.3.13: 320px(가장 좁은 폰)까지 한 줄을 지키도록 하한을 8.4 → 7.6px 로 넓혔다.
+       360px 이상에서는 예전과 똑같이 9px 안팎에서 멈춘다(줄일 필요가 없을 때는 손대지 않는다). */
+    var MIN = 7.6, GUARD = 1.2;
+    function widthOf(){
+      var r = document.createRange(); r.selectNodeContents(line);
+      return r.getBoundingClientRect().width;
+    }
+    var nat = widthOf();
+    for (var i=0; i<40 && nat > avail - GUARD && size > MIN; i++){
+      size = Math.max(MIN, Math.round((size - 0.1) * 100) / 100);
+      box.style.setProperty('--msfs', size + 'px');
+      nat = widthOf();
+    }
+  }
+  /* 폰트가 늦게 자리 잡는 기기에서도 한 번 더 맞춘다 */
+  function refitMsumTop(){
+    fitMsumTop();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ fitMsumTop(); });
+  }
+
+  /* ---------- 변경 탭 데이터 맞춤 (v1.3.12 → v1.3.16) ----------
+     v1.3.16: 데이터·버전은 왼쪽 칸에만 들어가고(오른쪽은 `미니앱 수정하기` 버튼), 왼쪽 칸이 좁아졌다.
+     어느 한 줄이라도 왼쪽 칸 폭을 넘으면 --dnote-fs 를 0.1px씩 낮춰 넘침·줄바꿈 0 을 지킨다(기준 10px, 최소 8.2px). */
+  /* ---------- 미니앱 수정하기 1행 맞춤 (v1.3.17) ----------
+     126px 상자 안에서 `✎ 미니앱 수정하기` 가 한 줄로 — 아이콘+간격+글자가 안쪽 폭을 넘으면
+     --eds 를 0.1px씩 낮춘다(기준 12px, 최소 9px). 기기 글꼴이 넓어도 잘림 0. */
+  function fitAppEdit(){
+    var el = document.getElementById("appEdit");
+    if (!el) return;
+    el.style.removeProperty("--eds");
+    var lb = el.querySelector(".lb2"), svg = el.querySelector("svg");
+    if (!lb) return;
+    var cs = getComputedStyle(el);
+    var avail = el.clientWidth - (parseFloat(cs.paddingLeft)||0) - (parseFloat(cs.paddingRight)||0);
+    if (!(avail > 0)) return;
+    var size = parseFloat(getComputedStyle(lb).fontSize) || 12;
+    function need(){
+      var r = document.createRange(); r.selectNodeContents(lb);
+      var w = r.getBoundingClientRect().width;
+      if (svg){
+        var ib = svg.getBoundingClientRect(), lbb = lb.getBoundingClientRect();
+        w += ib.width + Math.max(0, lbb.left - ib.right);
+      }
+      return w;
+    }
+    for (var i=0; i<30 && need() > avail - 2 && size > 9; i++){
+      size = Math.max(9, Math.round((size - 0.1) * 100) / 100);
+      el.style.setProperty("--eds", size + "px");
+    }
+  }
+  function fitDataNote(){
+    fitAppEdit();
+    var el = document.getElementById("dataNote");
+    if (!el) return;
+    el.style.removeProperty("--dnote-fs");
+    var avail = el.clientWidth;
+    if (!(avail > 0)) return;
+    var lines = el.querySelectorAll(".dline:not(.ver)");
+    if (!lines.length) return;
+    var size = parseFloat(getComputedStyle(lines[0]).fontSize) || 10;
+    function widest(){
+      var w = 0;
+      for (var i=0;i<lines.length;i++){
+        var r = document.createRange(); r.selectNodeContents(lines[i]);
+        w = Math.max(w, r.getBoundingClientRect().width);
+      }
+      return w;
+    }
+    for (var i=0; i<24 && widest() > avail - 1.2 && size > 8.2; i++){
+      size = Math.max(8.2, Math.round((size - 0.1) * 100) / 100);
+      el.style.setProperty("--dnote-fs", size + "px");
+    }
+  }
+  function refitDataNote(){
+    fitDataNote();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ fitDataNote(); });
+  }
+
+  /* ---------- 연차 ---------- */
+  function periodYearFor(dateISO){
+    var dt = parseISO(dateISO), y = dt.getFullYear();
+    if (!ENTRY) return y;            /* 입사일 미설정 — 연차 기간은 그해 1/1~12/31 */
+    var anniv = new Date(y, ENTRY.m-1, ENTRY.d);
+    if (dt < anniv) y -= 1;
+    return y;
+  }
+  function totalLeave(py){
+    if (!ENTRY) return 0;
+    var yrs = py - ENTRY.y;
+    if (yrs < 1) return 0;
+    return Math.min(25, 15 + Math.floor((yrs-1)/2));
+  }
+  function hobong(n){
+    if (n < 1) return 1;
+    if (n < 4) return 2;
+    if (n < 7) return 3;
+    if (n < 10) return 4;
+    if (n < 13) return 5;
+    if (n < 16) return 6;
+    if (n < 19) return 7;
+    if (n < 22) return 8;
+    return 9;
+  }
+  function periodRange(py){
+    if (!ENTRY) return { start: py+"-01-01", end: py+"-12-31" };
+    var s = py+"-"+p2(ENTRY.m)+"-"+p2(ENTRY.d);
+    var e = isoOf(new Date(py+1, ENTRY.m-1, ENTRY.d-1));
+    return { start: s, end: e };
+  }
+  function leaveInfo(py){
+    var r = periodRange(py), t = todayISO();
+    var used = [], pend = [];
+    var d = parseISO(r.start), e = parseISO(r.end);
+    for (var dt=new Date(d.getFullYear(),d.getMonth(),d.getDate()); dt<=e; dt.setDate(dt.getDate()+1)){
+      var s = isoOf(dt);
+      if (s < META.start || s > META.end) continue;
+      if (day(s).work === "연차휴가"){
+        if (s <= t) used.push(s); else pend.push(s);
+      }
+    }
+    var tot = totalLeave(py);
+    var yrs = ENTRY ? (py - ENTRY.y) : 0;
+    return { py:py, range:r, total:tot, used:used, pend:pend, left:tot-used.length-pend.length, yrs:yrs, step:hobong(yrs) };
+  }
+  /* 근속 연·월·일 (오늘 기준, 달력 계산) */
+  function tenureParts(){
+    if (!ENTRY) return null;          /* 입사일 미설정 */
+    var t = td;
+    var y = t.getFullYear() - ENTRY.y;
+    var m = t.getMonth()+1 - ENTRY.m;
+    var d = t.getDate() - ENTRY.d;
+    if (d < 0){
+      m -= 1;
+      var pm = new Date(t.getFullYear(), t.getMonth(), 0).getDate();
+      d += pm;
+    }
+    if (m < 0){ m += 12; y -= 1; }
+    if (y < 0) return { y:0, m:0, d:0 };
+    return { y:y, m:m, d:d };
+  }
+  function tenureText(){
+    var t = tenureParts();
+    if (!t) return "-년 -개월 -일";
+    return t.y+"년 "+t.m+"개월 "+t.d+"일";
+  }
+  /* 상단 우측 표기: 근속 N년 N개월 · N호봉 (개월 0도 그대로 표시) */
+  function tenureHeader(){
+    var t = tenureParts();
+    if (!t) return "-년 -개월 · -호봉";
+    return t.y+"년 "+t.m+"개월 · "+hobong(t.y)+"호봉";
+  }
+  /* 상단 입사일 표기: yyyy년 mm월 dd일 (월·일 두 자리) */
+  function korDateText(s){ return s.slice(0,4)+"년 "+s.slice(5,7)+"월 "+s.slice(8,10)+"일"; }
+  function renderHeader(){
+    var hire = document.getElementById("hHire");
+    if (hire) hire.textContent = hireISO() ? korDateText(hireISO()) : "-년 -월 -일";
+    var t = tenureParts(), hob = t ? hobong(t.y) : null;
+    var serv = document.getElementById("hServ");
+    if (serv) serv.textContent = tenureHeader();
+    /* v1.3.13: 우측 근속 2행 — 1행 'N년 N개월', 2행 'N호봉' (미설정이면 '-년 -개월' · '-호봉') */
+    var ten = document.getElementById("hTen");
+    if (ten) ten.textContent = t ? (t.y+"년 "+t.m+"개월") : "-년 -개월";
+    var hb = document.getElementById("hHob");
+    if (hb) hb.textContent = t ? (hob+"호봉") : "-호봉";
+    /* v1.3.13: 가운데 1행 이름 — 설정·관리에서 바꾸면 즉시 반영 */
+    var nm = document.getElementById("hName");
+    if (nm && nm.textContent !== userName) nm.textContent = userName;
+    /* v1.3.5: 인사말 2행 — 오늘(todayISO) 근무가 근무일이면 안전운행, 그 외에는 즐거운 휴일 */
+    var td = day(todayISO());
+    var l2 = (td && isWorkType(td.work)) ? "안전운행 하세요." : "즐거운 휴일 되세요.";
+    var el2 = document.getElementById("helloLine2");
+    if (el2 && el2.textContent !== l2) el2.textContent = l2;
+  }
+  /* 근속년수별 연차휴가 일수(규정 표) — 1,2,3,4,5,7,9,11,13,15,17,19,21년 이상 */
+  var YLEAVE = [[1,15],[2,15],[3,16],[4,16],[5,17],[7,18],[9,19],[11,20],[13,21],[15,22],[17,23],[19,24],[21,25]];
+  function yleaveTable(yrs){
+    var cur = -1;
+    for (var i=0;i<YLEAVE.length;i++) if (yrs >= YLEAVE[i][0]) cur = YLEAVE[i][0];
+    var h = '<div class="yleav">';
+    for (var j=0;j<YLEAVE.length;j++){
+      var y = YLEAVE[j][0], on = (y === cur && yrs >= 1);
+      h += '<span class="hobc'+(on?' on':'')+'"><em>'+(y>=21?'21년 이상':y+'년')+'</em><b>'+YLEAVE[j][1]+'일</b></span>';
+    }
+    return h + '</div>';
+  }
+  function renderLeave(){
+    if (leaveYear === null) leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
+    var L = leaveInfo(leaveYear);
+    document.getElementById("lpRange").textContent = dotText(L.range.start)+" – "+dotText(L.range.end);
+
+    var tot = Math.max(L.total, 1);
+    var usedN = Math.min(L.used.length, tot), pendN = Math.min(L.pend.length, tot - usedN);
+    var leftN = Math.max(0, tot - usedN - pendN);
+    /* v1.3.9: 통계 탭과 같은 렌더러 — 사용 완료+사용 예정 캡슐과 남은 연차(녹색) 캡슐이 링 전체를 이룬다.
+       비어 있던 구간을 없애고, 0일 항목은 넘기지 않아 0%·100% 에서 구분선이 겹치지 않는다. */
+    var ring = ringBandsHTML([
+      { items:[{v:usedN, c:'#FF6D00'}, {v:pendN, c:'var(--amber)'}], work:true },
+      { items:[{v:leftN, c:'var(--accent)'}], work:false }
+    ], tot);
+    document.getElementById("ring").innerHTML =
+      '<svg viewBox="0 0 100 100" aria-hidden="true">'
+      + ring.defs + ring.body
+      + '</svg><div class="mid"><b>'+L.left+'</b><span>남은 연차 / '+L.total+'</span></div>';
+
+    document.getElementById("lstats").innerHTML =
+      '<div class="lstat"><span class="k"><i style="background:var(--line)"></i>총 연차</span><b>'+L.total+'</b></div>'
+      + '<div class="lstat"><span class="k"><i style="background:#FF6D00"></i>사용 완료</span><b>'+L.used.length+'</b></div>'
+      + '<div class="lstat"><span class="k"><i style="background:var(--amber)"></i>사용 예정</span><b>'+L.pend.length+'</b></div>'
+      + '<div class="lstat"><span class="k"><i style="background:var(--accent)"></i>남은 연차</span><b class="hl">'+L.left+'</b></div>';
+
+    var body = '';
+    if (L.used.length){
+      body += '<div class="chipsub">사용 완료 · '+L.used.length+'일</div><div class="lchips">';
+      for (var i=0;i<L.used.length;i++) body += '<button class="lchip" data-jump="'+L.used[i]+'">'+mdText(L.used[i])+'</button>';
+      body += '</div>';
+    }
+    if (L.pend.length){
+      body += '<div class="chipsub">사용 예정 · '+L.pend.length+'일</div><div class="lchips">';
+      for (var j=0;j<L.pend.length;j++) body += '<button class="lchip pend" data-jump="'+L.pend[j]+'">'+mdText(L.pend[j])+'</button>';
+      body += '</div>';
+    }
+    if (!L.used.length && !L.pend.length) body = '<div class="empty">이 기간에 등록된 연차휴가가 없습니다.</div>';
+    document.getElementById("lpBody").innerHTML = body;
+
+    /* 계산 기준: 연차 / 호봉수 두 항목 */
+    var HB = [["1년 미만",1],["1년 이상",2],["4년 이상",3],["7년 이상",4],["10년 이상",5],
+              ["13년 이상",6],["16년 이상",7],["19년 이상",8],["22년 이상",9]];
+    var hob = '<div class="hob">';
+    for (var k=0;k<HB.length;k++){
+      hob += '<span class="hobc'+(HB[k][1]===L.step?' on':'')+'"><em>'+HB[k][0]+'</em><b>'+HB[k][1]+'호봉</b></span>';
+    }
+    hob += '</div>';
+    var note = '<div class="lci">'
+      + '<div class="lci-t" style="--c:#FF6D00">연차 계산 기준<b class="ref">근로기준법 60조</b></div>'
+      + (L.yrs < 1 ? '<p class="lci-x">1년 미만 기간이라 이 기간의 총 연차는 0일로 표시됩니다.</p>' : '')
+      + yleaveTable(L.yrs)
+      + '</div>'
+      + '<div class="lci">'
+      + '<div class="lci-t" style="--c:var(--accent)">호봉수 계산 기준<b class="ref">임금협정서 4조</b></div>'
+      + hob
+      + '</div>';
+    document.getElementById("lpNote").innerHTML = note;
+  }
+
+  /* ---------- 통계 ---------- */
+  /* nav: 'y' | 'm' — 라벨 좌우에 이동 화살표
+     v1.3.3: 묶음마다 따로 둥근 캡슐 — 바깥선 1.8px(화면 실측) · 내부 흰 구분선 1px.
+     · 묶음이 맞닿는 두 지점(12시·근무→휴무 경계)은 각진 끝으로 붙여 외곽선이 끊기지 않는다.
+     · 칸 구분선은 묶음 clipPath 안에서만 그려 바깥선을 절대 넘지 않고, 바깥선을 맨 뒤에 그린다.
+     · 1~2일 항목의 안쪽 점 표시는 없앴다(최소 3° 보정만으로 충분). */
+  var D_U = 100/150;                 /* 도넛 표시 지름 150px → viewBox 100 단위 */
+  var D_SEP = 1.0 * D_U;             /* 색 구분선 1px (모든 항목 공통, 예외 없음) */
+  var D_RAD = 3.5 * D_U;             /* 캡슐 모서리 라운드(px → 단위) */
+  var DN_SEQ = 0;
+  /* 묶음 하나의 호 길이(span)를 항목 수·최소각에 맞춰 나눈다. 합계는 언제나 span. */
+  function arcLay(items, C, span){
+    var n = items.length, k, lens = [], fixed = [], gaps = [], gapSum = 0;
+    if (!n) return {lens: [], gaps: []};
+    for (k=0;k<n-1;k++){ gaps[k] = D_SEP; gapSum += D_SEP; }
+    var DMIN = C * (3/360);          /* 최소 3° */
+    var free = span - gapSum;
+    for (k=0;k<n;k++){ lens[k] = 0; fixed[k] = 0; }
+    for (var it=0; it<12; it++){
+      var aSum = 0;
+      for (k=0;k<n;k++) if (!fixed[k]) aSum += items[k].v;
+      if (aSum <= 0) break;
+      var hit = false;
+      for (k=0;k<n;k++){
+        if (fixed[k]) continue;
+        if (free * items[k].v / aSum < DMIN){ fixed[k] = 1; lens[k] = DMIN; free -= DMIN; hit = true; }
+      }
+      if (!hit) break;
+    }
+    var rest = 0;
+    for (k=0;k<n;k++) if (!fixed[k]) rest += items[k].v;
+    for (k=0;k<n;k++) if (!fixed[k]) lens[k] = rest > 0 ? free * items[k].v / rest : 0;
+    return {lens: lens, gaps: gaps};
+  }
+  /* ---------- 링(도넛) 공통 렌더러 — 통계·연차 두 탭이 함께 쓴다 ----------
+     groups: [{ items:[{v,c}], work:true|false }] — 각 items 의 합을 total 로 나눠 호 길이를 정한다.
+     모양은 한 가지뿐: 묶음마다 양끝을 둥글린 캡슐(바깥선 1.8px 불투명) · 칸 사이 흰 구분선 1px.
+     v1.3.9: 연차 탭 도넛도 이 함수로 그려 통계 탭과 같은 디자인(아웃라인·구분선 처리)이 된다. */
+  function ringBandsHTML(groups, total){
+    var R = 42, C = 2*Math.PI*R, SW = 10, GU = GROUP_GAP;
+    var gl = [], i, j, k;
+    for (i=0;i<groups.length;i++){
+      var it = [], s = 0;
+      for (j=0;j<groups[i].items.length;j++){
+        var v = groups[i].items[j].v || 0;
+        if (v > 0){ it.push(groups[i].items[j]); s += v; }
+      }
+      if (it.length && s > 0) gl.push({ items:it, sum:s, work:!!groups[i].work });
+    }
+    var bg = '<circle cx="50" cy="50" r="'+R+'" fill="none" stroke="var(--line2)" stroke-width="'+SW+'"/>';
+    if (!gl.length || !(total > 0)) return { defs:'', body:bg };
+
+    function P(r, th){ return [(50 + r*Math.cos(th)), (50 + r*Math.sin(th))]; }
+    function ptr(r, th){ var q = P(r, th); return q[0].toFixed(2)+' '+q[1].toFixed(2); }
+    /* 띠(도넛 밴드) 모서리 — rs/re 가 1 인 끝만 둥글게, 0 이면 각지게(맞닿는 쪽) */
+    function band(s, e, Ro, Ri, rs, re){
+      var th0 = s/R, th1 = e/R, span = th1 - th0;
+      var rc = Math.min(D_RAD, (Ro - Ri) * 0.42);
+      var aO = Math.min(Math.asin(Math.min(.95, rc/(Ro-rc))), span*0.15);
+      var aI = Math.min(Math.asin(Math.min(.95, rc/(Ri+rc))), span*0.15);
+      var aO0 = rs ? aO : 0, aI0 = rs ? aI : 0, aO1 = re ? aO : 0, aI1 = re ? aI : 0;
+      var rO = Math.sqrt(Math.max(0,(Ro-rc)*(Ro-rc) - rc*rc));
+      var rI = Math.sqrt(Math.max(0,(Ri+rc)*(Ri+rc) - rc*rc));
+      var lg = span > Math.PI ? 1 : 0;
+      var cO = ptr(Ro, th1), cI = ptr(Ri, th1), cOs = ptr(Ro, th0), cIs = ptr(Ri, th0);
+      return 'M '+ptr(Ro, th0+aO0)
+        + ' A '+Ro+' '+Ro+' 0 '+lg+' 1 '+ptr(Ro, th1-aO1)
+        + ' Q '+cO+' '+ptr(rO, th1)
+        + ' L '+ptr(rI, th1)
+        + ' Q '+cI+' '+ptr(Ri, th1-aI1)
+        + ' A '+Ri+' '+Ri+' 0 '+lg+' 0 '+ptr(Ri, th0+aI0)
+        + ' Q '+cIs+' '+ptr(rI, th0)
+        + ' L '+ptr(rO, th0)
+        + ' Q '+cOs+' '+ptr(Ro, th0+aO0) + ' Z';
+    }
+    /* 칸 + 칸 사이 흰 구분선(1px) — 둘 다 묶음 clipPath 안에서만 그려진다.
+       값이 0 인 항목은 넘기지 않으므로 0%·100% 에서 겹치는 구분선이 생기지 않는다. */
+    function segsHTML(items, lay, start, seps){
+      var out = '', pos = start, n;
+      for (n=0;n<items.length;n++){
+        if (n) pos += lay.gaps[n-1];
+        var len = Math.min(lay.lens[n], C - 0.01);
+        if (len > 0.01){
+          out += '<circle cx="50" cy="50" r="'+R+'" fill="none" stroke="'+items[n].c+'" stroke-width="'+SW+'"'
+            + ' stroke-dasharray="'+len.toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-pos).toFixed(2)+'"/>';
+        }
+        pos += lay.lens[n];
+        if (n < items.length-1 && lay.gaps[n] > 0){
+          var gc = (pos + lay.gaps[n]/2) / R;
+          var s0 = P(37.9, gc), s1 = P(46.1, gc);
+          seps.push('<line class="gsep" x1="'+s0[0].toFixed(2)+'" y1="'+s0[1].toFixed(2)
+            + '" x2="'+s1[0].toFixed(2)+'" y2="'+s1[1].toFixed(2)
+            + '" stroke-width="1" vector-effect="non-scaling-stroke"/>');
+        }
+      }
+      return out;
+    }
+    var uid = 'dn' + (++DN_SEQ), defs = '', fills = '', caps = '';
+    function group(items, lay, start, span, isWork, idx){
+      if (!items.length || span < 0.02) return;
+      var s = start, e = start + span, cid = uid + '-' + idx, seps = [];
+      var cls = 'gcap ' + (isWork ? 'gc-w' : 'gc-r');
+      if (span >= C - 0.05){   /* 한 묶음뿐이면 끝단이 없다 — 닫힌 두 원 */
+        defs += '<clipPath id="'+cid+'"><circle cx="50" cy="50" r="'+(R+SW/2)+'"/></clipPath>';
+        fills += '<g clip-path="url(#'+cid+')">' + segsHTML(items, lay, s, seps) + seps.join('') + '</g>';
+        caps += '<circle class="'+cls+'" cx="50" cy="50" r="46.5" fill="none" stroke-width="1.8" vector-effect="non-scaling-stroke"/>'
+              + '<circle class="'+cls+'" cx="50" cy="50" r="37.5" fill="none" stroke-width="1.8" vector-effect="non-scaling-stroke"/>';
+        return;
+      }
+      defs += '<clipPath id="'+cid+'"><path d="'+band(s, e, R+SW/2, R-SW/2, 1, 1)+'"/></clipPath>';
+      fills += '<g clip-path="url(#'+cid+')">' + segsHTML(items, lay, s, seps) + seps.join('') + '</g>';
+      caps += '<path class="'+cls+'" d="'+band(s, e, 46.5, 37.5, 1, 1)+'" fill="none" stroke-width="1.8" vector-effect="non-scaling-stroke"/>';
+    }
+    /* v1.3.3: 묶음마다 양끝을 둥글린 캡슐 — 두 묶음 사이에 라운드 홈이 생긴다 */
+    var both = gl.length > 1;
+    var sc = both ? (C - 2*GU) / C : 1;
+    var pos = both ? GU/2 : 0;
+    for (k=0;k<gl.length;k++){
+      var span = (gl[k].sum / total) * C * sc;
+      group(gl[k].items, arcLay(gl[k].items, C, span), pos, span, gl[k].work, k);
+      pos += span + (both ? GU : 0);
+    }
+    return { defs:'<defs>'+defs+'</defs>', body: bg + fills + caps };
+  }
+
+  function donutHTML(label, mc, nav){
+    var p = itemList(mc), i, wIt = [], rIt = [];
+    for (i=0;i<p.length;i++){
+      if (!p[i].v) continue;
+      (p[i].work ? wIt : rIt).push(p[i]);
+    }
+    var ring = ringBandsHTML([{items:wIt, work:true}, {items:rIt, work:false}], mc.n);
+
+    var lab = esc(label);
+    var rate = mc.n ? Math.round(mc.work / mc.n * 100) : 0;
+    if (nav){
+      lab = '<button class="dnarw" data-stnav="'+nav+'" data-dir="-1" aria-label="이전">\u2039</button>'
+        + '<span class="dnlt">'+esc(label)+'</span>'
+        + '<button class="dnarw" data-stnav="'+nav+'" data-dir="1" aria-label="다음">\u203a</button>';
+    }
+    return '<div class="dn">'
+      + '<div class="dnlb">'+lab+'</div>'
+      + '<div class="dnring">'
+      +   '<svg class="donut" viewBox="0 0 100 100" aria-hidden="true">'
+      +     ring.defs + ring.body
+      +   '</svg>'
+      +   '<div class="dnmid v1">'
+      +     '<em class="lb">출근율</em>'
+      +     '<b>'+rate+'<span class="pc">%</span></b>'
+      +     '<span class="fr"><i>'+mc.work+'</i><u>일</u>'
+      +       '<s>/ <span class="d">'+mc.n+'</span>일</s></span>'
+      +   '</div></div></div>';
+  }
+
+  function stRows(counts, total){
+    var max = 1, h = '';
+    for (var k in counts) if (counts[k] > max) max = counts[k];
+    for (var i=0;i<TYPES.length;i++){
+      var nm = TYPES[i].name, c = counts[nm]||0;
+      if (!c) continue;
+      h += '<div class="strow"><span class="nm"><i style="background:'+TYPES[i].color+'"></i><span>'+esc(nm)+'</span></span>'
+        + '<span class="tr"><div style="width:'+Math.round(c/max*100)+'%;background:'+TYPES[i].color+'"></div></span>'
+        + '<b>'+c+'</b></div>';
+    }
+    return h;
+  }
+  /* v1.3.9: '총 365일 중 근무 x일 휴일 y일' — 총일수는 그 해/그 달의 달력 일수(mc.n)
+     v1.3.12: '중' 뒤 `|`, 항목 사이 `·` 구분자(달력 우하단 카드와 같은 표기) */
+  function totalLine(mc){
+    return '총 <b>'+(mc.n||mc.total)+'</b>일 중 <i class="ssep">|</i> 근무 <b>'+mc.work
+      + '</b>일 <i class="dsep">·</i> 휴일 <b>'+mc.off+'</b>일';
+  }
+  function renderStats(){
+    var y = view.y, m = view.m;
+    var mo = monthCounts(y, m);
+    var yr = yearCounts(y);
+
+    /* 다이어그램: 왼쪽 연간 · 오른쪽 월간 */
+    document.getElementById("stDonuts").innerHTML =
+      donutHTML(y+"년", yr, "y") + donutHTML(m+"월", mo, "m");
+
+    /* 연간 카드 */
+    document.getElementById("stYearTop").innerHTML = totalLine(yr);
+    document.getElementById("stYearLabel").textContent = y+"년";
+    document.getElementById("stMonthLabel").textContent = m+"월";
+    var chart = '', maxM = 1, months = [];
+    var ych = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ych")) || 132;
+    for (var mm=1; mm<=12; mm++){
+      var c = monthCounts(y, mm);
+      months.push(c);
+      if (c.total > maxM) maxM = c.total;
+    }
+    for (var q=0;q<12;q++){
+      var cc = months[q].counts, ls = [], k2;
+      for (var i2=0;i2<TYPES.length;i2++){
+        var nm2 = TYPES[i2].name, v = cc[nm2]||0;
+        if (!v) continue;
+        ls.push({v:v, c:TYPES[i2].color, work:!!WORK_TYPES[nm2]});
+      }
+      /* v1.3.3: 근무 묶음(.gw, 위) + 휴무 묶음(.gr, 아래) 각각 한 캡슐 — 칸 사이는 모두 같은 1px 흰 선 */
+      var wl = [], rl = [], sw2 = 0, sr2 = 0;
+      for (k2=0;k2<ls.length;k2++){ if (ls[k2].work){ wl.push(ls[k2]); sw2 += ls[k2].v; } else { rl.push(ls[k2]); sr2 += ls[k2].v; } }
+      function vsegs(list){
+        var s = '';
+        for (var k3=0;k3<list.length;k3++) s += '<div style="flex:'+list[k3].v+' 1 0;background:'+list[k3].c+'"></div>';
+        return s;
+      }
+      var bar = (sw2 ? '<div class="gb gw" style="flex:'+sw2+' 0 0">'+vsegs(wl)+'</div>' : '')
+              + (sr2 ? '<div class="gb gr" style="flex:'+sr2+' 0 0">'+vsegs(rl)+'</div>' : '');
+      var hgt = Math.round(months[q].total / maxM * ych);
+      var curCls = (y===td.getFullYear() && (q+1)===td.getMonth()+1) ? " cur" : "";
+      chart += '<div class="ycol'+curCls+'" title="'+y+"-"+(q+1)+'">'
+        + '<div class="bar" style="height:'+(months[q].total?hgt:0)+'px">'+bar+'</div>'
+        + '<div class="lb">'+(q+1)+'</div></div>';
+    }
+    document.getElementById("stChart").innerHTML = chart;
+    var yrows = stRows(yr.counts, yr.total);
+    var yEl = document.getElementById("stYear");
+    yEl.className = "strows";
+    yEl.innerHTML = yrows || '<div class="empty">기록이 없습니다.</div>';
+
+    /* 월간 카드 */
+    document.getElementById("stMonthTop").innerHTML = totalLine(mo);
+    /* 큰 가로 누적 막대 (달력 우하단 요약 카드와 같은 방식) */
+    document.getElementById("stStrip").innerHTML = mixBarHTML(mo);
+    var mrows = stRows(mo.counts, mo.n);
+    var mEl = document.getElementById("stMonth");
+    mEl.className = "strows";
+    mEl.innerHTML = mrows || '<div class="empty">기록이 없습니다.</div>';
+  }
+
+  /* ---------- 검색 ---------- */
+  function buildIndex(){
+    var map = {}, k;
+    for (k in MEMO) if (MEMO[k]) map[k] = true;
+    var ov = ovDates();
+    for (var i=0;i<ov.length;i++) map[ov[i]] = true;
+    return Object.keys(map).sort().reverse();
+  }
+  var IDX = null;
+  var SEARCH_PAGE = 100;                 /* 한 번에 보여주는 건수 */
+  var S = { q: "", limit: SEARCH_PAGE, n: 0, out: [] };   /* 전체 일치 결과 + 표시 상한 */
+  function renderSearch(q){
+    q = (q||"").trim();
+    var hint = document.getElementById("qHint");
+    var res = document.getElementById("results");
+    if (!IDX) IDX = buildIndex();
+    if (!q){
+      S = { q: "", limit: SEARCH_PAGE, n: 0, out: [] };
+      hint.textContent = "메모 "+META.memos.toLocaleString()+"건을 검색합니다";
+      res.innerHTML = '<div class="empty">기억나는 단어 하나로 찾아보세요.</div>';
+      return;
+    }
+    if (q !== S.q){ S.q = q; S.limit = SEARCH_PAGE; }   /* 검색어가 바뀌면 100건부터 */
+    var ql = q.toLowerCase();
+    var out = [], n = 0;
+    for (var i=0;i<IDX.length;i++){
+      var s = IDX[i], d = day(s);
+      if (!inRange(s)) continue;
+      var texts = [];
+      if (d.memo) texts.push({kind:"memo", t:d.memo});
+      for (var j=0;j<texts.length;j++){
+        if (texts[j].t.toLowerCase().indexOf(ql) >= 0){
+          n++;
+          out.push({date:s, kind:texts[j].kind, t:texts[j].t, work:d.work});
+        }
+      }
+    }
+    S.out = out; S.n = n;
+    var shown = Math.min(S.limit, n);
+    if (!n){
+      hint.innerHTML = '“<b style="color:var(--muted)">'+esc(q)+'</b>” 검색 결과 0건';
+      res.innerHTML = '<div class="empty">일치하는 메모가 없습니다.</div>';
+      return;
+    }
+    hint.innerHTML = '“<b style="color:var(--muted)">'+esc(q)+'</b>” 검색 결과 총 <b style="color:var(--muted)">'+n.toLocaleString()+'건</b>'
+      + (shown < n ? ' · '+shown.toLocaleString()+'건 표시' : '');
+    var html = '';
+    for (var a=0;a<shown;a++){
+      var r = out[a], dt = parseISO(r.date);
+      var c = COLOR[r.work];
+      var tt = esc(r.t);
+      var re = new RegExp("("+q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi");
+      tt = tt.replace(re, "<mark>$1</mark>");
+      html += '<button class="res" data-jump="'+r.date+'">'
+        + '<span class="rd"><b>'+mdText(r.date)+'</b><span>'+DOW[dt.getDay()]+' · '+r.date.slice(0,4)+'</span></span>'
+        + '<span class="rb">';
+      if (r.work) html += '<span class="rw"><i style="background:'+c+'"></i><span style="color:'+tone(c,theme)+'">'+esc(r.work)+'</span></span>';
+      html += '<span class="rt" style="color:var(--text)">'+tt+'</span></span>'
+        + '<span class="rmark">메모</span></button>';
+    }
+    if (shown < n){
+      html += '<button class="more" type="button" data-more="1">더 보기 (+'+(n-shown).toLocaleString()+'건)'
+        + '<span>'+shown.toLocaleString()+' / '+n.toLocaleString()+'</span></button>';
+    }
+    res.innerHTML = html;
+  }
+
+  /* ---------- 변경 (v1.3.11 · 시안 v2 1안: 3단 컴팩트 카드형) ---------- */
+  var CH_SVG_UNDO = '<svg width="11" height="11" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.3 4.9 3.9 8.3l3.4 3.4M4.2 8.3h7.3a4.4 4.4 0 0 1 0 8.8H8.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var CH_SVG_CHECK = '<svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4.6 10.4 3.5 3.4 7.3-7.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  /* 목록 날짜 칸 — 올해는 'MM.DD', 다른 해는 'YY.MM.DD'(폭이 넘치지 않게 글자를 줄임) */
+  function chDateCell(iso){
+    var other = iso.slice(0,4) !== todayISO().slice(0,4);
+    return '<span class="d'+(other?" sm":"")+'">' + (other ? iso.slice(2,4)+"."+mdText(iso) : mdText(iso)) + '</span>';
+  }
+  function chRow(iso, tx, attr, key){
+    return '<div class="mxrow">' + chDateCell(iso)
+      + '<span class="w">' + DOW[parseISO(iso).getDay()] + '</span>'
+      + '<span class="tx">' + tx + '</span>'
+      + '<button class="mxundo" data-' + attr + '="' + esc(key) + '" aria-label="되돌리기">'
+      + CH_SVG_UNDO + '되돌리기</button></div>';
+  }
+  /* 한 날짜의 바뀐 항목을 한 줄로 — '주휴일 · 성탄절 · 가족모임' (지운 항목은 '메모 삭제') */
+  function chParts(s){
+    var b = baseOf(s), d = day(s), out = [];
+    if (b.work !== d.work) out.push(d.work ? esc(d.work) : '근무 삭제');
+    if (b.holi !== d.holi) out.push(d.holi ? esc(d.holi) : '공휴일 삭제');
+    if (b.memo !== d.memo){
+      var t = (d.memo || '').replace(/\s*\n\s*/g, ' ').trim();
+      if (!t) out.push('메모 삭제');
+      else out.push(esc(t.length > 48 ? t.slice(0,48)+'…' : t));
+    }
+    return out.join(' <i>·</i> ');
+  }
+  function renderAlarmDefaults(){
+    var m = alarmDefault("morning"), o = alarmDefault("other");
+    document.getElementById("defMorning").value = m;
+    document.getElementById("defOther").value = o;
+    var bm = document.getElementById("defMorningBase"), bo = document.getElementById("defOtherBase");
+    bm.textContent = "기본 " + ALARM_DEF_SRV.morning;
+    bo.textContent = "기본 " + ALARM_DEF_SRV.other;
+    /* 기본값 그대로면 힌트를 감춤 — 바꿔 둔 항목에만 '기본 06:00'을 옆에 보여 준다 */
+    bm.style.display = (m === ALARM_DEF_SRV.morning) ? "none" : "";
+    bo.style.display = (o === ALARM_DEF_SRV.other) ? "none" : "";
+    var d = alarmDefaultDirty();
+    var st = document.getElementById("alarmState");
+    st.textContent = d ? ("변경 " + d + "건") : "기본값";
+    st.className = "mxst sp" + (d ? " dirty" : "");
+  }
+  function renderChange(){
+    renderAlarmDefaults();
+    var ds = ovDates().filter(function(s){ return inRange(s); });
+    var ads = alarmOvDates().filter(function(s){ return inRange(s); });
+    var defDirty = alarmDefaultDirty();
+    var total = ds.length + ads.length + defDirty;
+    var badge = document.getElementById("segbdg");
+    badge.textContent = String(total);
+    badge.className = "bdg" + (total ? "" : " zero");
+    var hint = document.getElementById("chHint");
+    hint.textContent = total + "건";
+    hint.className = "mxct" + (total ? "" : " zero");
+    document.getElementById("chState").textContent = total ? "반영 전" : "모두 반영됨";
+    var note = document.getElementById("chNote");
+    var list = document.getElementById("chlist");
+    var cta = document.getElementById("cta");
+
+    if (!total){
+      list.innerHTML = '<div class="mxnone big"><span class="ic">' + CH_SVG_CHECK + '</span>'
+        + '대기 중인 변경 없음<span class="sub">달력에서 날짜를 눌러 고치면 여기에 모입니다</span></div>';
+      /* 적용할 변경이 없으면 적용 링크를 끊는다(백업은 그대로 활성) */
+      cta.classList.add("off");
+      cta.setAttribute("aria-disabled", "true");
+      if (cta.getAttribute("href")){
+        cta.setAttribute("data-href", cta.getAttribute("href"));
+        cta.removeAttribute("href");
+      }
+      note.textContent = "적용할 변경은 없지만, 백업은 언제든 받으실 수 있습니다.";
+      return;
+    }
+    cta.classList.remove("off");
+    cta.removeAttribute("aria-disabled");
+    if (!cta.getAttribute("href") && cta.getAttribute("data-href"))
+      cta.setAttribute("href", cta.getAttribute("data-href"));
+    note.textContent = "구글 캘린더에 적용하면 변경 숫자가 사라집니다.";
+
+    var h = '';
+    for (var a=0;a<ads.length;a++){
+      var as2 = ads[a], at = alarmOvGet(as2) || alarmRuleBase(as2, day(as2).work);
+      h += chRow(as2, '모닝콜 <b class="tm">' + esc(at) + '</b>', 'alarmrevert', as2);
+    }
+    if (defDirty){
+      var parts = [];
+      if (alarmDefault("morning") !== ALARM_DEF_SRV.morning)
+        parts.push('오전 <b class="tm">' + esc(alarmDefault("morning")) + '</b>');
+      if (alarmDefault("other") !== ALARM_DEF_SRV.other)
+        parts.push('그 외 <b class="tm">' + esc(alarmDefault("other")) + '</b>');
+      h += '<div class="mxrow"><span class="d">기본</span><span class="w">모든 날</span>'
+        + '<span class="tx">모닝콜 ' + parts.join(' <i>·</i> ') + '</span>'
+        + '<button class="mxundo" data-defrevert="1" aria-label="되돌리기">'
+        + CH_SVG_UNDO + '되돌리기</button></div>';
+    }
+    for (var i=0;i<ds.length;i++) h += chRow(ds[i], chParts(ds[i]), 'revert', ds[i]);
+    list.innerHTML = h;
+  }
+  function renderHire(){
+    var v = hireISO();
+    document.getElementById("hireInput").value = v;
+    document.getElementById("hireVal").textContent = v || "미설정";
+    var ni = document.getElementById("nameInput");
+    if (ni && ni.value !== userName) ni.value = userName;
+  }
+
+  /* ---------- sheet ---------- */
+  /* 모닝콜 섹션 3단계 (v1.3.0)
+     · 기록 없는 과거 날 → 섹션 자체를 숨김
+     · 기록 있는 지난 날(오늘 포함) → 읽기 전용 (모닝콜 HH:MM · 통화 완료)
+     · 오늘(아직 울리지 않은 날)·앞으로 올 날 → 일일 시간 수정 + 기본 시간으로 복원 */
+  function alarmMode(iso){
+    var h = ALARM_HIST[iso];
+    if (h && iso <= todayISO()) return "readonly";
+    if (!h && iso < todayISO()) return "hidden";
+    return "edit";
+  }
+  function alarmBaseLabel(iso, work){
+    if (Object.prototype.hasOwnProperty.call(ALARM_ONEOFF, iso)) return "이 날 단발 예약";
+    return work === "오전" ? "오전 근무일" : "그 외 날";
+  }
+  function renderAlarmSection(){
+    var field = document.getElementById("shAlarmField");
+    var body = document.getElementById("shAlarmBody");
+    var note = document.getElementById("shAlarmNote");
+    if (!field || !sheetDate){ return; }
+    var mode = alarmMode(sheetDate);
+    var hist = ALARM_HIST[sheetDate];
+    var base = alarmRuleBase(sheetDate, draft ? draft.work : "");
+    if (mode === "hidden"){
+      field.style.display = "none";
+      note.textContent = "";
+      body.innerHTML = "";
+      return;
+    }
+    field.style.display = "";
+    if (mode === "readonly"){
+      note.textContent = "이미 진행 완료";
+      body.innerHTML = '<div class="alarmro"><span class="k">모닝콜</span><b>'+esc(hist.time)+'</b>'
+        + '<span class="st">'+esc(hist.status || "통화 완료")+'</span></div>';
+      return;
+    }
+    var cur = (draft && draft.alarm) || base;
+    note.textContent = (draft && draft.alarm) ? "이 날만 변경" : "기본 시간";
+    body.innerHTML = '<div class="alarmedit">'
+      + '<input type="time" id="alarmInput" step="60" value="'+esc(cur)+'" aria-label="이 날 모닝콜 시간">'
+      + '<button type="button" class="ghost" id="alarmReset">기본 시간으로 복원</button>'
+      + '</div>'
+      + '<div class="alarmhint">기본 <b>'+esc(base)+'</b> · '+esc(alarmBaseLabel(sheetDate, draft ? draft.work : ""))+'</div>';
+    var inp = document.getElementById("alarmInput");
+    if (inp) inp.addEventListener("input", function(){
+      var v = this.value;
+      if (!/^\d{2}:\d{2}$/.test(v)) return;
+      draft.alarm = (v === base) ? null : v;
+      note.textContent = draft.alarm ? "이 날만 변경" : "기본 시간";
+    });
+    var rst = document.getElementById("alarmReset");
+    if (rst) rst.addEventListener("click", function(){
+      draft.alarm = null;
+      renderAlarmSection();
+    });
+  }
+  function openSheet(date){
+    sheetDate = date;
+    if (date !== FOCUS){ FOCUS = date; view.y = parseISO(date).getFullYear(); view.m = parseISO(date).getMonth()+1; }
+    var d = day(date), dt = parseISO(date);
+    document.getElementById("shDate").textContent = dotText(date);
+    document.getElementById("shWk").textContent = dt.getFullYear()+"년 "+(dt.getMonth()+1)+"월 "+dt.getDate()+"일 "+DOW[dt.getDay()]+"요일";
+    document.getElementById("shHoli").innerHTML = d.holi ? '<span class="hl">·'+esc(d.holi)+'</span>' : '';
+    draft = { work: d.work, holi: d.holi, memo: d.memo, alarm: alarmOvGet(date) };
+
+    var chips = '', names = TYPES.map(function(x){ return x.name; })
+      .filter(function(n){ return n !== "휴무"; }).concat(["없음"]);
+    for (var i=0;i<names.length;i++){
+      var nm = names[i];
+      var c = nm==="없음" ? "#8B98A8" : COLOR[nm];
+      var on = (nm==="없음") ? (draft.work==="") : (draft.work===nm);
+      chips += '<button type="button" class="wchip'+(on?" on":"")+(nm==="없음"?" off":"")+'" data-w="'+esc(nm)+'"'
+        + ' style="--c:'+c+';--sw-c:'+c+';--sw-bg:'+rgba(c,.16)+';--sw-fg:'+tone(c,theme)+'">'
+        + '<i></i>'+esc(nm)+'</button>';
+    }
+    document.getElementById("workChips").innerHTML = chips;
+
+    var base = baseOf(date);
+    document.getElementById("shWorkNote").textContent = d.ov ? ("원래 "+(base.work||"없음")) : "원래 기록";
+    document.getElementById("memoInput").value = draft.memo || "";
+    renderAlarmSection();
+    document.getElementById("sheet").classList.add("on");
+    document.getElementById("scrim").classList.add("on");
+  }
+  function closeSheet(){
+    document.getElementById("sheet").classList.remove("on");
+    document.getElementById("scrim").classList.remove("on");
+    sheetDate = null; draft = null;
+  }
+  function refreshSheetChips(){
+    var chips = document.querySelectorAll("#workChips .wchip");
+    for (var i=0;i<chips.length;i++){
+      var nm = chips[i].getAttribute("data-w");
+      var on = (nm==="없음") ? (draft.work==="") : (draft.work===nm);
+      chips[i].classList.toggle("on", on);
+    }
+    renderAlarmSection();
+  }
+  function saveSheet(){
+    if (!sheetDate) return;
+    var date = sheetDate;
+    var work = draft.work || "";
+    var holi = draft.holi || "";   /* 공휴일은 팝업에서 고치지 않는다(변경 탭의 요청 버튼으로) */
+    var memo = (document.getElementById("memoInput").value || "").replace(/[ \t]+$/gm,"");
+    var b = baseOf(date);
+    var next = null;
+    if (work!==b.work || holi!==b.holi || memo!==b.memo) next = { work: work, holi: holi, memo: memo };
+    ovSet(date, next);
+    /* 모닝콜: 앞으로 올 날만 저장(지난 날은 읽기 전용) */
+    var alarmSaved = false;
+    if (alarmMode(date) === "edit"){
+      var abase = alarmRuleBase(date, work);
+      var want = draft.alarm || null;
+      if (want && want === abase) want = null;
+      if (want !== alarmOvGet(date)){ alarmOvSet(date, want); alarmSaved = true; }
+    }
+    closeSheet();
+    IDX = null;
+    renderAll();
+    if (alarmSaved && next) toast("저장했습니다 · 모닝콜 시간도 저장");
+    else if (alarmSaved) toast("모닝콜 시간을 저장했습니다");
+    else toast(next ? "저장했습니다" : "원래 기록으로 돌렸습니다");
+  }
+  function revertDate(date){
+    ovSet(date, null);
+    alarmOvSet(date, null);
+    IDX = null;
+    renderAll();
+    toast(dotText(date)+" 되돌렸습니다");
+  }
+
+  /* ---------- render orchestration ---------- */
+  function renderAll(){
+    renderHeader();
+    renderFocusCard();
+    renderCal();
+    renderLeave();
+    renderStats();
+    renderChange();
+    renderHire();
+    if (curView==="search") renderSearch(document.getElementById("q").value);
+  }
+  function setView(v){
+    curView = v;
+    var btns = document.querySelectorAll("#seg button");
+    for (var i=0;i<btns.length;i++) btns[i].classList.toggle("on", btns[i].getAttribute("data-v")===v);
+    var vs = document.querySelectorAll(".view");
+    for (var j=0;j<vs.length;j++) vs[j].classList.toggle("on", vs[j].getAttribute("data-view")===v);
+    setCalLock(v === "cal");
+    if (v==="search") setTimeout(function(){ document.getElementById("q").focus(); }, 80);
+    if (v==="leave"){
+      leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
+      renderLeave();
+    }
+    if (v==="stats") renderStats();
+    if (v==="change"){ renderChange(); renderHire(); fitDataNote(); }
+    var wr = document.querySelector(".wrap");
+    if (wr) wr.scrollTop = 0;
+    window.scrollTo(0,0);
+    if (v==="cal") scheduleFit();
+  }
+  function goMonth(y,m){
+    var c = clampRange(y,m);
+    if (c.y===view.y && c.m===view.m){ renderSwitch(); return; }
+    view.y = c.y; view.m = c.m;
+    /* 포커스는 화면에 보이는 달 안에 있게 — 같은 일자(없으면 말일)로 옮긴다 */
+    var fd = parseISO(FOCUS);
+    if (fd.getFullYear()!==view.y || fd.getMonth()+1!==view.m){
+      var dayN = Math.min(fd.getDate(), daysIn(view.y, view.m));
+      FOCUS = view.y+"-"+p2(view.m)+"-"+p2(dayN);
+    }
+    renderCal();
+    renderStats();
+    renderFocusCard();
+    if (curView==="leave"){ leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1))); renderLeave(); }
+  }
+  function setFocus(date, opts){
+    if (date < META.start) date = META.start;
+    if (date > META.end) date = META.end;
+    FOCUS = date;
+    var dt = parseISO(date);
+    var my = dt.getFullYear(), mm = dt.getMonth()+1;
+    if (my !== view.y || mm !== view.m){ view.y = my; view.m = mm; }
+    renderFocusCard();
+    renderCal();
+    renderStats();
+    if (curView==="leave"){ leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1))); renderLeave(); }
+    if (!opts || !opts.silent) { /* focus이동은 조용히 */ }
+  }
+  function jumpTo(date){
+    var dt = parseISO(date);
+    setView("cal");
+    view.y = dt.getFullYear(); view.m = dt.getMonth()+1;
+    FOCUS = date;
+    renderFocusCard(); renderCal(); renderStats();
+    setTimeout(function(){ openSheet(date); }, 120);
+  }
+
+  /* ---------- picker ---------- */
+  var pickKind = null;
+  function openPicker(kind){
+    pickKind = kind;
+    var box = document.getElementById("pick");
+    var grid = document.getElementById("pickGrid");
+    var h = '';
+    if (kind === "y"){
+      document.getElementById("pickTitle").textContent = "연도";
+      grid.className = "pickgrid";
+      for (var y=MINY; y<=MAXY; y++){
+        h += '<button class="pickitem'+(y===view.y?" on":"")+'" data-py="'+y+'">'+y+'</button>';
+      }
+    } else {
+      document.getElementById("pickTitle").textContent = "월";
+      grid.className = "pickgrid months";
+      for (var m=1; m<=12; m++){
+        h += '<button class="pickitem'+(m===view.m?" on":"")+'" data-pm="'+m+'">'+m+'월</button>';
+      }
+    }
+    grid.innerHTML = h;
+    box.classList.add("on");
+    var on = grid.querySelector(".pickitem.on");
+    if (on && on.scrollIntoView) on.scrollIntoView({block:"center"});
+  }
+  function closePicker(){ document.getElementById("pick").classList.remove("on"); pickKind = null; }
+
+  /* ---------- toast ---------- */
+  var toastT = null;
+  function toast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("on");
+    if (toastT) clearTimeout(toastT);
+    toastT = setTimeout(function(){ el.classList.remove("on"); }, 1700);
+  }
+
+  /* ---------- events ---------- */
+  document.getElementById("themeBtn").addEventListener("click", function(){
+    theme = (theme==="dark") ? "light" : "dark";
+    try { localStorage.setItem(THEME_KEY, theme); } catch(e){}
+    applyTheme();
+    renderAll();
+  });
+  document.getElementById("seg").addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button[data-v]") : null;
+    if (b) setView(b.getAttribute("data-v"));
+  });
+
+  /* 통계 도넛 이동 화살표 (연/월) */
+  document.getElementById("stDonuts").addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button[data-stnav]") : null;
+    if (!b) return;
+    var dir = +b.getAttribute("data-dir");
+    if (b.getAttribute("data-stnav") === "y"){ goMonth(view.y+dir, view.m); return; }
+    var m = view.m+dir, y = view.y;
+    if (m < 1){ m = 12; y--; }
+    if (m > 12){ m = 1; y++; }
+    goMonth(y, m);
+  });
+
+  /* 포커스 카드 */
+  document.getElementById("fcard").addEventListener("click", function(ev){
+    var t = ev.target;
+    var sh = t.closest ? t.closest("[data-shift]") : null;
+    if (sh){
+      var n = +sh.getAttribute("data-shift");
+      setFocus(addDays(FOCUS, n));
+      return;
+    }
+    if (t.closest && t.closest("[data-openfocus]")){ openSheet(FOCUS); return; }
+    openSheet(FOCUS);
+  });
+  document.getElementById("fcard").addEventListener("keydown", function(ev){
+    if (ev.key==="Enter" || ev.key===" ") { ev.preventDefault(); openSheet(FOCUS); }
+  });
+
+  /* 연·월 스위치 */
+  document.getElementById("prevY").addEventListener("click", function(){ goMonth(view.y-1, view.m); });
+  document.getElementById("nextY").addEventListener("click", function(){ goMonth(view.y+1, view.m); });
+  document.getElementById("prevM").addEventListener("click", function(){
+    var m = view.m-1, y = view.y; if (m<1){ m=12; y--; }
+    goMonth(y,m);
+  });
+  document.getElementById("nextM").addEventListener("click", function(){
+    var m = view.m+1, y = view.y; if (m>12){ m=1; y++; }
+    goMonth(y,m);
+  });
+  document.getElementById("labY").addEventListener("click", function(){ openPicker("y"); });
+  document.getElementById("labM").addEventListener("click", function(){ openPicker("m"); });
+  document.getElementById("pickClose").addEventListener("click", closePicker);
+  document.getElementById("pick").addEventListener("click", function(ev){
+    if (ev.target === this){ closePicker(); return; }
+    var y = ev.target.closest ? ev.target.closest("[data-py]") : null;
+    var m = ev.target.closest ? ev.target.closest("[data-pm]") : null;
+    if (y){ closePicker(); goMonth(+y.getAttribute("data-py"), view.m); }
+    else if (m){ closePicker(); goMonth(view.y, +m.getAttribute("data-pm")); }
+  });
+  document.getElementById("btnToday").addEventListener("click", function(){
+    setFocus(todayISO());
+    goMonth(td.getFullYear(), td.getMonth()+1);
+    toast("오늘로 이동했습니다");
+  });
+
+  /* 달력 칸: 포커스 없으면 포커스 이동, 이미 포커스면 상세 */
+  document.getElementById("grid").addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("[data-date]") : null;
+    if (!b) return;
+    var ds = b.getAttribute("data-date");
+    if (b.getAttribute("data-adj")){ setFocus(ds); return; }
+    if (ds === FOCUS) openSheet(ds);
+    else setFocus(ds);
+  });
+  document.getElementById("grid").addEventListener("keydown", function(ev){
+    if (ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") return;
+    var b = ev.target.closest ? ev.target.closest("[data-date]") : null;
+    if (!b) return;
+    ev.preventDefault();
+    var ds = b.getAttribute("data-date");
+    if (b.getAttribute("data-adj")){ setFocus(ds); return; }
+    if (ds === FOCUS) openSheet(ds);
+    else setFocus(ds);
+  });
+
+  document.getElementById("scrim").addEventListener("click", closeSheet);
+  document.getElementById("shClose").addEventListener("click", closeSheet);
+  document.getElementById("workChips").addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button[data-w]") : null;
+    if (!b) return;
+    var nm = b.getAttribute("data-w");
+    draft.work = (nm==="없음") ? "" : nm;
+    refreshSheetChips();
+  });
+  document.getElementById("shSave").addEventListener("click", saveSheet);
+  document.getElementById("shRevert").addEventListener("click", function(){
+    if (!sheetDate) return;
+    var date = sheetDate;
+    closeSheet();
+    revertDate(date);
+  });
+  document.getElementById("q").addEventListener("input", function(){ renderSearch(this.value); });
+  document.getElementById("qClear").addEventListener("click", function(){
+    document.getElementById("q").value = "";
+    renderSearch("");
+    document.getElementById("q").focus();
+  });
+  document.getElementById("results").addEventListener("click", function(ev){
+    var m = ev.target.closest ? ev.target.closest("button[data-more]") : null;
+    if (m){ S.limit += SEARCH_PAGE; renderSearch(S.q); return; }
+    var b = ev.target.closest ? ev.target.closest("button[data-jump]") : null;
+    if (b) jumpTo(b.getAttribute("data-jump"));
+  });
+  document.getElementById("lpBody").addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button[data-jump]") : null;
+    if (b) jumpTo(b.getAttribute("data-jump"));
+  });
+  document.getElementById("chlist").addEventListener("click", function(ev){
+    var b = ev.target.closest ? ev.target.closest("button[data-revert]") : null;
+    if (b){ revertDate(b.getAttribute("data-revert")); return; }
+    var ar = ev.target.closest ? ev.target.closest("button[data-alarmrevert]") : null;
+    if (ar){
+      var ad = ar.getAttribute("data-alarmrevert");
+      alarmOvSet(ad, null);
+      renderAll();
+      toast(dotText(ad)+" 모닝콜을 되돌렸습니다");
+      return;
+    }
+    var dr = ev.target.closest ? ev.target.closest("button[data-defrevert]") : null;
+    if (dr){
+      try {
+        localStorage.removeItem(ALARM_DEF_KEY.morning);
+        localStorage.removeItem(ALARM_DEF_KEY.other);
+      } catch(e){}
+      renderAll();
+      toast("모닝콜 기본 시간을 기본값으로 돌렸습니다");
+    }
+  });
+  /* 변경 탭: 모닝콜 기본 시간 — 저장 버튼 없이 시각을 고르는 즉시 저장한다(v1.3.18 · 이름·입사일과 같은 방식).
+     기본값(06:00 / 08:00)과 같아지면 저장값을 지워 변경 건에서도 빠진다. */
+  function saveAlarmDefault(kind, input){
+    var v = (input.value || "").slice(0,5);
+    if (!/^\d{2}:\d{2}$/.test(v)){ renderAlarmDefaults(); return; }
+    try {
+      if (v === ALARM_DEF_SRV[kind]) localStorage.removeItem(ALARM_DEF_KEY[kind]);
+      else localStorage.setItem(ALARM_DEF_KEY[kind], v);
+    } catch(e){}
+    renderAll();
+    if (v === ALARM_DEF_SRV[kind]) toast("모닝콜 기본 시간을 기본값으로 되돌렸습니다 · " + v);
+    else toast("모닝콜 기본 시간을 저장했습니다 · " + v);
+  }
+  document.getElementById("defMorning").addEventListener("change", function(){ saveAlarmDefault("morning", this); });
+  document.getElementById("defOther").addEventListener("change", function(){ saveAlarmDefault("other", this); });
+  document.getElementById("lpPrev").addEventListener("click", function(){
+    if (leaveYear > MINY){ leaveYear--; renderLeave(); }
+  });
+  document.getElementById("lpNext").addEventListener("click", function(){
+    if (leaveYear < MAXY){ leaveYear++; renderLeave(); }
+  });
+  document.getElementById("lpNow").addEventListener("click", function(){
+    leaveYear = periodYearFor(todayISO()); renderLeave();
+  });
+
+  /* 입사일 저장 — v1.3.11: 설정·관리 카드의 입사일 행을 탭하면 열리는 날짜 선택(input)에서
+     고르는 즉시 저장한다(별도 저장 버튼 없음). 잘못된 값이면 원래 값으로 되돌린다. */
+  document.getElementById("hireInput").addEventListener("change", function(){
+    var v = (this.value || "").trim();
+    var dt = parseISO(v);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(dt.getTime()) ||
+        dt.getFullYear() < 1950 || dt.getFullYear() > 2100){ toast("1950~2100년 사이로 골라 주세요"); renderHire(); return; }
+    if (dt > td){ toast("오늘 이후는 입사일이 될 수 없습니다"); renderHire(); return; }
+    ENTRY = { y: dt.getFullYear(), m: dt.getMonth()+1, d: dt.getDate() };
+    try { localStorage.setItem(HIRE_KEY, v); } catch(e){}
+    leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
+    renderAll();
+    toast("입사일을 "+dotText(v)+"로 저장했습니다");
+  });
+  /* v1.3.13: 이름 저장 — 타이핑하는 즉시 localStorage 에 남기고 상단 헤더 이름을 바꿍다.
+     비우면 기본 이름(사용자)으로 돌아가고, 저장값도 지운다. */
+  (function(){
+    var ni = document.getElementById("nameInput");
+    if (!ni) return;
+    ni.value = userName;
+    ni.addEventListener("input", function(){
+      var v = String(this.value||"").replace(/\s+/g," ").replace(/^ | $/g,"").slice(0, 8);
+      userName = v || DEFAULT_NAME;
+      saveName(v);
+      var nm = document.getElementById("hName");
+      if (nm) nm.textContent = userName;
+    });
+    ni.addEventListener("change", function(){
+      var v = String(this.value||"").replace(/\s+/g," ").replace(/^ | $/g,"").slice(0, 8);
+      if (this.value !== v) this.value = v;
+      if (!v){ this.value = DEFAULT_NAME; userName = DEFAULT_NAME; saveName("");
+        var nm = document.getElementById("hName"); if (nm) nm.textContent = DEFAULT_NAME;
+        toast("이름을 "+DEFAULT_NAME+"으로 되돌렸습니다"); return; }
+      /* 받침 유무에 따라 '으로 / 로' — '홍길동으로', '김철수로' */
+      var last = v.charCodeAt(v.length-1);
+      var rw = (last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 > 0) ? "으로" : "로";
+      toast("이름을 '"+v+"'"+rw+" 저장했습니다");
+    });
+  })();
+  /* v1.3.18: 모닝콜 기본 시간은 시각을 고르는 즉시 저장된다(별도 저장 버튼 없음). */
+
+  document.addEventListener("keydown", function(ev){
+    if (ev.key==="Escape"){
+      if (sheetDate) closeSheet();
+      else if (document.getElementById("pick").classList.contains("on")) closePicker();
+    }
+  });
+  window.addEventListener("resize", scheduleFit);
+  window.addEventListener("orientationchange", function(){ setTimeout(fitCalendar, 250); });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleFit);
+
+  /* ---------- 백업 .zip 바로 내려받기 ---------- */
+  function downloadBase64(b64, name){
+    var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+    for (var i=0;i<n;i++) u8[i] = bin.charCodeAt(i);
+    var blob = new Blob([u8], { type: "application/zip" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name || "shiftmanpro_updated.zip"; a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();   /* 사용자의 탭 처리 중에 실행 → 공유 시트/저장 */
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} if (a.parentNode) a.parentNode.removeChild(a); }, 8000);
+  }
+  function minicalPayload(){
+    /* .zip preferences 에 함께 담는 미니앱 개인 설정 — 백업을 복원할 때 이름·입사일·모닝콜까지 돌아온다 */
+    return { name: userName, hireDate: hireISO(),
+             alarmAm: alarmDefault("morning"), alarmOther: alarmDefault("other"),
+             dayAlarms: collectDayAlarms() };
+  }
+  function collectDayAlarms(){
+    /* 날짜별 모닝콜 — 서버 단발 예약 < override_*.alarm < 사용자가 그날만 바꾼 alarm_override */
+    var out = {}, d, i;
+    for (d in ALARM_ONEOFF){
+      if (!Object.prototype.hasOwnProperty.call(ALARM_ONEOFF, d)) continue;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d) && /^\d{2}:\d{2}$/.test(String(ALARM_ONEOFF[d]||""))) out[d] = ALARM_ONEOFF[d];
+    }
+    var ovs = ovDates();
+    for (i=0;i<ovs.length;i++){
+      var o = ovGet(ovs[i]);
+      if (o && /^\d{2}:\d{2}$/.test(String(o.alarm||""))) out[ovs[i]] = String(o.alarm);
+    }
+    var ads = alarmOvDates();
+    for (i=0;i<ads.length;i++){
+      var t = alarmOvGet(ads[i]);
+      if (t) out[ads[i]] = t;
+    }
+    return out;
+  }
+  /* ---------- 순수 JS ZIP + .zip 백업/복원 (정적 모드) ----------
+     DecompressionStream('deflate-raw') 로 압축을 풀고(무압축 STORE 도 지원), 내려받기는
+     CompressionStream('deflate-raw') 로 다시 압축한다(없는 브라우저는 STORE 로 만든다). */
+  var CRC_TABLE = (function(){
+    var t = new Uint32Array(256);
+    for (var n=0;n<256;n++){
+      var c = n;
+      for (var k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(u8){
+    var c = 0xFFFFFFFF;
+    for (var i=0;i<u8.length;i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function inflateRaw(u8){
+    if (typeof DecompressionStream !== "function")
+      return Promise.reject(new Error("이 브라우저는 .zip 압축 해제를 지원하지 않습니다"));
+    try {
+      var ds = new DecompressionStream("deflate-raw");
+      return new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer()
+        .then(function(ab){ return new Uint8Array(ab); });
+    } catch(e){ return Promise.reject(new Error(".zip 압축을 풀지 못했습니다")); }
+  }
+  function deflateRaw(u8){
+    if (typeof CompressionStream !== "function") return Promise.resolve(null);
+    try {
+      var cs = new CompressionStream("deflate-raw");
+      return new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer()
+        .then(function(ab){ return new Uint8Array(ab); })
+        .catch(function(){ return null; });
+    } catch(e){ return Promise.resolve(null); }
+  }
+  /* 단일 파일 .zip 을 만든다 — method 8(deflate) 또는 0(STORE) */
+  function zipBuild(name, dataU8, compU8, method){
+    var nameU8 = new TextEncoder().encode(name);
+    var crc = crc32(dataU8);
+    var dt = new Date();
+    var dosTime = ((dt.getHours()<<11) | (dt.getMinutes()<<5) | Math.floor(dt.getSeconds()/2)) & 0xFFFF;
+    var dosDate = (((dt.getFullYear()-1980)<<9) | ((dt.getMonth()+1)<<5) | dt.getDate()) & 0xFFFF;
+    var lh = new Uint8Array(30 + nameU8.length), lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true); lv.setUint16(6, 0, true); lv.setUint16(8, method, true);
+    lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, compU8.length, true); lv.setUint32(22, dataU8.length, true);
+    lv.setUint16(26, nameU8.length, true); lv.setUint16(28, 0, true);
+    lh.set(nameU8, 30);
+    var cd = new Uint8Array(46 + nameU8.length), cv = new DataView(cd.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0, true);
+    cv.setUint16(10, method, true); cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, compU8.length, true); cv.setUint32(24, dataU8.length, true);
+    cv.setUint16(28, nameU8.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, 0, true);
+    cd.set(nameU8, 46);
+    var cdOff = lh.length + compU8.length;
+    var eo = new Uint8Array(22), ev = new DataView(eo.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, 1, true); ev.setUint16(10, 1, true);
+    ev.setUint32(12, cd.length, true); ev.setUint32(16, cdOff, true);
+    var out = new Uint8Array(lh.length + compU8.length + cd.length + eo.length);
+    out.set(lh, 0); out.set(compU8, lh.length); out.set(cd, cdOff); out.set(eo, cdOff + cd.length);
+    return out;
+  }
+  /* .zip 안에서 이름이 같은 항목(중앙 디렉터리 기준)을 찾아 내용을 돌려준다 */
+  function zipEntry(buf, name){
+    var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    var eocd = -1, lo = Math.max(0, buf.length - 22 - 65535);
+    for (var i = buf.length - 22; i >= lo; i--){
+      if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("압축(.zip) 파일이 아닙니다");
+    var n = dv.getUint16(eocd + 10, true), off = dv.getUint32(eocd + 16, true), p = off;
+    for (var k = 0; k < n; k++){
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+      var nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      var lho = dv.getUint32(p + 42, true);
+      var nm = new TextDecoder("utf-8").decode(buf.subarray(p + 46, p + 46 + nlen));
+      if (nm === name || nm.split("/").pop() === name) return { method: method, csize: csize, lho: lho };
+      p += 46 + nlen + elen + clen;
+    }
+    throw new Error("안에 " + name + " 이 없는 .zip 입니다. 나는교대자다 Pro > 백업 파일을 골라 주십시오.");
+  }
+  function zipRead(buf, ent){
+    var dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    if (dv.getUint32(ent.lho, true) !== 0x04034b50) return Promise.reject(new Error("압축 파일을 읽지 못했습니다"));
+    var nlen = dv.getUint16(ent.lho + 26, true), elen = dv.getUint16(ent.lho + 28, true);
+    var start = ent.lho + 30 + nlen + elen;
+    var raw = buf.subarray(start, start + ent.csize);
+    if (ent.method === 0) return Promise.resolve(raw);
+    if (ent.method === 8) return inflateRaw(raw);
+    return Promise.reject(new Error("지원하지 않는 압축 방식입니다"));
+  }
+  /* 나는교대자다 Pro 백업 JSON → 날짜 연속 문자열 payload (app.py build_work_payload 와 같은 형식) */
+  function payloadFromBackup(data){
+    var recs = data.dayRecords || [], byDay = {}, i;
+    for (i = 0; i < recs.length; i++){
+      var r = recs[i];
+      var y = +r.year, m = +r.month, d = +r.day;
+      if (!y || !m || !d) continue;
+      byDay[y + "-" + p2(m) + "-" + p2(d)] = r;
+    }
+    var list = Object.keys(byDay).sort();
+    if (!list.length) return null;
+    var codes = [], codeOf = {}, seq = [], memos = {};
+    var cur = parseISO(list[0]), end = parseISO(list[list.length - 1]);
+    while (cur <= end){
+      var s = isoOf(cur), w = (byDay[s] && byDay[s].work) || "";
+      if (!w){ seq.push("."); }
+      else {
+        var ci = codeOf[w];
+        if (ci === undefined){ codes.push(w); ci = codes.length - 1; codeOf[w] = ci; }
+        seq.push(ALPHA62.charAt(ci));
+      }
+      var rec = byDay[s];
+      if (rec){
+        var slots = rec.memos || [], txt = [];
+        for (var j = 0; j < slots.length; j++) if (slots[j]) txt.push(slots[j]);
+        if (txt.length) memos[s] = txt.join("\n");
+      }
+      cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
+    }
+    return { workStart: list[0], workEnd: list[list.length - 1], workDays: list.length,
+             workCodes: codes, workSeq: seq.join(""), memos: memos, memoCount: Object.keys(memos).length };
+  }
+  /* 백업 JSON 의 preferences(MINICAL_*) → 미니앱 이름·입사일·모닝콜 (app.py _minical_from_prefs 와 같은 규칙) */
+  function prefsFromBackup(data){
+    var pf = (data && data.preferences) || {}, out = { name:"", hireDate:"", alarmAm:"", alarmOther:"", dayAlarms:{} };
+    var nm = pf.MINICAL_NAME, hi = pf.MINICAL_HIREDATE;
+    if (nm != null) out.name = String(nm).replace(/\s+/g, " ").replace(/^ | $/g, "").slice(0, 8);
+    if (hi != null && /^\d{4}-\d{2}-\d{2}$/.test(String(hi))) out.hireDate = String(hi);
+    if (/^\d{2}:\d{2}$/.test(String(pf.MINICAL_ALARM_AM || ""))) out.alarmAm = String(pf.MINICAL_ALARM_AM).slice(0, 5);
+    if (/^\d{2}:\d{2}$/.test(String(pf.MINICAL_ALARM_OTHER || ""))) out.alarmOther = String(pf.MINICAL_ALARM_OTHER).slice(0, 5);
+    var days = pf.MINICAL_DAY_ALARMS;
+    if (typeof days === "string"){ try { days = JSON.parse(days); } catch(e){ days = null; } }
+    if (days && typeof days === "object"){
+      for (var k in days){
+        if (!Object.prototype.hasOwnProperty.call(days, k)) continue;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && /^\d{2}:\d{2}$/.test(String(days[k] || ""))) out.dayAlarms[k] = String(days[k]).slice(0, 5);
+      }
+    }
+    var has = { name: !!out.name, hireDate: !!out.hireDate, alarmAm: !!out.alarmAm, alarmOther: !!out.alarmOther,
+                dayAlarms: Object.keys(out.dayAlarms).length > 0 };
+    return { prefs: out, has: has };
+  }
+  /* 정적 모드 복원 — 고른 .zip 을 브라우저에서 풀어 localStorage 에 남긴다 */
+  function staticImport(file){
+    if (!file) return Promise.reject(new Error("파일을 받지 못했습니다"));
+    if (file.size > 2 * 1024 * 1024) return Promise.reject(new Error("파일이 너무 큽니다(최대 2 MB)"));
+    return file.arrayBuffer().then(function(ab){
+      var buf = new Uint8Array(ab);
+      return zipRead(buf, zipEntry(buf, ZIP_MEMBER));
+    }).then(function(bytes){
+      var data = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+      if (!data || typeof data !== "object") throw new Error("백업 형식이 올바르지 않습니다");
+      var payload = payloadFromBackup(data);
+      if (!payload) throw new Error("백업에 근무 기록(dayRecords)이 없습니다");
+      var pf = prefsFromBackup(data);
+      var doc = { savedAt: Date.now() / 1000, source: file.name || ZIP_MEMBER, days: payload.workDays,
+                  memoCount: payload.memoCount, prefs: pf.prefs, payload: payload };
+      writeLocalRestored(doc);
+      return { ok: true, source: doc.source, days: payload.workDays, workStart: payload.workStart,
+               workEnd: payload.workEnd, memoCount: payload.memoCount, prefs: pf.prefs, has: pf.has, payload: payload };
+    });
+  }
+  /* 정적 모드 백업 — 화면의 근무·메모 + 대기 중 변경을 Pro 백업 형식 .zip 으로 바로 내려받는다 */
+  function staticExport(ov){
+    var dates = {}, s;
+    for (s in WORK){ if (Object.prototype.hasOwnProperty.call(WORK, s)) dates[s] = 1; }
+    for (s in ov){ if (Object.prototype.hasOwnProperty.call(ov, s)) dates[s] = 1; }
+    var list = Object.keys(dates).sort(), recs = [], i;
+    for (i = 0; i < list.length; i++){
+      s = list[i];
+      var dd = day(s), dt = parseISO(s);
+      var memos = [], memoColors = [], checks = [], photos = [], ot = [];
+      for (var j = 0; j < 10; j++){ memos.push(j === 0 ? (dd.memo || "") : ""); memoColors.push(""); checks.push(false); photos.push(false); }
+      for (var j2 = 0; j2 < 16; j2++) ot.push(0);
+      recs.push({ year: dt.getFullYear(), month: dt.getMonth()+1, day: dt.getDate(),
+                  work: dd.work || "", workColor: "", sticker: "", sticker2: "",
+                  memos: memos, memoColors: memoColors, checks: checks, photos: photos,
+                  hours: ["", "", "", ""], mins: ["", "", "", ""], ot: ot,
+                  workBgColor: "", subWork: "", subWorkColor: "", subWorkBgColor: "" });
+    }
+    if (!recs.length) return Promise.reject(new Error("내려받을 근무 기록이 없습니다"));
+    var mc = minicalPayload();
+    var doc = { version: 1, exportedAt: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+                dayRecords: recs, teams: [], subTeam: null, alarms: [],
+                preferences: { MINICAL_NAME: mc.name || "", MINICAL_HIREDATE: mc.hireDate || "",
+                               MINICAL_ALARM_AM: mc.alarmAm, MINICAL_ALARM_OTHER: mc.alarmOther,
+                               MINICAL_DAY_ALARMS: mc.dayAlarms },
+                memos: [], memoCategories: [], segments: [] };
+    var dataU8 = new TextEncoder().encode(JSON.stringify(doc));
+    var stamp = isoOf(new Date()).replace(/-/g, "");
+    var fileName = "shiftmanpro_updated_" + stamp + ".zip";
+    return deflateRaw(dataU8).then(function(comp){
+      var method = comp ? 8 : 0;
+      var z = zipBuild(ZIP_MEMBER, dataU8, comp || dataU8, method);
+      var blob = new Blob([z], { type: "application/zip" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = fileName; a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} if (a.parentNode) a.parentNode.removeChild(a); }, 8000);
+      return fileName;
+    });
+  }
+
+  function exportZip(){
+    var btn = document.getElementById("zipDl");
+    if (!btn || btn.getAttribute("data-busy") === "1") return;
+    var ov = {}, n = 0, ds = ovDates();
+    for (var i=0;i<ds.length;i++){
+      var o = ovGet(ds[i]);
+      if (!o) continue;
+      /* 임시공휴일(holi)은 Pro 백업 형식에 필드가 없어 보내지 않는다 */
+      ov[ds[i]] = { work: (o.work||""), memo: (o.memo||"") };
+      n++;
+    }
+    var label = btn.innerHTML;
+    btn.setAttribute("data-busy", "1");
+    btn.textContent = "만드는 중…";
+    var finish = function(){
+      btn.removeAttribute("data-busy");
+      btn.innerHTML = label;
+    };
+    if (!API_OK){
+      /* 정적 모드 — 서버 없이 브라우저에서 바로 .zip 을 만든다 */
+      staticExport(ov).then(function(fileName){
+        toast(n ? ("백업 .zip을 받았습니다 · 수정 "+n+"일 반영") : "백업 .zip을 받았습니다");
+      }).catch(function(e){
+        toast((e && e.message) ? e.message : "백업 .zip을 만들지 못했습니다");
+      }).then(finish);
+      return;
+    }
+    fetch("api/export-zip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ overrides: ov, minical: minicalPayload() })
+    }).then(function(res){ return res.json(); }).then(function(j){
+      if (!j || j.ok !== true || !j.base64) throw new Error((j && j.error) || "no-response");
+      downloadBase64(j.base64, j.fileName);
+      var msg = n ? ("백업 .zip을 받았습니다 · 수정 "+j.applied+"일 반영") : "백업 .zip을 받았습니다";
+      if (j.skipped && j.skipped.length) msg += " (범위 밖 "+j.skipped.length+"일 제외)";
+      toast(msg);
+    }).catch(function(){
+      /* 서버가 응답하지 않으면 브라우저 안에서 만들어 본다 */
+      return staticExport(ov).then(function(){
+        toast(n ? ("백업 .zip을 받았습니다 · 수정 "+n+"일 반영") : "백업 .zip을 받았습니다");
+      }).catch(function(){
+        toast("백업 .zip을 만들지 못했습니다");
+      });
+    }).then(finish);
+  }
+  document.getElementById("zipDl").addEventListener("click", exportZip);
+
+  /* ---------- v1.3.14: 백업 .zip 복원 ---------- */
+  function renderDataNote(){
+    var el = document.getElementById("dataNote");
+    if (!el) return;
+    el.innerHTML =
+      '<span class="dline"><span class="dlab">저장된 데이터</span> : 근무 <b>'+(META.days||0).toLocaleString()+'</b>일 <i>·</i> 메모 <b>'
+        +(META.memos||0).toLocaleString()+'</b>건</span>'
+      + '<span class="dline ver">버전 '+APP_VER+'</span>';
+    refitDataNote();
+  }
+  function setRestoreNote(kind, title, sub, sub2){
+    var box = document.getElementById("restoreNote");
+    if (!box) return;
+    document.getElementById("restoreTitle").textContent = title || "";
+    document.getElementById("restoreSub").textContent = sub || "";
+    var s2 = document.getElementById("restoreSub2");
+    s2.textContent = sub2 || "";
+    s2.style.display = sub2 ? "" : "none";
+    box.className = "mxres" + (kind === "err" ? " err" : "");
+    box.hidden = false;
+  }
+  /* 복원본(날짜 연속 문자열)을 기본 자료로 갈아 끼운다 — data.js 값을 비우고 복원본만 남긴다 */
+  function applyRestoredBase(p){
+    if (!p || !p.workStart || typeof p.workSeq !== "string") return false;
+    var k;
+    for (k in WORK){ if (Object.prototype.hasOwnProperty.call(WORK, k)) delete WORK[k]; }
+    for (k in MEMO){ if (Object.prototype.hasOwnProperty.call(MEMO, k)) delete MEMO[k]; }
+    var codes = p.workCodes || [], seq = p.workSeq, cur = parseISO(p.workStart);
+    if (isNaN(cur.getTime())) return false;
+    for (var i=0;i<seq.length;i++){
+      var ch = seq.charAt(i);
+      if (ch !== "."){
+        var ci = ALPHA62.indexOf(ch);
+        if (ci >= 0 && codes[ci] !== undefined) WORK[isoOf(cur)] = codes[ci];
+      }
+      cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate()+1);
+    }
+    if (p.memos && typeof p.memos === "object"){
+      for (k in p.memos){ if (Object.prototype.hasOwnProperty.call(p.memos, k)) MEMO[k] = p.memos[k]; }
+    }
+    META.workStart = p.workStart;
+    if (p.workEnd) META.workEnd = p.workEnd;
+    META.days = p.workDays || Object.keys(WORK).length;
+    if (typeof p.memoCount === "number") META.memos = p.memoCount;
+    ZIPINFO = { name: "복원 .zip", bytes: 0, sha: "" };
+    return true;
+  }
+  /* 복원 전에 대기 중이던 변경(override_* · alarm_override_*)은 지운다 — 백업 시점 내용이 기준이 된다 */
+  function clearPendingLocal(){
+    var n = 0, i, ds = ovDates();
+    for (i=0;i<ds.length;i++){ try { localStorage.removeItem(OVP+ds[i]); n++; } catch(e){} }
+    var as = alarmOvDates();
+    for (i=0;i<as.length;i++){ try { localStorage.removeItem(ALARM_OVP+as[i]); n++; } catch(e){} }
+    return n;
+  }
+  function setAlarmDefaultValue(kind, v){
+    try {
+      if (v === ALARM_DEF_SRV[kind]) localStorage.removeItem(ALARM_DEF_KEY[kind]);
+      else localStorage.setItem(ALARM_DEF_KEY[kind], v);
+    } catch(e){}
+  }
+  /* .zip preferences(MINICAL_*) 를 화면 설정으로 옮긴다 — 이름·입사일·기본/날짜별 모닝콜 */
+  function applyPrefs(prefs, has){
+    prefs = prefs || {}; has = has || {};
+    if (has.name && prefs.name){ userName = String(prefs.name).slice(0,8); saveName(userName); }
+    if (has.hireDate && /^\d{4}-\d{2}-\d{2}$/.test(prefs.hireDate || "")){
+      var dt = parseISO(prefs.hireDate);
+      if (!isNaN(dt.getTime()) && dt.getFullYear() >= 1950 && dt.getFullYear() <= 2100){
+        ENTRY = { y: dt.getFullYear(), m: dt.getMonth()+1, d: dt.getDate() };
+        try { localStorage.setItem(HIRE_KEY, prefs.hireDate); } catch(e){}
+      }
+    }
+    if (has.alarmAm && prefs.alarmAm) setAlarmDefaultValue("morning", prefs.alarmAm);
+    if (has.alarmOther && prefs.alarmOther) setAlarmDefaultValue("other", prefs.alarmOther);
+    /* 날짜별 모닝콜 — 기본 규칙(서버 단발 예약·기본 시간)과 같은 시각은 따로 남기지 않는다 */
+    var day = prefs.dayAlarms || {}, dayCnt = 0, d;
+    for (d in day){
+      if (!Object.prototype.hasOwnProperty.call(day, d)) continue;
+      var t = String(day[d] || "");
+      if (!/^\d{2}:\d{2}$/.test(t)) continue;
+      if (t === alarmRuleBase(d, WORK[d] || "")) continue;
+      alarmOvSet(d, t);
+      dayCnt++;
+    }
+    return dayCnt;
+  }
+  function doRestore(j, opts){
+    var p = j.payload || {}, prefs = j.prefs || {}, has = j.has || {};
+    /* keepPending: 새로고침 뒤 localStorage 복원본을 다시 읽을 때는 대기 중인 변경을 건드리지 않는다 */
+    var cleared = (opts && opts.keepPending) ? 0 : clearPendingLocal();
+    applyRestoredBase(p);
+    var dayCnt = applyPrefs(prefs, has);
+    leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
+    renderAll();
+    renderDataNote();
+    return { cleared: cleared, dayAlarms: dayCnt };
+  }
+  function showRestoreResult(j, r){
+    var has = j.has || {}, inc = [];
+    if (has.name) inc.push("이름");
+    if (has.hireDate) inc.push("입사일");
+    if (has.alarmAm || has.alarmOther) inc.push("기본 모닝콜");
+    if (has.dayAlarms) inc.push("일일 모닝콜");
+    var title = "복원 완료 · 근무 " + (j.days||0).toLocaleString() + "일 · 메모 " + (j.memoCount||0).toLocaleString() + "건";
+    var sub = inc.length ? (inc.join("·") + " 포함") : "이 백업에는 개인 설정이 없어 근무·메모만 복원했습니다";
+    setRestoreNote("", title, sub, "구글 캘린더 적용으로 서버 알람·캘린더도 맞출 수 있습니다");
+    toast(r && r.cleared ? ("복원 완료 · 대기 중이던 변경 " + r.cleared + "건은 백업 내용으로 대체")
+                          : "백업에서 복원했습니다");
+  }
+  var restoreBusy = false;
+  function importZip(file){
+    if (restoreBusy) return;
+    restoreBusy = true;
+    var btn = document.getElementById("restoreBtn");
+    var lb = btn ? btn.querySelector(".lb2") : null;
+    if (btn) btn.classList.add("busy");
+    if (lb) lb.textContent = "복원하는 중…";
+    var fd = new FormData();
+    fd.append("file", file, file.name || "backup.zip");
+    var useStatic = function(){
+      /* 정적 모드 — 브라우저에서 .zip 을 직접 풀어 복원한다 */
+      return staticImport(file).then(function(j){
+        showRestoreResult(j, doRestore(j));
+      });
+    };
+    (API_OK ? fetch("api/import-zip", { method: "POST", body: fd })
+      .then(function(res){
+        return res.json().catch(function(){
+          throw new Error(res.status === 413 ? "파일이 너무 큽니다(최대 192 KB)" : "__static__");
+        });
+      })
+      .then(function(j){
+        if (!j || j.ok !== true) throw new Error((j && j.error) || "복원하지 못했습니다");
+        showRestoreResult(j, doRestore(j));
+      }) : useStatic())
+      .catch(function(e){
+        /* 서버가 없거나 응답하지 않으면(정적 호스팅) 브라우저 안에서 처리 */
+        if (e && e.message === "__static__") return useStatic();
+        throw e;
+      })
+      .catch(function(e){
+        setRestoreNote("err", "복원하지 못했습니다", String((e && e.message) || "백업 파일을 읽지 못했습니다"));
+        toast("복원하지 못했습니다");
+      })
+      .then(function(){
+        restoreBusy = false;
+        if (btn) btn.classList.remove("busy");
+        if (lb) lb.textContent = "복원하기";
+      });
+  }
+  (function(){
+    var fi = document.getElementById("restoreFile");
+    if (!fi) return;
+    fi.addEventListener("change", function(){
+      var f = this.files && this.files[0];
+      if (!f) return;
+      this.value = "";   /* 같은 파일을 다시 골라도 change 가 온다 */
+      importZip(f);
+    });
+  })();
+
+  /* ---------- boot ---------- */
+  /* 설정·관리 카드 아래 데이터 표기 — 1행 실제 META 건수 + 단위(일·일·건), 2행 버전 (v1.3.12 사용자 확정) */
+  renderDataNote();
+  setCalLock(true);
+  renderAll();
+  renderSearch("");
+  fitCalendar();
+  refitMsumTop();
+  refitDataNote();
+  setTimeout(function(){ fitCalendar(); fitDataNote(); }, 120);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ fitFocusCard(); });
+
+  /* 최신 자료 불러오기 — 서버가 initialData 를 넣어 줬으면 그걸 이미 썼고,
+     아니면 /api/load 를 한 번 불러 보고(서버 모드), 없으면 localStorage 복원본(정적 모드)을 쓴다. */
+  function refreshAfterLoad(){
+    renderAll();
+    renderDataNote();
+    var q = document.getElementById("q");
+    if (q) renderSearch(q.value || "");
+    fitCalendar();
+    refitMsumTop();
+    refitDataNote();
+    setTimeout(function(){ fitCalendar(); fitDataNote(); }, 120);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ fitFocusCard(); });
+  }
+  function loadServerOrLocal(){
+    if (SERVER_DATA){
+      /* app.py 가 /api/load 결과를 window.initialData 로 미리 넣어 준 경우 — 근무·메모·모닝콜은
+         이미 적용됐고, 복원본의 이름·입사일도 여기서 함께 맞춘다. */
+      var init = window.initialData || {};
+      if (init.prefs && init.has) doRestore({ prefs: init.prefs, has: init.has }, { keepPending: true });
+      return Promise.resolve();
+    }
+    return fetch("api/load", { cache: "no-store" }).then(function(res){
+      if (!res.ok) throw new Error("no-api");
+      return res.json();
+    }).then(function(j){
+      API_OK = true;
+      var got = applyServerData(j);
+      applyServerAlarm(j);
+      /* app.py 가 복원본의 이름·입사일·모닝콜을 함께 내려주면 그것도 적용한다 */
+      if (j && j.prefs && j.has) doRestore({ prefs: j.prefs, has: j.has }, { keepPending: true });
+      if (!got) throw new Error("empty-server-data");
+    }).catch(function(){
+      /* 서버가 응답했는데 비어 있기만 한 경우 — 서버가 기준이므로 localStorage 로 되돌리지 않는다 */
+      if (API_OK) return;
+      var doc = readLocalRestored();
+      if (!doc) return;
+      var pf = doc.prefs || {}, has = { name: !!pf.name, hireDate: !!pf.hireDate,
+        alarmAm: !!pf.alarmAm, alarmOther: !!pf.alarmOther,
+        dayAlarms: !!(pf.dayAlarms && Object.keys(pf.dayAlarms).length) };
+      doRestore({ payload: doc.payload, prefs: pf, has: has }, { keepPending: true });
+    }).then(function(){ refreshAfterLoad(); });
+  }
+  loadServerOrLocal();
+
+  // expose for checks
+  window.__SHIFT = { day:day, leaveInfo:leaveInfo, totalLeave:totalLeave, periodYearFor:periodYearFor,
+    ringBandsHTML:ringBandsHTML,
+    baseOf:baseOf, ovGet:ovGet, monthCounts:monthCounts, rangeCounts:rangeCounts, tenureText:tenureText,
+    hireISO:hireISO, relText:relText,
+    apiOk:function(){ return API_OK; }, staticMode:function(){ return !API_OK; },
+    minical:minicalPayload, collectDayAlarms:collectDayAlarms, importZip:importZip, doRestore:doRestore,
+    renderDataNote:renderDataNote,
+    alarmOf:alarmOf, alarmMode:alarmMode, alarmOvGet:alarmOvGet, alarmDefault:alarmDefault,
+    alarmRuleBase:alarmRuleBase, alarmHist:function(){ return ALARM_HIST; },
+    alarmOneoff:function(){ return ALARM_ONEOFF; }, alarmSrvDefaults:function(){ return ALARM_DEF_SRV; },
+    pendingCount:function(){ return ovDates().filter(function(s){ return inRange(s); }).length
+      + alarmOvDates().filter(function(s){ return inRange(s); }).length + alarmDefaultDirty(); },
+    view:function(){ return {y:view.y,m:view.m}; },
+    focus:function(){ return FOCUS; },
+    setFocus:setFocus, goMonth:goMonth, fitMsumTop:fitMsumTop, fitDataNote:fitDataNote,
+    fitFocusCard:fitFocusCard,
+    userName:function(){ return userName; },
+    zip:function(){ return ZIPINFO; }, serverData:function(){ return SERVER_DATA; }, exportZip:exportZip };
+})();
+</script>
+</body>
+</html>
