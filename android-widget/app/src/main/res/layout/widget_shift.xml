@@ -48,7 +48,7 @@
             android:src="@drawable/ic_refresh" />
     </LinearLayout>
 
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="#0EFFFFFF" />
@@ -76,7 +76,7 @@
             android:gravity="center_vertical"
             android:baselineAligned="false">
 
-            <View
+            <ImageView
                 android:id="@+id/tline0"
                 android:layout_width="2dp"
                 android:layout_height="18dp"
@@ -115,7 +115,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <View
+            <ImageView
                 android:id="@+id/bar0"
                 android:layout_width="2dp"
                 android:layout_height="12dp"
@@ -164,7 +164,7 @@
             android:gravity="center_vertical"
             android:baselineAligned="false">
 
-            <View
+            <ImageView
                 android:id="@+id/tline1"
                 android:layout_width="2dp"
                 android:layout_height="18dp"
@@ -203,7 +203,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <View
+            <ImageView
                 android:id="@+id/bar1"
                 android:layout_width="2dp"
                 android:layout_height="12dp"
@@ -252,7 +252,7 @@
             android:gravity="center_vertical"
             android:baselineAligned="false">
 
-            <View
+            <ImageView
                 android:id="@+id/tline2"
                 android:layout_width="2dp"
                 android:layout_height="18dp"
@@ -291,7 +291,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <View
+            <ImageView
                 android:id="@+id/bar2"
                 android:layout_width="2dp"
                 android:layout_height="12dp"
@@ -340,7 +340,7 @@
             android:gravity="center_vertical"
             android:baselineAligned="false">
 
-            <View
+            <ImageView
                 android:id="@+id/tline3"
                 android:layout_width="2dp"
                 android:layout_height="18dp"
@@ -379,7 +379,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <View
+            <ImageView
                 android:id="@+id/bar3"
                 android:layout_width="2dp"
                 android:layout_height="12dp"
@@ -428,7 +428,7 @@
             android:gravity="center_vertical"
             android:baselineAligned="false">
 
-            <View
+            <ImageView
                 android:id="@+id/tline4"
                 android:layout_width="2dp"
                 android:layout_height="18dp"
@@ -467,7 +467,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <View
+            <ImageView
                 android:id="@+id/bar4"
                 android:layout_width="2dp"
                 android:layout_height="12dp"
@@ -516,7 +516,7 @@
             android:gravity="center_vertical"
             android:baselineAligned="false">
 
-            <View
+            <ImageView
                 android:id="@+id/tline5"
                 android:layout_width="2dp"
                 android:layout_height="18dp"
@@ -555,7 +555,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <View
+            <ImageView
                 android:id="@+id/bar5"
                 android:layout_width="2dp"
                 android:layout_height="12dp"
@@ -604,7 +604,7 @@
             android:gravity="center_vertical"
             android:baselineAligned="false">
 
-            <View
+            <ImageView
                 android:id="@+id/tline6"
                 android:layout_width="2dp"
                 android:layout_height="18dp"
@@ -643,7 +643,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <View
+            <ImageView
                 android:id="@+id/bar6"
                 android:layout_width="2dp"
                 android:layout_height="12dp"
