@@ -37,17 +37,17 @@ object CalendarRepo {
         val endDay: LocalDate
     )
 
-    private const val COL_ID = CalendarContract.Calendars._ID
-    private const val COL_NAME = CalendarContract.Calendars.CALENDAR_DISPLAY_NAME
-    private const val COL_ACCOUNT = CalendarContract.Calendars.ACCOUNT_NAME
-    private const val COL_PRIMARY = CalendarContract.Calendars.IS_PRIMARY
-
     fun hasPermission(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
     fun calendars(context: Context): List<CalendarInfo> {
         if (!hasPermission(context)) return emptyList()
-        val projection = arrayOf(COL_ID, COL_NAME, COL_ACCOUNT, COL_PRIMARY)
+        val projection = arrayOf(
+            CalendarContract.Calendars._ID,
+            CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+            CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.IS_PRIMARY
+        )
         val list = mutableListOf<CalendarInfo>()
         context.contentResolver.query(
             CalendarContract.Calendars.CONTENT_URI, projection, null, null, null
