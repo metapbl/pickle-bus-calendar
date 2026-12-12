@@ -121,23 +121,23 @@ object WidgetUpdater {
 
             val number = if (day.dayOfMonth == 1) "${day.monthValue}.1" else day.dayOfMonth.toString()
             views.setTextViewText(NUM_IDS[i], number)
-            views.setInt(NUM_IDS[i], "setTextColor", dateColor)
+            views.setTextColor(NUM_IDS[i], dateColor)
             views.setTextViewText(DOW_IDS[i], "(${DOW[day.dayOfWeek.value % 7]})")
-            views.setInt(DOW_IDS[i], "setTextColor", dateColor)
+            views.setTextColor(DOW_IDS[i], dateColor)
 
             views.setViewVisibility(BAR_IDS[i], if (colorInt != null) View.VISIBLE else View.INVISIBLE)
             if (colorInt != null) {
                 views.setInt(BAR_IDS[i], "setBackgroundColor", colorInt)
             }
             views.setTextViewText(WK_IDS[i], shift?.let { ShiftCatalog.displayName(it) } ?: "")
-            views.setInt(WK_IDS[i], "setTextColor", ShiftCatalog.textColor(shift))
+            views.setTextColor(WK_IDS[i], ShiftCatalog.textColor(shift))
 
             val memos = cell?.memos ?: emptyList()
             views.setTextViewText(
                 MEMO_IDS[i],
                 if (memos.isEmpty()) "" else "· " + memos.joinToString(" · ")
             )
-            views.setInt(MEMO_IDS[i], "setTextColor", COLOR_MEMO)
+            views.setTextColor(MEMO_IDS[i], COLOR_MEMO)
 
             views.setInt(
                 ROW_IDS[i],
