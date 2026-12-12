@@ -1,0 +1,203 @@
+package io.github.metapbl.shiftwidget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.view.View
+import android.widget.RemoteViews
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+data class LeaveSummary(
+    val hire: LocalDate,
+    val periodStart: LocalDate,
+    val periodEnd: LocalDate,
+    val total: Int,
+    val used: Int,
+    val remaining: Int
+)
+
+/**
+ * 2×3 위젯 한 장을 그린다. 오늘부터 7일을 같은 높이의 두 줄(근무 / 메모)로 보여 준다.
+ */
+object WidgetUpdater {
+
+    private const val DAYS = 7
+
+    private val ROW_IDS = intArrayOf(
+        R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5, R.id.row6
+    )
+    private val LINE_IDS = intArrayOf(
+        R.id.tline0, R.id.tline1, R.id.tline2, R.id.tline3,
+        R.id.tline4, R.id.tline5, R.id.tline6
+    )
+    private val NUM_IDS = intArrayOf(
+        R.id.dnum0, R.id.dnum1, R.id.dnum2, R.id.dnum3,
+        R.id.dnum4, R.id.dnum5, R.id.dnum6
+    )
+    private val DOW_IDS = intArrayOf(
+        R.id.ddow0, R.id.ddow1, R.id.ddow2, R.id.ddow3,
+        R.id.ddow4, R.id.ddow5, R.id.ddow6
+    )
+    private val BAR_IDS = intArrayOf(
+        R.id.bar0, R.id.bar1, R.id.bar2, R.id.bar3,
+        R.id.bar4, R.id.bar5, R.id.bar6
+    )
+    private val WK_IDS = intArrayOf(
+        R.id.wk0, R.id.wk1, R.id.wk2, R.id.wk3, R.id.wk4, R.id.wk5, R.id.wk6
+    )
+    private val MEMO_IDS = intArrayOf(
+        R.id.mm0, R.id.mm1, R.id.mm2, R.id.mm3, R.id.mm4, R.id.mm5, R.id.mm6
+    )
+
+    private val DOW = arrayOf("일", "월", "화", "수", "목", "금", "토")
+
+    private val COLOR_DAY = Color.parseColor("#E6EDF5")
+    private val COLOR_SUN = Color.parseColor("#FF6B78")
+    private val COLOR_SAT = Color.parseColor("#4D8EFF")
+    private val COLOR_TODAY = Color.parseColor("#F2F6FA")
+    private val COLOR_MEMO = Color.parseColor("#8B98A8")
+    private val COLOR_LEAVE_NUM = Color.parseColor("#DCE4EC")
+
+    fun updateAll(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(ComponentName(context, ShiftWidgetProvider::class.java))
+        for (id in ids) {
+            try {
+                manager.updateAppWidget(id, build(context))
+            } catch (e: Exception) {
+                // 위젯 하나가 실패해도 나머지는 그린다.
+            }
+        }
+    }
+
+    fun build(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_shift)
+        val today = LocalDate.now()
+        val hasPermission = CalendarRepo.hasPermission(context)
+        val hire = ShiftConfig.hireDate(context)
+
+        views.setTextViewText(R.id.hdrMonth, "${today.monthValue}월")
+
+        val header: CharSequence = when {
+            hire == null -> context.getString(R.string.hire_unset)
+            !hasPermission -> context.getString(R.string.need_permission)
+            else -> {
+                val summary = leaveSummary(context)
+                if (summary == null) context.getString(R.string.hire_unset)
+                else leaveHeader(summary.remaining)
+            }
+        }
+        views.setTextViewText(R.id.hdrLeave, header)
+        views.setOnClickPendingIntent(R.id.hdrRefresh, refreshIntent(context))
+        views.setOnClickPendingIntent(R.id.hdrLeave, openAppIntent(context))
+
+        val data = if (hasPermission) {
+            CalendarRepo.dayData(context, today, today.plusDays((DAYS - 1).toLong()))
+        } else {
+            emptyMap()
+        }
+
+        for (i in 0 until DAYS) {
+            val day = today.plusDays(i.toLong())
+            val cell = data[day]
+            val isToday = i == 0
+            val shift = cell?.shift
+            val colorInt = ShiftCatalog.colorInt(shift)
+            val dateColor = when {
+                isToday -> COLOR_TODAY
+                cell?.holiday == true || day.dayOfWeek == DayOfWeek.SUNDAY -> COLOR_SUN
+                day.dayOfWeek == DayOfWeek.SATURDAY -> COLOR_SAT
+                else -> COLOR_DAY
+            }
+
+            val number = if (day.dayOfMonth == 1) "${day.monthValue}.1" else day.dayOfMonth.toString()
+            views.setTextViewText(NUM_IDS[i], number)
+            views.setInt(NUM_IDS[i], "setTextColor", dateColor)
+            views.setTextViewText(DOW_IDS[i], "(${DOW[day.dayOfWeek.value % 7]})")
+            views.setInt(DOW_IDS[i], "setTextColor", dateColor)
+
+            views.setViewVisibility(BAR_IDS[i], if (colorInt != null) View.VISIBLE else View.INVISIBLE)
+            if (colorInt != null) {
+                views.setInt(BAR_IDS[i], "setBackgroundColor", colorInt)
+            }
+            views.setTextViewText(WK_IDS[i], shift?.let { ShiftCatalog.displayName(it) } ?: "")
+            views.setInt(WK_IDS[i], "setTextColor", ShiftCatalog.textColor(shift))
+
+            val memos = cell?.memos ?: emptyList()
+            views.setTextViewText(
+                MEMO_IDS[i],
+                if (memos.isEmpty()) "" else "· " + memos.joinToString(" · ")
+            )
+            views.setInt(MEMO_IDS[i], "setTextColor", COLOR_MEMO)
+
+            views.setInt(
+                ROW_IDS[i],
+                "setBackgroundResource",
+                if (isToday) R.drawable.bg_row_today else R.drawable.bg_row_plain
+            )
+            views.setViewVisibility(LINE_IDS[i], if (isToday) View.VISIBLE else View.INVISIBLE)
+        }
+
+        return views
+    }
+
+    /** 현재 연차 주기의 부여·사용·잔여. 입사일이 없으면 null. */
+    fun leaveSummary(context: Context): LeaveSummary? {
+        val hire = ShiftConfig.hireDate(context) ?: return null
+        val periodYear = LeaveCalc.periodYearFor(hire, LocalDate.now())
+        val range = LeaveCalc.periodRange(hire, periodYear)
+        val total = LeaveCalc.totalLeave(hire, periodYear)
+        var used = 0
+        if (CalendarRepo.hasPermission(context)) {
+            used = CalendarRepo.dayData(context, range.first, range.second)
+                .values
+                .count { LeaveCalc.isLeaveShift(it.shift) }
+        }
+        return LeaveSummary(hire, range.first, range.second, total, used, total - used)
+    }
+
+    private fun leaveHeader(remaining: Int): CharSequence {
+        val text = "잔여 연차 ${remaining}일"
+        val start = "잔여 연차 ".length
+        val span = SpannableString(text)
+        span.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        span.setSpan(
+            ForegroundColorSpan(COLOR_LEAVE_NUM),
+            start,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        return span
+    }
+
+    private fun refreshIntent(context: Context): PendingIntent {
+        val intent = Intent(context, ShiftWidgetProvider::class.java)
+            .setAction(ShiftWidgetProvider.ACTION_REFRESH)
+        return PendingIntent.getBroadcast(
+            context,
+            100,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun openAppIntent(context: Context): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(
+            context,
+            101,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+}

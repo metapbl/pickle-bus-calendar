@@ -47,3 +47,4 @@ PORT=9000 python app.py  # 포트 변경
 | `bus.png` | 아이콘 |
 | `requirements.txt` | `flask` |
 | `LICENSE` | MIT License |
+| `android-widget/` | 📱 안드로이드 2×3 홈 화면 위젯(Kotlin) — 기기 캘린더를 읽어 7일 근무·메모를 보여 줍니다. [안내](android-widget/README.md) · [APK](https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk) |
