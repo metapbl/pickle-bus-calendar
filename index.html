@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A0D12">
+<meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.20 (2026-12-12): 1안 토널 플랫(Tonal Flat) — 배경·꾸밈·글리프만 바꾼 스킨 (레이아웃·글씨색·근무색 그대로)
+     · 바탕을 중성 흑연(다크 #0E1012 · 라이트 #F3F5F7)으로, 표면은 #16191D / #FFFFFF 한 단계로 구분.
+       상자를 두르던 테두리·그림자·그라데이션을 걷어내고 표면 명암만 남겼다 —
+       요약 카드의 135° 민트·블루 그라데이션과 그림자, 탭 활성의 안쪽 하이라이트, 카드·버튼·칸의 그림자 0.
+     · 포커스 칸은 바깥으로 번지던 1.5px 글로우 → 칸 안쪽 1px 링(색은 v1.3.18 그대로 --amber / --accent).
+       오늘 칸·주요 버튼의 앰버 글로우 제거. 닫힌 하단 시트의 그림자가 화면 아래로 새던 것도 함께 정리.
+     · 글리프 ✕ 3곳 · ‹ › 8곳 → 모노라인 SVG(7×12 셰브런 · 11×11 엑스 · 1.5 stroke).
+     · 글씨 색(--text --muted --dim --sun --sat --amber --accent …)과 근무·그래프 색(data.js TYPES·COLOR,
+       도넛·월간/연간 막대·요약 바)은 v1.3.18 값 그대로. 뒤집힌 버튼(.sact .primary · .pickitem.on · .toast)의
+       글씨색도 --v18-bg 로 v1.3.18 값을 고정했다. 레이아웃·버튼 위치·글자 크기는 0.00px 동일. -->
 <!-- v1.3.18 (2026-12-11): 포커스 카드 우측 여유 확보 · 모닝콜 기본 시간 `저장` 버튼 제거 —
      · 상단 포커스 카드(.fcard.v2) 좌우 배분을 `1.44fr 1fr`(좌 58.5%) → `1fr 48%` 로.
        우측 칸이 카드 안쪽 폭의 48%(360px 161.3 · 384 172.8 · 411 185.8px)를 갖고, 두 행이 그 안에서
@@ -933,6 +943,91 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
 .gcap.gc-w{stroke:var(--ring-work)}
 .gcap.gc-r{stroke:var(--ring-rest)}
 .gsep{stroke:var(--sepcol);stroke-linecap:butt}
+/* ============================================================================
+   v1.3.20 SKIN — 1안 토널 플랫(Tonal Flat)
+   바꾸는 것: 배경 계열 색 · 테두리 색/투명도 · 그림자 · 그라데이션 · 라디우스 · 링 모양.
+   바꾸지 않는 것: 레이아웃(크기·간격·글자 크기) · 글씨 색 변수 · 근무/그래프 색.
+   ========================================================================== */
+html[data-theme="dark"]{
+  --bg:#0E1012; --bg2:#0B0D0F; --panel:#16191D; --panel2:#1B1F24; --cell:#16191D;
+  --line:rgba(255,255,255,.06); --line2:rgba(255,255,255,.045);
+  --btn:#1E2227; --btn2:#21252B;
+  --seg-bg:#21252B; --sum-bg:#191D21; --sum-line:rgba(255,255,255,.06);
+  --focus-bg:#1B1F24; --cell-line:rgba(255,255,255,.045);
+  --cell-r:7px; --card-r:11px; --seg-r:10px;
+  --sw-r:8px; --ic-r:8px; --sum-r:12px; --mark-r:7px;
+  --shadow:0 10px 24px rgba(0,0,0,.26); --shadow-card:none;
+  /* 그래프가 쓰는 선 두 가지는 v1.3.18 값 그대로 — 표면 선(--line/--line2)이 바뀌어도
+     연차 범례 점·도넛/링의 바탕 호·막대 빈 구간 색은 변하지 않는다. */
+  --g-line:#243040; --g-track:#1C2531;
+}
+html[data-theme="light"]{
+  --bg:#F3F5F7; --bg2:#EDF0F3; --panel:#FFFFFF; --panel2:#F7F9FA; --cell:#FFFFFF;
+  --line:rgba(15,23,42,.07); --line2:rgba(15,23,42,.05);
+  --btn:#EDF0F3; --btn2:#E8ECF0;
+  --seg-bg:#E8ECF0; --sum-bg:#FBFCFD; --sum-line:rgba(15,23,42,.08);
+  --focus-bg:#F5F7F9; --cell-line:rgba(15,23,42,.05);
+  --cell-r:7px; --card-r:11px; --seg-r:10px;
+  --sw-r:8px; --ic-r:8px; --sum-r:12px; --mark-r:7px;
+  --shadow:0 10px 24px rgba(16,32,56,.10); --shadow-card:none;
+  --g-line:#D7DFEA; --g-track:#E6ECF4;
+}
+
+/* --- 요약 카드: 135° 그라데이션·그림자 제거 → 단색 표면 + 얇은 선 --- */
+.msumbox{background:var(--sum-bg);border:1px solid var(--sum-line);
+  box-shadow:var(--shadow-card);border-radius:var(--sum-r)}
+html[data-theme="light"] .msumbox{background:var(--sum-bg);
+  border:1px solid var(--sum-line);box-shadow:var(--shadow-card)}
+
+/* --- 탭: 안쪽 하이라이트 제거, 활성만 표면색으로 --- */
+nav.seg{background:var(--panel);border:1px solid var(--line);border-radius:var(--seg-r)}
+nav.seg button.on{background:var(--seg-bg);box-shadow:none}
+
+/* --- 카드·스위치·아이콘 버튼: 테두리만, 그림자 없음 --- */
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--card-r);
+  box-shadow:var(--shadow-card)}
+.fcard:active{background:var(--panel2)}
+.sw,.ghost{background:var(--panel);border:1px solid var(--line);border-radius:var(--sw-r)}
+.iconbtn{background:var(--panel);border:1px solid var(--line);border-radius:var(--ic-r)}
+.card{background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow-card)}
+
+/* --- 달력 칸: 라디우스·테두리 색만 (두께 1px 그대로) --- */
+.cell{background:var(--cell);border:1px solid var(--cell-line);border-radius:var(--cell-r)}
+/* 포커스: 바깥으로 번지던 1.5px 링 → 칸 안쪽 1px 링 (색은 v1.3.18 그대로 --amber / --accent) */
+.cell.focus{background:var(--focus-bg);border-color:var(--amber);
+  box-shadow:inset 0 0 0 1px var(--amber)}
+.cell.focus.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+
+/* --- 앰버 글로우가 붙어 있던 주요 버튼(색은 그대로, 그림자만 뺀다) --- */
+.mxbtn.amber{box-shadow:none}
+html[data-theme="dark"] .mxbtn.amber:not(.off){box-shadow:none}
+
+/* --- 닫힌 하단 시트의 그림자가 화면 아래로 새지 않게 --- */
+.sheet:not(.on){box-shadow:none}
+
+/* --- 헤더 아이콘 타일 라디우스만 시안에 맞춤(bus.png 는 그대로) --- */
+.mark{border-radius:var(--mark-r)}
+
+/* --- 뒤집힌 버튼(배경=--text, 글씨=--bg)의 글씨색은 v1.3.18 값으로 고정 ---
+   글씨 색은 v1.3.18 그대로 둔다는 규칙에 맞춰, 배경 변수가 바뀌어도 이 글씨는 안 바뀐다. */
+html{--v18-bg:#0A0D12}
+html[data-theme="light"]{--v18-bg:#F1F4F9}
+.sact .primary,.pickitem.on,.toast{color:var(--v18-bg)}
+
+/* --- 검색 지우기 ✕ — 글리프(14px · 줄높이 1.45)가 만들던 상자를 그대로 두고 아이콘만 바꿨다 ---
+   (상자를 고정하지 않으면 20.3px → 11px 로 줄어 검색줄 높이가 0.74px 내려간다) */
+.sbar .clr{width:14.67px;height:calc(14px * 1.45);
+  display:flex;align-items:center;justify-content:center}
+
+/* --- 모노라인 글리프 --- */
+.ic-arw,.ic-x{display:block;pointer-events:none}
+.sw .arw svg,.lnarw svg,.clr svg,.sclose svg{
+  display:block;pointer-events:none;margin:0 auto}
+.fcard.v2 .fc-arw2 svg{display:block;pointer-events:none}
+/* 검색 입력의 브라우저 기본 ✕ 는 숨긴다(우리 모노라인 ✕ 하나만) */
+.sbar input::-webkit-search-cancel-button,.sbar input::-webkit-search-decoration{
+  -webkit-appearance:none;appearance:none;display:none}
+.fc-arw2 .ic-arw,.fcard.v2 .fc-arw2 .ic-arw{color:inherit}
 </style>
 </head>
 <body>
@@ -980,14 +1075,14 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
 
     <div class="mbar">
       <div class="sw" id="swY">
-        <button class="arw" id="prevY" aria-label="이전 해">‹</button>
+        <button class="arw" id="prevY" aria-label="이전 해"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M5.1 1.3 1.7 6l3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="lab" id="labY" aria-label="연도 선택">2026년</button>
-        <button class="arw" id="nextY" aria-label="다음 해">›</button>
+        <button class="arw" id="nextY" aria-label="다음 해"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M1.9 1.3 5.3 6l-3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <div class="sw" id="swM">
-        <button class="arw" id="prevM" aria-label="이전 달">‹</button>
+        <button class="arw" id="prevM" aria-label="이전 달"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M5.1 1.3 1.7 6l3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="lab" id="labM" aria-label="월 선택">12월</button>
-        <button class="arw" id="nextM" aria-label="다음 달">›</button>
+        <button class="arw" id="nextM" aria-label="다음 달"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M1.9 1.3 5.3 6l-3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <button class="ghost" id="btnToday">오늘</button>
     </div>
@@ -1002,11 +1097,11 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
       <div class="lnav">
         <h2 class="ltitle">연차</h2>
         <div class="lnavmid">
-          <button class="lnarw" id="lpPrev" aria-label="이전 연차 기간">‹</button>
+          <button class="lnarw" id="lpPrev" aria-label="이전 연차 기간"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M5.1 1.3 1.7 6l3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="lperiod">
             <div class="r mono" id="lpRange">2026.09.10 – 2027.09.09</div>
           </div>
-          <button class="lnarw" id="lpNext" aria-label="다음 연차 기간">›</button>
+          <button class="lnarw" id="lpNext" aria-label="다음 연차 기간"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M1.9 1.3 5.3 6l-3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
         <button class="ghost lnow" id="lpNow">이번 기간</button>
       </div>
@@ -1047,7 +1142,7 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
         <path d="m12.7 12.7 3.6 3.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
       </svg>
       <input id="q" type="search" placeholder="캠핑, 여행, 미술관 등" autocomplete="off" enterkeyhint="search">
-      <button class="clr zero" id="qClear" aria-label="지우기">✕</button>
+      <button class="clr zero" id="qClear" aria-label="지우기"><svg class="ic-x" width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M2.4 2.4 8.6 8.6M8.6 2.4 2.4 8.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
     </div>
     <div class="rhint" id="qHint"></div>
     <div class="results" id="results"></div>
@@ -1151,7 +1246,7 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
       <b id="shDate">2026.12.09</b><span class="wk" id="shWk">수요일</span>
       <div id="shHoli"></div>
     </div>
-    <button class="sclose" id="shClose" aria-label="닫기">✕</button>
+    <button class="sclose" id="shClose" aria-label="닫기"><svg class="ic-x" width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M2.4 2.4 8.6 8.6M8.6 2.4 2.4 8.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
   </div>
   <div class="field">
     <div class="lb">근무 <em id="shWorkNote"></em></div>
@@ -1173,7 +1268,7 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
 
 <div class="pick" id="pick" role="dialog" aria-modal="true" aria-label="연도·월 선택">
   <div class="pickbox">
-    <div class="pickhead"><b id="pickTitle">연도</b><button class="sclose" id="pickClose" aria-label="닫기">✕</button></div>
+    <div class="pickhead"><b id="pickTitle">연도</b><button class="sclose" id="pickClose" aria-label="닫기"><svg class="ic-x" width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M2.4 2.4 8.6 8.6M8.6 2.4 2.4 8.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
     <div class="pickgrid" id="pickGrid"></div>
   </div>
 </div>
@@ -1199,7 +1294,7 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.18";
+  var APP_VER = "v1.3.20";
   var GROUP_GAP = 0;   /* 도넛 그룹 사이 각 간격(svg 단위, 100 = 링 지름) */
   var ZIPINFO = null;   /* 백엔드가 읽은 최신 백업 .zip 정보 */
   /* ---------- 모닝콜 (v1.3.0) ----------
@@ -1351,7 +1446,7 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
   function applyTheme(){
     document.documentElement.setAttribute("data-theme", theme);
     var mt = document.querySelector('meta[name="theme-color"]');
-    if (mt) mt.setAttribute("content", theme==="dark" ? "#0A0D12" : "#F1F4F9");
+    if (mt) mt.setAttribute("content", theme==="dark" ? "#0E1012" : "#F3F5F7");
   }
   applyTheme();
 
@@ -1543,12 +1638,12 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
     /* ---- 좌측 반쪽(v1.3.3): 오늘 + ‹ + 날짜(요일)·배지 + › 를 한 묶음으로 가운데 정렬 ---- */
     h += '<span class="fhalf fc-l">';
     h += '<span class="fc-rel">'+relText(FOCUS)+'</span>';
-    h += '<button class="fc-arw2" data-shift="-1" aria-label="포커스 하루 전">\u2039</button>';
+    h += '<button class="fc-arw2" data-shift="-1" aria-label="포커스 하루 전"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M5.1 1.3 1.7 6l3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     h += '<button class="fc-mid" data-openfocus="1" aria-label="이 날 상세 열기">';
     h += '<span class="fc-date">'+mdText(FOCUS)+'<em>('+DOW[dt.getDay()]+')</em></span>';
     h += badgeHTML(s.work || s.holi || "", s.work ? color : (s.holi ? "#F5C542" : null));
     h += '</button>';
-    h += '<button class="fc-arw2" data-shift="1" aria-label="포커스 하루 후">\u203a</button>';
+    h += '<button class="fc-arw2" data-shift="1" aria-label="포커스 하루 후"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M1.9 1.3 5.3 6l-3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     h += '</span>';
 
     /* ---- 우측 1행: 내일 (기록 없는 날은 '기록 없음' · 시각 없음) ---- */
@@ -1790,7 +1885,7 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
   function mixBarHTML(mc){
     var p = itemList(mc), w = [], r = [], sw = 0, sr = 0, i, j;
     for (i=0;i<p.length;i++){ if (p[i].work){ w.push(p[i]); sw += p[i].v; } else { r.push(p[i]); sr += p[i].v; } }
-    if (mc.n > mc.total){ var bn = mc.n - mc.total; r.push({n:'', v:bn, c:'var(--line2)'}); sr += bn; }
+    if (mc.n > mc.total){ var bn = mc.n - mc.total; r.push({n:'', v:bn, c:'var(--g-track)'}); sr += bn; }
     function segsOf(list){
       var s = '';
       for (j=0;j<list.length;j++) s += '<i style="flex:'+list[j].v+' 1 0;background:'+list[j].c+'"></i>';
@@ -2105,7 +2200,7 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
       + '</svg><div class="mid"><b>'+L.left+'</b><span>남은 연차 / '+L.total+'</span></div>';
 
     document.getElementById("lstats").innerHTML =
-      '<div class="lstat"><span class="k"><i style="background:var(--line)"></i>총 연차</span><b>'+L.total+'</b></div>'
+      '<div class="lstat"><span class="k"><i style="background:var(--g-line)"></i>총 연차</span><b>'+L.total+'</b></div>'
       + '<div class="lstat"><span class="k"><i style="background:#FF6D00"></i>사용 완료</span><b>'+L.used.length+'</b></div>'
       + '<div class="lstat"><span class="k"><i style="background:var(--amber)"></i>사용 예정</span><b>'+L.pend.length+'</b></div>'
       + '<div class="lstat"><span class="k"><i style="background:var(--accent)"></i>남은 연차</span><b class="hl">'+L.left+'</b></div>';
@@ -2193,7 +2288,7 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
       }
       if (it.length && s > 0) gl.push({ items:it, sum:s, work:!!groups[i].work });
     }
-    var bg = '<circle cx="50" cy="50" r="'+R+'" fill="none" stroke="var(--line2)" stroke-width="'+SW+'"/>';
+    var bg = '<circle cx="50" cy="50" r="'+R+'" fill="none" stroke="var(--g-track)" stroke-width="'+SW+'"/>';
     if (!gl.length || !(total > 0)) return { defs:'', body:bg };
 
     function P(r, th){ return [(50 + r*Math.cos(th)), (50 + r*Math.sin(th))]; }
@@ -2280,9 +2375,9 @@ html[data-theme="light"]{--ring-work:#3A4150;--ring-rest:#3A4150;--ring-mark:#0F
     var lab = esc(label);
     var rate = mc.n ? Math.round(mc.work / mc.n * 100) : 0;
     if (nav){
-      lab = '<button class="dnarw" data-stnav="'+nav+'" data-dir="-1" aria-label="이전">\u2039</button>'
+      lab = '<button class="dnarw" data-stnav="'+nav+'" data-dir="-1" aria-label="이전"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M5.1 1.3 1.7 6l3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
         + '<span class="dnlt">'+esc(label)+'</span>'
-        + '<button class="dnarw" data-stnav="'+nav+'" data-dir="1" aria-label="다음">\u203a</button>';
+        + '<button class="dnarw" data-stnav="'+nav+'" data-dir="1" aria-label="다음"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M1.9 1.3 5.3 6l-3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     }
     return '<div class="dn">'
       + '<div class="dnlb">'+lab+'</div>'
