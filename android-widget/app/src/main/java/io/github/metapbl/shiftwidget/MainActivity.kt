@@ -180,7 +180,7 @@ class MainActivity : Activity() {
         setPadding(0, dp(6f), 0, dp(6f))
     }
 
-    private fun dp(value: Float): Int = (value * resources.displayMetrics.scale).toInt()
+    private fun dp(value: Float): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         private const val REQUEST_CALENDAR = 1001
