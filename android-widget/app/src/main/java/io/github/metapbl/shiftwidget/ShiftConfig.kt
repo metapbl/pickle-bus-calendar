@@ -1,0 +1,45 @@
+package io.github.metapbl.shiftwidget
+
+import android.content.Context
+import android.content.SharedPreferences
+import java.time.LocalDate
+
+/**
+ * 위젯 설정값 보관. 개인 정보는 기기 안 SharedPreferences 에만 두고 어디에도 내보내지 않는다.
+ */
+object ShiftConfig {
+
+    private const val PREFS = "shift_widget_settings"
+    private const val KEY_CALENDARS = "calendar_ids"
+    private const val KEY_HIRE = "hire_date"
+
+    private fun prefs(context: Context): SharedPreferences =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** 고른 캘린더 id 집합. 한 번도 고른 적이 없으면 null. */
+    fun calendarIds(context: Context): Set<Long>? {
+        val raw = prefs(context).getStringSet(KEY_CALENDARS, null) ?: return null
+        return raw.mapNotNull { it.toLongOrNull() }.toSet()
+    }
+
+    fun setCalendarIds(context: Context, ids: Set<Long>) {
+        prefs(context).edit()
+            .putStringSet(KEY_CALENDARS, ids.map { it.toString() }.toSet())
+            .apply()
+    }
+
+    fun hireDate(context: Context): LocalDate? {
+        val raw = prefs(context).getString(KEY_HIRE, null) ?: return null
+        return try {
+            LocalDate.parse(raw)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun setHireDate(context: Context, date: LocalDate?) {
+        val editor = prefs(context).edit()
+        if (date == null) editor.remove(KEY_HIRE) else editor.putString(KEY_HIRE, date.toString())
+        editor.apply()
+    }
+}
