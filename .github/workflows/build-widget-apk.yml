@@ -19,7 +19,7 @@ jobs:
   build:
     name: assembleDebug
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: android-widget
@@ -34,8 +34,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Locate Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK"
+          if [ ! -d "$SDK" ]; then echo "Android SDK not found at $SDK"; exit 1; fi
+          ls "$SDK/platforms" || true
+          ls "$SDK/build-tools" || true
+          if [ ! -d "$SDK/platforms/android-34" ]; then
+            SDKMGR="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+            if [ -n "$SDKMGR" ]; then
+              yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+              "$SDKMGR" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+            fi
+          fi
+          echo "sdk.dir=$SDK" > local.properties
+          cat local.properties
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
