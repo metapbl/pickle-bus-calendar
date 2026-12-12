@@ -5,6 +5,64 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.26 (2026-12-12): 연월오늘 바의 `오늘로` → `Today`
+     · 토 한 칸(360px 47.16 · 384 50.58 · 411 54.42px) 안쪽에 한 줄로 들어간다 — 라틴 5글자(글자 약 26px) + 좌우 여백 8px.
+     · 바뀐 것은 #btnToday 의 글자와 이 주석, APP_VER 뿐. DATA_DIR·state·나머지 기능은 v1.3.25 그대로. -->
+<!-- v1.3.25 (2026-12-12): 연도 선택창 즉시 이동(현실 연도 기준) + `오늘` → `오늘로`
+     · 연도 선택창을 열면 2000년부터 지금 보는 연도까지 목록이 훑고 내려가는 애니메이션이 보였다(2000→2018 약 490px).
+       .pickgrid 의 `scroll-behavior:smooth` 를 없애고, 열 때 곧바로 scrollTop 을 계산해 한 프레임에 위치시킨다(centerPickItem).
+     · 스크롤 기준 연도를 `view.y`(보고 있는 연도)가 아니라 **클릭 시점의 현실 연도**(`new Date().getFullYear()`, MINY~MAXY 로
+       자른 값, `data-py` 항목)로 잡았다 — 어느 연도를 보던 중이어도 열자마자 올해가 가운데 온다.
+       보고 있던 연도의 `.on` 강조는 그대로 두어 지금 어느 연도를 보는 중인지 알 수 있다. 월 선택창은 예전처럼 `.on` 기준 즉시 중앙.
+     · 연월오늘 바의 `오늘` 단추를 `오늘로` 로 바꿨다 — 토 한 칸(360px 47.16 · 384 50.58 · 411 54.42px) 안에 한 줄로 들어가도록
+       안쪽 여백을 좌우 4px 로 줄이고 `white-space:nowrap` 을 걸었다(글자 30.0px + 여백 8px ≤ 칸 안쪽 45px).
+     · 그 외(포커스 카드 우측 칸 3열·--fcr 자동 맞춤·토널 플랫 스킨)는 v1.3.24 그대로. -->
+<!-- v1.3.24 (2026-12-12): 포커스 카드 우측 칸 3열 통합 + 1열↔2열 간격 6px(A안)
+     · 우측 칸(.fc-r)을 두 행이 공유하는 3열 그리드로 바꿨다 — 1열 통합 블록(`내일 ↔ ⏰07:30` / `다음근무 ↔ D-N`,
+       좌우 양끝 고정), 2열 아주 작은 날짜, 3열 근무 배지. 1열 폭은 `다음근무` + 2.6px + `D-10`(두 자리)을 같은
+       서체로 그린 숨은 probe 로 재어 `--fcr1w` 에 고정하므로, D-1~D-99 어느 날에도 날짜·배지의 x 가 흔들리지 않는다.
+     · 1열↔2열(모닝콜·D-N ↔ 날짜) 간격은 A안 6px(`--g12`), 2열↔3열(날짜 ↔ 배지)은 3.5px 그대로 — 그리드
+       `column-gap` 을 0 으로 내리고 `.rnd` 여백으로 두 경계를 따로 잡았다(한쪽만 정확히 넓히기 위해).
+     · 글자 크기 B안(작은 날짜만 -1px)·`--fcr` 자동 맞춤·좌측 칸(`그저께` 3글자 · `무급휴일` 4글자 · `.fc-mid` 만
+       팝업)·연월오늘 7열·토널 플랫 스킨·SVG 아이콘은 v1.3.23 그대로. -->
+<!-- v1.3.23 (2026-12-12): 포커스 카드 우측 칸 4열 정렬 — B안(작은 날짜만 -1px)
+     · 우측 칸(.fc-r)을 두 행이 공유하는 4열 그리드로 바꿨다 — 1열 앞머리(`내일`/`다음`), 2열 아주 작은 날짜,
+       3열 근무 배지, 4열 오른쪽 값(알람 아이콘 `07:30` / `D-N`). 두 행(.rrow)은 display:contents 로 그리드에 바로
+       참여하므로 날짜·배지·값의 시작 x 가 1행·2행에서 0.00px 로 같다. 행 구분선은 칸의 50% 지점(.fc-r::after).
+     · 글자 크기는 시안 v2 에서 작은 날짜만 1px 줄인 B안 — 날짜 calc(clamp(7.5px,2.13vw,8.2px) - 1px),
+       앞머리 11~12.2 · 배지 9.6~10.2 · 시각 9.4~9.8px 는 시안 v2 그대로. 1행 모닝콜은 `· 모닝콜` 글자 대신
+       알람 아이콘 + 시각만 둔다(배지·시각 자리를 4열로 옮겨 온 만큼 오른쪽 여유가 늘었다 — 384 4글자 9.45px).
+     · v1.3.23: 우측 칸 자동 맞춤(--fcr)을 더했다. 기기 폰트가 넓게 그려져 4글자 배지(단축휴일·무급휴일) +
+       `07:30` 이 칸 폭을 넘기려 할 때만 fitRightColumn() 이 글자 배율을 0.01씩 낮춰(최소 0.80) 360·384·411px
+       어디에서도 잘리지 않게 한다. 오늘 기본 폰트에서는 --fcr 1(글자 크기 그대로).
+     · 좌측 칸(`그저께` 3글자 슬롯 · `무급휴일` 4글자 배지 슬롯 · `.fc-mid` 만 팝업)·연월오늘 7열·토널 플랫 스킨·
+       SVG 아이콘은 v1.3.22 그대로. -->
+<!-- v1.3.22 (2026-12-12): 포커스 카드 상대일(`.fc-rel`) 슬롯을 `그저께` 3글자 폭으로 고정
+     · `오늘`·`어제`·`그저께`·`내일`·`모레`·`3일전` 이 바뀌어도 상대일 슬롯 폭이 같아서 `‹`·`12.12(토)`·근무 배지·`›` 의
+       x 좌표가 0.00px 로 고정된다. 폭은 근무명 배지와 같은 방식 — 같은 서체로 `그저께`를 그려 둔 숨은 자(#fcrelprobe)를
+       화면 폭·글자 배율마다 실측해 --fcrelw 에 넣고, 슬롯 안에서 글자를 가운데 정렬한다.
+     · `10일전`·`100일후` 처럼 4글자 이상(슬롯보다 넓은) 상대일은 슬롯 폭을 넓히지 않고 그 안에서만 글자 크기를 줄인다
+       (--fcrels, 최소 0.6배). 그래서 어떤 상대일이 와도 나머지 `‹ · 날짜 · 배지 · ›` 는 절대 밀리지 않는다.
+     · 슬롯이 `오늘`(2글자)보다 넓어 좌측 묶음 전체 폭이 커지므로, fitFocusCard 가 --fcl 을 낮춰(360 0.94 · 384 0.92 ·
+       411 0.92) 좌측 묶음을 칸 안에 넣는다 — v1.3.21 에서 `그저께` 날에 이미 적용되던 값과 같고, 이제 모든 날에 같다.
+     · 그 외(우측 `.fc-r` 배지 정렬·색·레이아웃)는 v1.3.21 그대로. -->
+<!-- v1.3.21 (2026-12-12): 포커스 카드 클릭 영역 분리 · 근무명 슬롯 고정 · 연월오늘 바 7열 정렬
+     · 포커스 카드(#fcard) 클릭 — 마지막의 무조건 openSheet(FOCUS) 를 없애고 `[data-openfocus]`(.fc-mid,
+       `12.12(토) |오후` 묶음)를 눌렀을 때만 하단 일정 시트가 열린다. 카드의 빈 곳·우측 `내일`/`다음근무` 를
+       눌러도 시트가 뜨지 않는다(키보드 Enter/Space 는 그대로 시트를 연다).
+     · 좌측 묶음 `오늘 ‹ 12.12(토) ▍오후 ›` — `오늘`과 `‹` 사이를 5px 더 벌리고, 화살표 바깥 1px·안쪽(날짜·배지
+       쪽) 2px 여백을 두어 `‹12.12(토)`·`단축휴일›` 가 붙어 보이지 않게 했다. 근무명 배지(.fc-badge.wk)는
+       최장 4글자(단축휴일·무급휴일) 폭으로 고정 — 같은 서체로 `무급휴일`을 잰 숨은 자(#fcbprobe)로
+       화면 폭·글자 배율마다 실측해 --fcbw 에 넣고 배지는 그 상자 안에서 가운데 정렬한다. 그래서
+       `오후`(2글자)든 `단축휴일`(4글자)이든 `오늘`·`‹`·`12.12(토)`·`›` 의 x 좌표가 0.00px 로 같다.
+     · 좌측 칸이 모자라지 않도록 좌우 배분을 `minmax(0,1fr) minmax(44%,48%)` → `… 45.5%` 로 넘기고
+       좌측 칸 여백을 3→2px(≤400px 2.5→2px)로 조였다 — 360·384·411px 모두 4글자 배지에서 --fcl 1(글자 그대로)로
+       좌측 묶음이 칸 안에 들어간다(남는 폭 360 2.0 · 384 3.4 · 411 7.6px). fitFocusCard 는 이제 좌측 묶음의
+       실제 폭(자식 폭+여백 합)과 칸 안쪽 폭을 비교해 넘칠 때만 --fcl 을 낮춘다(근무명 길이와 무관하게 같은 값
+       → 좌표 고정 유지).
+     · 연·월·오늘 바(.mbar)를 달력과 같은 7열 그리드로 — `2026년`(1/4: 일·월·화) · `12월`(4/7: 수·목·금) ·
+       `오늘`(7/8: 토). 아래 .dow·.grid 와 열 경계가 0.00px 로 일치하고, `오늘` 단추 높이도 스위치와 같다.
+     · 토널 플랫 스킨·글씨색·근무색·SVG 아이콘·몸통 레이아웃은 v1.3.20 그대로. -->
 <!-- v1.3.20 (2026-12-12): 1안 토널 플랫(Tonal Flat) — 배경·꾸밈·글리프만 바꾼 스킨 (레이아웃·글씨색·근무색 그대로)
      · 바탕을 중성 흑연(다크 #0E1012 · 라이트 #F3F5F7)으로, 표면은 #16191D / #FFFFFF 한 단계로 구분.
        상자를 두르던 테두리·그림자·그라데이션을 걷어내고 표면 명암만 남겼다 —
@@ -264,23 +322,35 @@ nav.seg .bdg.zero{display:none}
    v1.3.18: 비율을 fr → 퍼센트로 바꿨다. 우측 칸은 카드 안쪽 폭의 48%를 차지하고(칸 안에서 내용은
    가운데 정렬 → 좌우 여백이 생긴다), 남는 52%가 모두 좌측으로 간다. 구분선은 우측 칸 왼쪽 끝
    (.fc-r::before)에 그어 두 칸이 만나는 지점과 언제나 정확히 일치한다. */
-.fcard.v2{display:grid;grid-template-columns:minmax(0,1fr) minmax(44%,48%);gap:0;align-items:stretch;
+.fcard.v2{display:grid;grid-template-columns:minmax(0,1fr) minmax(44%,45.5%);gap:0;align-items:stretch;
   padding:5px 2px;min-height:44px;position:relative;overflow:hidden}
 .fcard.v2 .fhalf{display:flex;align-items:center;min-width:0;overflow:hidden}
 /* 좌측: 화살표 안쪽에서 한 묶음으로 가운데 정렬. 좌우 3px 는 글자가 카드 테두리·구분선에
    닿지 않게 남기는 최소 여백(fitFocusCard 가 이 여백까지 보고 글자를 맞춘다) */
-.fcard.v2 .fc-l{justify-content:center;gap:0;padding:0 3px}
-.fcard.v2 .fc-rel{flex:0 1 auto;flex-shrink:var(--fcrl,1);min-width:0;overflow:hidden;text-overflow:ellipsis;
+.fcard.v2 .fc-l{justify-content:center;gap:0;padding:0 2px}
+/* v1.3.22: 상대일 슬롯 고정 — `그저께`(3글자) 폭. 폭은 JS(setRelSlot)가 같은 서체로 잰 값(--fcrelw)이라
+   화면 폭·글자 배율·기기 서체가 달라도 같고, `오늘`·`어제`·`내일`·`모레` 같은 2글자는 슬롯 안에서 가운데 정렬해
+   `‹`·날짜·배지·`›` 의 좌표를 0.00px 로 고정한다. 4글자 이상(`10일전`·`100일후`)은 슬롯을 넓히지 않고
+   안쪽 글자만 --fcrels 배율로 줄인다. `오늘`과 ‹ 사이 5px 는 v1.3.21 그대로. */
+.fcard.v2 .fc-rel{flex:0 0 auto;flex-shrink:0;width:var(--fcrelw,auto);min-width:0;overflow:hidden;
+  display:inline-flex;align-items:center;justify-content:center;text-align:center;
   font-size:calc(var(--fcl,1) * clamp(16.6px,4.69vw,18px));font-weight:800;color:var(--text);
-  letter-spacing:-1.9px;white-space:nowrap;line-height:1}
+  letter-spacing:-1.9px;white-space:nowrap;line-height:1;margin-right:5px}
+/* 슬롯 안쪽 글자 — 4글자 이상만 --fcrels 로 줄어 슬롯 밖으로 나가지 않는다(1em = 슬롯 서체 크기) */
+.fcard.v2 .fc-rel .rt{display:block;font-size:calc(1em * var(--fcrels,1));line-height:1;
+  white-space:nowrap;letter-spacing:inherit}
 /* 테두리 없는 화살표 — 아래 연·월 스위치(.sw .arw)와 같은 모양.
    v1.3.7: 왼쪽 칸 바깥 여백을 줄인 만큼 화살표 상자를 넓혀 글자 좌우에 손가락이 닿을 여유를 준다
    v1.3.18: 우측 칸에 폭을 넘겨주려고 15 → 13px 로 조금 줄였다(높이 32px 는 그대로) */
 .fcard.v2 .fc-arw2{width:13px;height:32px;display:flex;align-items:center;justify-content:center;
-  background:none;border:0;color:var(--muted);font-size:13px;line-height:1;flex:0 0 auto;padding:0}
+  background:none;border:0;color:var(--muted);font-size:13px;line-height:1;flex:0 0 auto;padding:0;
+  margin:0 1px}
 .fcard.v2 .fc-arw2:active{color:var(--text)}
+/* v1.3.21: 화살표 안쪽(날짜·배지 쪽)은 2px 더 — `‹12.12(토)` 나 `단축휴일›` 가 붙어 보이지 않게 */
+.fcard.v2 .fc-arw2[data-shift="-1"]{margin-right:2px}
+.fcard.v2 .fc-arw2[data-shift="1"]{margin-left:2px}
 .fcard.v2 .fc-mid{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;
-  flex:0 1 auto;flex-shrink:var(--fcm,1);overflow:hidden;padding:0;background:none;border:0}
+  flex:0 0 auto;flex-shrink:var(--fcm,0);overflow:hidden;padding:0;background:none;border:0}
 .fcard.v2 .fc-date{flex:0 0 auto;font-family:var(--mono);
   font-size:calc(var(--fcl,1) * clamp(17.4px,4.95vw,19px));font-weight:800;
   letter-spacing:-1.4px;line-height:1.1;white-space:nowrap}
@@ -294,60 +364,74 @@ nav.seg .bdg.zero{display:none}
 .fcard.v2 .fc-badge i{width:4.5px;height:15px;border-radius:2px;flex:0 0 auto;background:var(--c,#8B98A8)}
 .fcard.v2 .fc-badge .t,.fcard.v2 .bsw .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fcard.v2 .fc-badge.none{color:var(--dim);font-weight:600}
-/* 우측 2행: 두 행이 '같은 폭 박스'를 공유한다.
-   grid-template-columns:max-content → 칼럼 폭 = 두 행 중 넓은 쪽(가운데 정렬)
-   각 행(.rrow)은 그 박스를 가득 채우는 flex + space-between →
-   1행·2행의 좌측 시작점(내일 / 다음근무)과 우측 끝점(08:00 / D-2)이 정확히 일치한다. */
+/* v1.3.21: 근무명 배지 슬롯 고정 — 최장 4글자(단축휴일·무급휴일) 폭. 폭은 JS(setBadgeSlot)가
+   같은 서체로 잰 값(--fcbw)이라 화면 폭·글자 배율·기기 서체가 달라도 4글자가 잘리지 않고,
+   2글자(오전·오후)는 이 상자 안에서 가운데 정렬해 앞뒤 요소의 좌표를 0.00px 로 고정한다. */
+.fcard.v2 .fc-badge.wk{flex:0 0 auto;width:var(--fcbw,auto);max-width:none;justify-content:center}
+.fcard.v2 .fc-badge.wk .t{text-overflow:clip}
+/* 우측 칸(v1.3.24 · B안): 두 행이 공유하는 3열 그리드 —
+   1열 통합 블록(`내일 ↔ ⏰07:30` / `다음근무 ↔ D-N`), 2열 아주 작은 날짜, 3열 근무 배지.
+   1열 트랙 폭은 `다음근무 + D-10`(두 자리) 이상으로 고정(--fcr1w)하고, 그 안에서 각 행이 space-between 이라
+   두 행의 좌측 시작 x·우측 끝 x 가 0.00px 로 맞는다. 두 행(.rrow)은 display:contents 로 그리드에 참여한다. */
 /* v1.3.18: 구분선 — 우측 칸의 왼쪽 끝에 세로 1px(위·아래 6px 안쪽). 절대 위치라 grid 행에 끼지 않는다.
    좌우 4px 패딩이 구분선·카드 오른쪽 테두리와 글자 사이의 여백이 된다. */
-.fcard.v2 .fc-r{padding:0 4px;display:grid;grid-template-columns:minmax(0,max-content);
-  justify-content:center;align-content:center;row-gap:3px;column-gap:0;min-width:0;max-width:100%;
-  position:relative}
+.fcard.v2 .fc-r{padding:0 4px;display:grid;
+  grid-template-columns:minmax(var(--fcr1w,0px),max-content) max-content max-content;
+  justify-content:center;align-content:center;align-items:center;row-gap:3px;column-gap:0;--g12:6px;
+  min-width:0;max-width:100%;position:relative}
 .fcard.v2 .fc-r::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:1px;
   transform:translateX(-.5px);background:var(--line);pointer-events:none}
-.fcard.v2 .rrow{display:flex;align-items:center;justify-content:space-between;gap:3px;
-  min-width:0;white-space:nowrap;line-height:1;position:relative}
-/* 두 행 사이 가로 헤어라인 */
-.fcard.v2 .rrow + .rrow::before{content:"";position:absolute;left:0;right:0;top:-2px;height:1px;
-  background:var(--line)}
-.fcard.v2 .rlab{flex:0 0 auto;font-size:clamp(11.4px,3.385vw,13px);font-weight:800;color:var(--text);
-  letter-spacing:-.5px;line-height:1;white-space:nowrap;margin-right:3px}
+/* 행은 그리드에 바로 참여(열 배치만 남긴다) */
+.fcard.v2 .rrow{display:contents}
+/* 두 행 사이 가로 헤어라인 — 두 행 높이가 같아 칸의 50% 지점이 두 행 사이 여백의 가운데 */
+.fcard.v2 .fc-r::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;
+  transform:translateY(-.5px);background:var(--line);pointer-events:none}
+/* 열 배치(v1.3.24) — 1열 통합 블록(.rhead) · 2열 날짜 · 3열 배지
+   .rhead 는 1열 트랙 폭으로 늘어나(stretch) 안쪽 space-between 으로 앞머리(왼끝)·값(오른끝)을 붙인다. */
+.fcard.v2 .fc-r .rhead{grid-column:1;justify-self:stretch;display:flex;align-items:center;
+  justify-content:space-between;gap:2px;min-width:0}
+/* v1.3.24 gap — 1열↔2열 간격(--g12 6px)만 넓히고 2열↔3열(3.5px)은 그대로 둔다.
+   column-gap 을 0 으로 내리고 두 간격을 .rnd 여백으로 나눠, 두 경계를 따로 정확히 잡는다. */
+.fcard.v2 .fc-r .rnd{grid-column:2;justify-self:start;margin:0 3.5px 0 var(--g12,2.6px)}
+.fcard.v2 .fc-r .bsw{grid-column:3;justify-self:start}
+/* v1.3.23: --fcr 은 우측 칸 글자 배율(기본 1). 기기 폰트가 넓게 그려져 4글자 배지(단축휴일·무급휴일) + `07:30` 이
+   칸 폭을 넘기려 할 때만 fitRightColumn() 이 0.01씩 낮춘다 — 어떤 폭에서도 글자 끝이 잘리지 않게. */
+.fcard.v2 .rlab{flex:0 0 auto;font-size:calc(var(--fcr,1) * clamp(11px,3.2vw,12.2px));font-weight:800;
+  color:var(--text);letter-spacing:-.5px;line-height:1;white-space:nowrap;margin-right:0}
+/* 아주 작은 날짜(1·2행 공통) — 시안 v2 스펙 7.5~8.2px 에서 B안 -1px. 숫자는 모노, 요일은 본문 서체 */
+.fcard.v2 .rnd{font-family:var(--mono);font-size:calc(var(--fcr,1) * (clamp(7.5px,2.13vw,8.2px) - 1px));
+  font-weight:700;color:var(--muted);letter-spacing:-.25px;line-height:1;white-space:nowrap;
+  flex:0 0 auto;min-width:0}
+.fcard.v2 .rnd em{font-style:normal;font-family:var(--font);font-size:.93em;
+  font-weight:600;color:var(--muted);margin-left:.4px;letter-spacing:0}
+/* 모닝콜 알람 아이콘 — 시각 앞 9.5px */
+.fcard.v2 .ic-alarm{width:calc(var(--fcr,1) * 9.5px);height:calc(var(--fcr,1) * 9.5px);
+  flex:0 0 auto;color:var(--muted);display:block}
 /* 우측 근무 배지 — 테두리 없이 얇은 색 바 + 글자 */
-.fcard.v2 .bsw{display:inline-flex;align-items:center;gap:3px;flex:0 1 auto;width:fit-content;
+.fcard.v2 .bsw{display:inline-flex;align-items:center;gap:2.5px;flex:0 1 auto;width:fit-content;
   padding:0;background:none;border:0;border-radius:0;
-  font-size:clamp(9.8px,2.9vw,10.8px);font-weight:700;letter-spacing:-.4px;min-width:0;
+  font-size:calc(var(--fcr,1) * clamp(9.6px,2.62vw,10.2px));font-weight:700;letter-spacing:-.4px;min-width:0;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1}
-.fcard.v2 .bsw i{width:2.5px;height:9px;border-radius:2px;flex:0 0 auto;background:var(--c,#8B98A8)}
+.fcard.v2 .bsw i{width:2.5px;height:calc(var(--fcr,1) * 9px);border-radius:2px;flex:0 0 auto;background:var(--c,#8B98A8)}
 .fcard.v2 .bsw.none{color:var(--dim);font-weight:600}
-.fcard.v2 .tm{font-family:var(--mono);font-size:clamp(9.5px,2.9vw,10px);font-weight:700;color:var(--text);
-  letter-spacing:-.5px;white-space:nowrap;line-height:1}
-.fcard.v2 .dn{font-family:var(--mono);font-size:clamp(9.5px,2.9vw,10px);font-weight:700;color:var(--text);
-  letter-spacing:-.5px;white-space:nowrap;line-height:1}
+.fcard.v2 .tm{font-family:var(--mono);font-size:calc(var(--fcr,1) * clamp(9.4px,2.5vw,9.8px));font-weight:700;
+  color:var(--text);letter-spacing:-.5px;white-space:nowrap;line-height:1}
+.fcard.v2 .dn{flex:0 0 auto;font-family:var(--mono);font-size:calc(var(--fcr,1) * clamp(9.4px,2.5vw,9.8px));font-weight:700;
+  color:var(--text);letter-spacing:-.5px;white-space:nowrap;line-height:1}
 .fcard.v2 .dn.na{color:var(--dim);font-weight:600}
-.fcard.v2 .mi{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:-.2px;white-space:nowrap;line-height:1}
-.fcard.v2 .sep{color:var(--dim);font-size:8.5px;line-height:1}
-/* 모닝콜 묶음(· 모닝콜 08:00) */
-.fcard.v2 .rtime{display:inline-flex;align-items:center;gap:3px;min-width:0;flex:0 1 auto}
-/* 값이 없는 예외 표기('기록 없음' · '없음')는 라벨에 붙여 둔다 */
-.fcard.v2 .rgrp{display:inline-flex;align-items:center;gap:3px;min-width:0;flex:0 0 auto}
-/* 다음근무 날짜 */
-.fcard.v2 .nd{font-family:var(--mono);font-size:clamp(9.2px,2.72vw,9.8px);font-weight:700;
-  color:var(--muted);letter-spacing:-.5px;line-height:1;white-space:nowrap;flex:0 0 auto}
-.fcard.v2 .nd em{font-style:normal;font-family:var(--font);font-size:clamp(8.4px,2.5vw,9px);
-  font-weight:600;color:var(--dim);margin-left:.5px;letter-spacing:-.2px}
-/* 행의 오른쪽 끝(값) — 모닝콜 시각 · D-N · 없음 */
-.fcard.v2 .rval{margin-left:auto;display:inline-flex;align-items:center;gap:3px;min-width:0;flex:0 0 auto}
+/* 모닝콜 묶음(알람 아이콘 + 07:30) — 4열(오른쪽 값) */
+.fcard.v2 .rtime{display:inline-flex;align-items:center;gap:2px;min-width:0;flex:0 0 auto}
 
 /* 좌측 반쪽 폭 조임 — 4글자 배지(무급휴일·단축휴일)가 좌측에서 잘리지 않게
    v1.3.5: 글자 +2px에 맞춰 좌측 비중을 56.7→59.2%로 */
 @media (max-width:400px){
   .topline.o9c{--svfs:clamp(8.6px,2.5vw,9.4px)}
-  .fcard.v2 .fc-l{gap:0;padding:0 2.5px}
+  .fcard.v2 .fc-l{gap:0;padding:0 2px}
   .fcard.v2 .fc-mid{gap:2.5px;padding:0}
   .fcard.v2 .fc-badge{gap:.5px;letter-spacing:-1.8px;max-width:102px}
   .fcard.v2 .fc-badge i{width:4px;height:14.5px}
   .fcard.v2 .fc-arw2{width:11px}
-  .fcard.v2 .fc-rel{letter-spacing:-1.9px;flex-shrink:var(--fcrl,20)}
+  .fcard.v2 .fc-rel{letter-spacing:-1.9px}
   .fcard.v2 .fc-date{letter-spacing:-1.7px}
   .fcard.v2 .fc-r{padding:0 3.5px}
 }
@@ -358,16 +442,18 @@ nav.seg .bdg.zero{display:none}
   .fcard.v2 .fc-mid{gap:2px;padding:0}
   .fcard.v2 .fc-badge{gap:.5px;letter-spacing:-1.8px;max-width:96px}
   .fcard.v2 .fc-badge i{width:3.5px;height:13.8px}
-  .fcard.v2 .fc-rel{font-size:calc(var(--fcl,1) * 16.6px);letter-spacing:-2px;flex-shrink:var(--fcrl,20)}
+  .fcard.v2 .fc-rel{font-size:calc(var(--fcl,1) * 16.6px);letter-spacing:-2px}
   .fcard.v2 .fc-date{font-size:calc(var(--fcl,1) * 17.6px);letter-spacing:-1.8px}
   .fcard.v2 .fc-date em{font-size:calc(var(--fcl,1) * 12px)}
   .fcard.v2 .fc-badge{font-size:calc(var(--fcl,1) * 15.4px)}
   .fcard.v2 .fc-r{padding:0 3px}
-  .fcard.v2 .rrow{gap:1.5px}
 }
 
 /* ---------- 연·월 스위치 ---------- */
-.mbar{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+/* v1.3.21: 아래 달력(.dow·.grid)과 똑같은 7열 그리드 — 열 경계가 일~토 칸과 0.00px 로 맞는다.
+   `2026년` 은 1/4(일·월·화 폭), `12월` 은 4/7(수·목·금 폭), `오늘` 은 7/8(토 폭). */
+.mbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;align-items:stretch;
+  margin-bottom:6px}
 .sw{display:flex;align-items:center;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;
   overflow:hidden;flex:1 1 auto;min-width:0}
 .sw .arw{width:22px;height:27px;display:flex;align-items:center;justify-content:center;color:var(--muted);
@@ -376,8 +462,13 @@ nav.seg .bdg.zero{display:none}
 .sw .lab{flex:1 1 auto;min-width:0;padding:4px 2px;font-family:var(--mono);font-size:11.5px;font-weight:700;
   text-align:center;letter-spacing:-.5px;white-space:nowrap;color:var(--text)}
 .sw .lab:active{background:var(--btn2)}
-.mbar #swY{flex:1 1 58px}
-.mbar #swM{flex:1 1 42px}
+.mbar #swY{grid-column:1 / 4}
+.mbar #swM{grid-column:4 / 7}
+/* 오늘로 단추 — 토 한 칸 폭, 높이는 스위치(.sw)와 같게(테두리 포함 100%)
+   v1.3.25: `오늘` → `오늘로`(3글자). 좌우 여백을 4px 로 두고 nowrap — 360px 칸 안쪽 45px 에 글자 30.0px + 8px 로 한 줄 */
+.mbar #btnToday{grid-column:7 / 8;height:100%;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;
+  padding-left:4px;padding-right:4px;white-space:nowrap}
 .ghost{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 8px;font-size:10.5px;
   font-weight:600;color:var(--muted);white-space:nowrap;flex:0 0 auto;line-height:1.3}
 .ghost:active{background:var(--btn2)}
@@ -809,9 +900,11 @@ html[data-theme="dark"] .mxbtn.amber:not(.off){box-shadow:0 6px 16px rgba(245,19
   padding:12px;box-shadow:var(--shadow)}
 .pickhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
 .pickhead b{font-size:12.5px;font-weight:800;letter-spacing:-.3px}
-/* 선택창: 1열 세로 목록 — 열었을 때 현재 선택 항목이 가운데에 오도록 스크롤 */
+/* 선택창: 1열 세로 목록 — 열었을 때 기준 항목(연도=현실 연도, 월=선택 월)이 가운데에 오도록 스크롤.
+   v1.3.25: `scroll-behavior:smooth` 를 없앴다 — 있으면 열 때마다 2000년부터 대상 연도까지 목록이 훑고 내려가는
+   애니메이션이 보인다. 이제 openPicker 가 scrollTop 을 직접 계산해 곧바로 놓는다(centerPickItem). */
 .pickgrid{display:grid;grid-template-columns:1fr;gap:3px;max-height:56vh;overflow-y:auto;
-  scroll-behavior:smooth;scroll-padding-block:40px}
+  scroll-padding-block:40px}
 .pickgrid.months{grid-template-columns:1fr}
 .pickitem{border-radius:8px;padding:8px 0;font-size:12px;font-family:var(--mono);letter-spacing:-.4px;
   background:var(--panel2);border:1px solid var(--line2);color:var(--muted);text-align:center}
@@ -867,7 +960,8 @@ html[data-theme="dark"] .mxbtn.amber:not(.off){box-shadow:0 6px 16px rgba(245,19
   .msi b{font-size:8px}
   .smemo .dot{width:4px}
   nav.seg button{font-size:10.5px}
-  .fc-rel{display:none}
+  /* v1.3.22: 기본 규칙(.fcard.v2 .fc-rel)의 display:inline-flex 가 이 숨김을 이기지 못하게 같은 선택자로 둔다 */
+  .fcard.v2 .fc-rel{display:none}
   .brand h1{font-size:20px}
   .hello{font-size:6.6px;letter-spacing:-.5px}
   .ring{width:172px;height:172px}
@@ -1084,7 +1178,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
         <button class="lab" id="labM" aria-label="월 선택">12월</button>
         <button class="arw" id="nextM" aria-label="다음 달"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M1.9 1.3 5.3 6l-3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
-      <button class="ghost" id="btnToday">오늘</button>
+      <button class="ghost" id="btnToday">Today</button>
     </div>
 
     <div class="dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
@@ -1294,7 +1388,9 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.20";
+  var APP_VER = "v1.3.26";
+  /* 모닝콜 시각 앞 알람 아이콘(SVG · 12그리드) */
+  var ALARM_SVG = '<svg class="ic-alarm" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6.6" r="4.1" stroke="currentColor" stroke-width="1.2"/><path d="M6 4.5v2.3l1.6 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.4 2.1 4 3.4M9.6 2.1 8 3.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';
   var GROUP_GAP = 0;   /* 도넛 그룹 사이 각 간격(svg 단위, 100 = 링 지름) */
   var ZIPINFO = null;   /* 백엔드가 읽은 최신 백업 .zip 정보 */
   /* ---------- 모닝콜 (v1.3.0) ----------
@@ -1604,10 +1700,17 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     }
     return null;
   }
-  function badgeHTML(name, color){
+  function badgeHTML(name, color, isWork){
     if (!name) return '<span class="fc-badge none"><span class="t">기록 없음</span></span>';
     var c = color || "#8B98A8";
-    return '<span class="fc-badge" style="color:'+tone(c,theme)+'"><i style="--c:'+c+'"></i><span class="t">'+esc(name)+'</span></span>';
+    /* v1.3.21: 근무명(오전·오후·시프트·주휴일·단축휴일·무급휴일·연차휴가 …)은 .wk — 최장 4글자 폭으로
+       고정된 슬롯에 들어가 앞뒤(오늘 · 화살표 · 날짜)의 좌표를 움직이지 않는다. 긴 공휴일 이름은 종전대로
+       폭이 늘어나며 자기 상한(max-width)에서 말줄임된다. */
+    return '<span class="fc-badge'+(isWork?' wk':'')+'" style="color:'+tone(c,theme)+'"><i style="--c:'+c+'"></i><span class="t">'+esc(name)+'</span></span>';
+  }
+  /* v1.3.23: 우측 1·2행 공통 '아주 작은 날짜' — 12.13(일) */
+  function ndText(iso){
+    return '<span class="rnd">'+mdText(iso)+'<em>('+DOW[parseISO(iso).getDay()]+')</em></span>';
   }
   function swHTML(name, color){
     if (!name) return '<span class="bsw none" style="color:var(--dim)"><span class="t">기록 없음</span></span>';
@@ -1637,11 +1740,11 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     var h = '';
     /* ---- 좌측 반쪽(v1.3.3): 오늘 + ‹ + 날짜(요일)·배지 + › 를 한 묶음으로 가운데 정렬 ---- */
     h += '<span class="fhalf fc-l">';
-    h += '<span class="fc-rel">'+relText(FOCUS)+'</span>';
+    h += '<span class="fc-rel"><span class="rt">'+relText(FOCUS)+'</span></span>';
     h += '<button class="fc-arw2" data-shift="-1" aria-label="포커스 하루 전"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M5.1 1.3 1.7 6l3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     h += '<button class="fc-mid" data-openfocus="1" aria-label="이 날 상세 열기">';
     h += '<span class="fc-date">'+mdText(FOCUS)+'<em>('+DOW[dt.getDay()]+')</em></span>';
-    h += badgeHTML(s.work || s.holi || "", s.work ? color : (s.holi ? "#F5C542" : null));
+    h += badgeHTML(s.work || s.holi || "", s.work ? color : (s.holi ? "#F5C542" : null), !!s.work);
     h += '</button>';
     h += '<button class="fc-arw2" data-shift="1" aria-label="포커스 하루 후"><svg class="ic-arw" width="7" height="12" viewBox="0 0 7 12" fill="none" aria-hidden="true"><path d="M1.9 1.3 5.3 6l-3.4 4.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     h += '</span>';
@@ -1651,24 +1754,28 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
                      : '<span class="bsw none" style="color:var(--dim)"><span class="t">기록 없음</span></span>';
     var ndTime = (nd && (nd.work || nd.holi)) ? alarmOf(nextISO, nd.work) : "";  /* 모닝콜은 내일 날짜 기준 */
     h += '<span class="fhalf fc-r">';
+    /* ---- 1행: [1열 통합 블록] 내일 ↔ 모닝콜 시각(알람 아이콘) | [2열] 아주 작은 날짜 | [3열] 근무 배지
+       1열 블록은 트랙 폭으로 늘어나 안쪽 space-between — 앞머리는 왼끝, 시각·D-N 은 오른끝에 붙는다 ---- */
     h += '<span class="rrow">';
-    if (ndTime){
-      h += '<span class="rlab">내일</span>';
-      h += ndBadge;
-      h += '<span class="rtime rval"><span class="sep">\u00b7</span><span class="mi">모닝콜</span><span class="tm">'+ndTime+'</span></span>';
+    h += '<span class="rhead"><span class="rlab">내일</span>';
+    if (ndTime) h += '<span class="rtime">' + ALARM_SVG + '<span class="tm">'+ndTime+'</span></span>';
+    h += '</span>';
+    h += (nextISO <= META.end) ? ndText(nextISO) : '<span class="rnd"></span>';
+    h += ndBadge;
+    h += '</span>';
+    /* ---- 2행: [1열] 다음근무 ↔ D-N | [2열] 아주 작은 날짜 | [3열] 근무 배지 (없는 날은 '없음')
+       1행과 같은 3열을 공유해 날짜·배지의 시작 x 가 같은 세로선에 서고, 1열 폭은 두 자리 D-day 기준으로 고정 ---- */
+    h += '<span class="rrow">';
+    h += '<span class="rhead"><span class="rlab">다음근무</span>';
+    if (goal){
+      h += '<span class="dn">D-'+dd+'</span>';
     } else {
-      h += '<span class="rgrp"><span class="rlab">내일</span>' + ndBadge + '</span>';
+      h += '<span class="dn na">없음</span>';
     }
     h += '</span>';
-    /* ---- 우측 2행: 다음 근무 (없는 날은 '없음') ---- */
-    h += '<span class="rrow">';
     if (goal){
-      h += '<span class="rlab">다음근무</span>';
-      h += '<span class="nd">'+mdText(goal)+'<em>('+DOW[parseISO(goal).getDay()]+')</em></span>';
+      h += ndText(goal);
       h += swHTML(goalDay.work, COLOR[goalDay.work]);
-      h += '<span class="dn rval">D-'+dd+'</span>';
-    } else {
-      h += '<span class="rgrp"><span class="rlab">다음근무</span><span class="dn na">없음</span></span>';
     }
     h += '</span>';
     h += '</span>';
@@ -1676,11 +1783,147 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     fitFocusCard();
   }
 
-  /* ---------- 포커스 카드 좌측 칸 맞춤 (v1.3.18) ----------
-     학원일이 길어지면(`1479일후`) 4글자 배지(`단축휴일`·`연차휴가`)와 함께 좌측 칸을 넘칠 수 있다.
-     넘치면 --fcl 을 0.02씩 낮춰(기준 1 · 최소 0.82) 글자를 조금 줄여 잘림·겹침 0 으로 맞춘다.
-     배지가 자기 max-width 에 걸려 말줄임된 경우(긴 공휴일 이름)는 원래대로 두고, 상대일이
-     잘리거나 칸 자체가 넘칠 때만 줄인다. */
+  /* ---------- 포커스 카드 좌측 칸 맞춤 (v1.3.22) ----------
+     상대일 슬롯(.fc-rel)을 `그저께` 3글자 폭으로 고정했으므로, `오늘`·`어제`·`내일`처럼 글자 수가 다른 날에도
+     슬롯 폭이 같아 `‹`·날짜·배지·`›` 의 좌표가 0.00px 로 고정된다. 고정 폭은 근무명 배지와 같은 방식 —
+     같은 서체로 `그저께`를 그려 둔 숨은 자(#fcrelprobe)를 재서 --fcrelw 에 넣는다.
+     슬롯보다 넓은 상대일(`10일전`·`100일후`)은 슬롯을 넓히지 않고 안쪽 글자만 --fcrels 배율로 줄인다(최소 0.6).
+     그래도 좌측 묶음이 칸보다 넓으면 --fcl 을 0.02씩 낮춘다 — 상대일·근무명 길이와 상관없이 같은 값이라 좌표는 계속 같다. */
+  function fcrelProbe(){
+    var card = document.getElementById("fcard");
+    var p = document.getElementById("fcrelprobe");
+    if (!p){
+      p = document.createElement("span");
+      p.id = "fcrelprobe";
+      p.className = "fc-rel";
+      p.setAttribute("aria-hidden", "true");
+      p.textContent = "그저께";
+      p.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;" +
+                        "width:auto;max-width:none;min-width:0;margin:0;padding:0;flex:none";
+      card.appendChild(p);
+    }
+    return p;
+  }
+  /* 글자 폭(지금 배율 그대로) */
+  function relTextW(t){
+    try { var rg = document.createRange(); rg.selectNodeContents(t);
+          return rg.getBoundingClientRect().width; } catch(e){ return t.scrollWidth; }
+  }
+  /* 상대일 슬롯 폭 — `그저께`를 잰 값 + 0.8px(서브픽셀 반올림으로 글자가 잘리지 않게) */
+  function setRelSlot(card){
+    var rel = card.querySelector(".fc-rel");
+    if (!rel){ card.style.removeProperty("--fcrelw"); card.style.removeProperty("--fcrels"); return; }
+    var w = fcrelProbe().getBoundingClientRect().width;
+    card.style.setProperty("--fcrelw", (Math.ceil(w * 10) / 10 + 0.8).toFixed(1) + "px");
+    card.style.removeProperty("--fcrels");
+    var t = rel.querySelector(".rt");
+    if (!t) return;
+    var box = rel.clientWidth;   /* 고정된 슬롯 안쪽 폭 */
+    if (!box) return;
+    /* 슬롯보다 넓은 상대일(`10일전`·`100일후`·`3472일전`)만 안쪽 글자를 줄인다.
+       자간(letter-spacing)은 글자 크기를 따라 줄지 않으므로 한 번에 계산하지 않고,
+       실제 글자 폭을 다시 재어 슬롯 안에 들 때까지 몇 번 더 미세 조정한다. */
+    var limit = box - 0.3, baseFs = parseFloat(getComputedStyle(rel).fontSize) || 1;
+    for (var i = 0; i < 6; i++){
+      var cur = relTextW(t);
+      if (cur <= limit) return;
+      var fs = parseFloat(getComputedStyle(t).fontSize) || baseFs;
+      var s = Math.max(0.6, Math.floor(fs * limit / cur * 100) / 100 / baseFs);
+      card.style.setProperty("--fcrels", s.toFixed(3));
+      if (s <= 0.6) return;
+    }
+  }
+  function fcbProbe(){
+    var card = document.getElementById("fcard");
+    var p = document.getElementById("fcbprobe");
+    if (!p){
+      p = document.createElement("span");
+      p.id = "fcbprobe";
+      p.className = "fc-badge wk";
+      p.setAttribute("aria-hidden", "true");
+      p.innerHTML = '<i></i><span class="t">무급휴일</span>';
+      p.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;" +
+                        "width:auto;max-width:none;margin:0;padding:0;flex:none";
+      card.appendChild(p);
+    }
+    return p;
+  }
+  /* 배지 슬롯 폭 — 4글자를 잰 값 + 0.8px(서브픽셀 반올림으로 말줄임이 생기지 않게) */
+  function setBadgeSlot(card){
+    if (!card.querySelector(".fc-badge.wk")){ card.style.removeProperty("--fcbw"); return; }
+    var w = fcbProbe().getBoundingClientRect().width;
+    card.style.setProperty("--fcbw", (Math.ceil(w * 10) / 10 + 0.8).toFixed(1) + "px");
+  }
+  /* 좌측 묶음이 실제로 쓰는 폭(자식 폭 + 마진 + gap 합) */
+  function fcUsedW(L){
+    var kids = L.children, gap = parseFloat(getComputedStyle(L).gap) || 0, w = 0, n = 0;
+    for (var i=0;i<kids.length;i++){
+      if (kids[i].id === "fcbprobe" || kids[i].id === "fcrelprobe") continue;
+      var cs = getComputedStyle(kids[i]);
+      w += kids[i].getBoundingClientRect().width
+         + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0);
+      n++;
+    }
+    return w + gap * Math.max(0, n - 1);
+  }
+  /* ---------- 포커스 카드 우측 칸 자동 맞춤 (v1.3.23 규칙 그대로 · v1.3.24 는 3열) ----------
+     우측 3열(통합 블록 · 작은 날짜 · 배지)의 실제 내용 폭이 칸 안쪽 폭을 넘기려 할 때만
+     글자 배율(--fcr)을 0.01씩 낮춘다 — 기기 폰트가 넓게 그려져도 4글자 배지(단축휴일·무급휴일) + `07:30`
+     이 칸 밖으로 밀리거나 잘리지 않게. 오늘 기본 폰트에서는 한 번도 낮추지 않아 --fcr 1(시안 그대로)이다. */
+  /* ---------- 우측 1열(통합 블록) 최소 폭 (v1.3.24) ----------
+     `다음근무` + 2.6px + `D-10` 을 같은 서체로 그린 숨은 probe 로 재어 --fcr1w 에 넣는다.
+     D-1~D-9 인 날도 1열 폭이 이 값으로 고정되므로, 두 자리(D-10~D-99)가 와도 날짜·배지의 x 가 흔들리지 않는다.
+     probe 는 카드 안에 있어 --fcr 배율을 그대로 물려받는다(축소하면 최소 폭도 같은 비율로 줄어든다). */
+  function rheadProbe(){
+    var card = document.getElementById("fcard");
+    var p = document.getElementById("fcr1probe");
+    if (!p){
+      p = document.createElement("span");
+      p.id = "fcr1probe";
+      p.setAttribute("aria-hidden", "true");
+      p.innerHTML = '<span class="rlab">다음근무</span><span class="dn">D-10</span>';
+      p.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;" +
+                        "display:inline-flex;align-items:center;gap:2.6px;margin:0;padding:0;white-space:nowrap";
+      card.appendChild(p);
+    }
+    return p;
+  }
+  function setRHeadSlot(card){
+    if (!card.querySelector(".fc-r .rhead")){ card.style.removeProperty("--fcr1w"); return; }
+    var p = rheadProbe(), k = p.children;
+    var w = k[0].getBoundingClientRect().width + 2.6 + k[1].getBoundingClientRect().width;
+    card.style.setProperty("--fcr1w", (Math.ceil(w * 10) / 10 + 0.4).toFixed(1) + "px");
+  }
+  function fitRightColumn(card){
+    var R = card.querySelector(".fc-r");
+    if (!R) return;
+    card.style.removeProperty("--fcr");
+    card.style.removeProperty("--fcr1w");
+    if (!R.clientWidth) return;
+    var st = getComputedStyle(R);
+    var pad = (parseFloat(st.paddingLeft) || 0) + (parseFloat(st.paddingRight) || 0);
+    var items = R.querySelectorAll(".rlab,.rnd,.bsw,.rtime,.dn");
+    /* 내용 폭 = 가장 왼쪽 글자 상자의 왼쪽 끝 ~ 가장 오른쪽 글자 상자의 오른쪽 끝(열 간격 포함) */
+    function usedW(){
+      var lo = Infinity, hi = -Infinity;
+      for (var i = 0; i < items.length; i++){
+        var r = items[i].getBoundingClientRect();
+        if (!r.width && !r.height) continue;
+        if (r.left < lo) lo = r.left;
+        if (r.right > hi) hi = r.right;
+      }
+      return (hi > -Infinity) ? (hi - lo) : 0;
+    }
+    var avail = R.clientWidth - pad;
+    setRHeadSlot(card);   /* 1열 최소 폭(다음근무 + D-10)을 먼저 잡는다 */
+    if (usedW() <= avail - 0.3) return;   /* 기본 폰트: 시안 값 그대로 */
+    for (var i = 1; i <= 20; i++){
+      var s = Math.max(0.8, Math.round((1 - i * 0.01) * 100) / 100);
+      card.style.setProperty("--fcr", s.toFixed(2));
+      setRHeadSlot(card);   /* 1열 최소 폭도 같은 배율로 다시 잰다 */
+      if (usedW() <= avail - 0.3 || s <= 0.8) return;
+    }
+  }
   function fitFocusCard(){
     var card = document.getElementById("fcard");
     if (!card) return;
@@ -1689,9 +1932,15 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     card.style.removeProperty("--fcl");
     card.style.removeProperty("--fcm");
     card.style.removeProperty("--fcrl");
+    card.style.removeProperty("--fcbw");
+    card.style.removeProperty("--fcrels");
+    card.style.removeProperty("--fcr");
+    card.style.removeProperty("--fcr1w");
     if (!L.clientWidth) return;
+    fitRightColumn(card);   /* 우측 3열 자동 맞춤은 좌측 배율과 무관하게 먼저 잡는다 */
     var rel = L.querySelector(".fc-rel"), badge = L.querySelector(".fc-badge"),
         bt = badge ? badge.querySelector(".t") : null;
+    setRelSlot(card);   /* 상대일 슬롯 고정은 배지 상한과 무관하게 먼저 잡는다 */
     /* 배지 이름이 자기 상한(max-width)보다 긴 날(`근로자의 날·부처님오신날`) — 글자를 줄여도
        배지는 어차피 말줄임이므로 카드 크기는 두고, 배지만 먼저 줄도록 --fcm 을 올린다. */
     var capW = badge ? (parseFloat(getComputedStyle(badge).maxWidth) || 0) : 0;
@@ -1700,10 +1949,15 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       card.style.setProperty("--fcrl", 0);
       return;
     }
+    setBadgeSlot(card);
+    function availW(){
+      var st = getComputedStyle(L);
+      return L.clientWidth - (parseFloat(st.paddingLeft) || 0) - (parseFloat(st.paddingRight) || 0);
+    }
     function cut(){
-      if (L.scrollWidth > L.clientWidth + 0.5) return true;
+      if (fcUsedW(L) > availW() - 0.4) return true;
       if (rel && rel.scrollWidth > rel.clientWidth + 0.5) return true;
-      if (bt && bt.scrollWidth > bt.clientWidth + 0.5){
+      if (bt && bt.scrollWidth > bt.clientWidth + 0.5 && !badge.classList.contains("wk")){
         var cap = parseFloat(getComputedStyle(badge).maxWidth);
         if (!(cap > 0) || badge.getBoundingClientRect().width < cap - 0.5) return true;
       }
@@ -1713,6 +1967,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     for (var i = 1; i <= 9; i++){
       var s = Math.max(0.82, Math.round((1 - i * 0.02) * 100) / 100);
       card.style.setProperty("--fcl", s);
+      setBadgeSlot(card);
+      setRelSlot(card);
       if (!cut()) return;
     }
   }
@@ -2843,6 +3099,15 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
 
   /* ---------- picker ---------- */
   var pickKind = null;
+  /* 목록 항목을 애니메이션 없이 한 번에 가운데로 — smooth 대신 scrollTop 을 직접 계산한다(v1.3.25). */
+  function centerPickItem(grid, el){
+    if (!el) return;
+    var gr = grid.getBoundingClientRect(), er = el.getBoundingClientRect();
+    var mid = gr.top + grid.clientHeight/2;                       /* 그리드가 보여 주는 영역의 세로 중심(화면 좌표) */
+    var top = grid.scrollTop + (er.top + er.height/2 - mid);
+    var max = Math.max(0, grid.scrollHeight - grid.clientHeight);
+    grid.scrollTop = Math.max(0, Math.min(max, Math.round(top)));
+  }
   function openPicker(kind){
     pickKind = kind;
     var box = document.getElementById("pick");
@@ -2864,7 +3129,15 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     grid.innerHTML = h;
     box.classList.add("on");
     var on = grid.querySelector(".pickitem.on");
-    if (on && on.scrollIntoView) on.scrollIntoView({block:"center"});
+    if (kind === "y"){
+      /* 기준은 지금 보고 있는 연도(view.y)가 아니라 클릭 시점의 현실 연도 — 어느 연도를 보던 중이어도
+         열자마자 올해가 가운데 온다. 보고 있던 연도의 `.on` 강조는 그대로 남긴다. */
+      var ry = Math.min(MAXY, Math.max(MINY, new Date().getFullYear()));
+      var at = grid.querySelector('.pickitem[data-py="'+ry+'"]');
+      centerPickItem(grid, at || on);
+    } else {
+      centerPickItem(grid, on);
+    }
   }
   function closePicker(){ document.getElementById("pick").classList.remove("on"); pickKind = null; }
 
@@ -2912,7 +3185,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       return;
     }
     if (t.closest && t.closest("[data-openfocus]")){ openSheet(FOCUS); return; }
-    openSheet(FOCUS);
+    /* v1.3.21: 그 밖의 곳(카드 빈 공간·우측 내일/다음근무)을 눌러도 시트를 열지 않는다. */
   });
   document.getElementById("fcard").addEventListener("keydown", function(ev){
     if (ev.key==="Enter" || ev.key===" ") { ev.preventDefault(); openSheet(FOCUS); }
