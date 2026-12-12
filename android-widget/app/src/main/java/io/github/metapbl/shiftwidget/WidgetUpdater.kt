@@ -88,11 +88,11 @@ object WidgetUpdater {
         views.setTextViewText(R.id.hdrMonth, "${today.monthValue}월")
 
         val header: CharSequence = when {
-            hire == null -> context.getString(R.string.hire_unset)
-            !hasPermission -> context.getString(R.string.need_permission)
+            hire == null -> context.getString(R.string.widget_hire_unset)
+            !hasPermission -> context.getString(R.string.widget_need_permission)
             else -> {
                 val summary = leaveSummary(context)
-                if (summary == null) context.getString(R.string.hire_unset)
+                if (summary == null) context.getString(R.string.widget_hire_unset)
                 else leaveHeader(summary.remaining)
             }
         }
