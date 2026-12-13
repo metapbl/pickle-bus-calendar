@@ -56,17 +56,98 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Restore signing keystore (optional)
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "used=false" >> "$GITHUB_OUTPUT"
+            echo "KEYSTORE_BASE64 Secret 이 없습니다 → Android 기본 debug 키로 빌드합니다(포크·PR 빌드도 안전)."
+            exit 0
+          fi
+          for name in KEYSTORE_PASS KEY_ALIAS KEY_PASS; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::KEYSTORE_BASE64 는 있는데 $name Secret 이 비어 있습니다. Secrets 4개를 모두 등록해 주세요."
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > app/release-key.jks
+          keytool -list -keystore app/release-key.jks -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" > /dev/null
+          echo "used=true" >> "$GITHUB_OUTPUT"
+          echo "고정 서명 키스토어 복원·검증 완료 (alias: $KEY_ALIAS)"
+
       - name: Build debug APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/android-widget/app/release-key.jks
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: List APK output
-        run: ls -l app/build/outputs/apk/debug/
+      - name: Check APK signature
+        id: signature
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$(ls -d "$SDK"/build-tools/*/ 2>/dev/null | sort -V | tail -1 || true)apksigner"
+          if [ ! -x "$APKSIGNER" ]; then
+            echo "apksigner 를 찾지 못해 서명 확인은 건너뜁니다."
+            exit 0
+          fi
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee "$RUNNER_TEMP/certs.txt"
+          APK_SHA="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1)"
+          SIGNER_DN="$(sed -n 's/^Signer #1 certificate DN: //p' "$RUNNER_TEMP/certs.txt" | head -1)"
+          echo "cert=$APK_SHA" >> "$GITHUB_OUTPUT"
+          if [ "${{ steps.keystore.outputs.used }}" = "true" ]; then
+            echo "APK 서명자: $SIGNER_DN"
+            KS_SHA="$(keytool -list -v -keystore app/release-key.jks -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" \
+              | sed -n 's/^[[:space:]]*SHA-\{0,1\}256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
+            echo "키스토어 인증서 SHA-256: ${KS_SHA:-확인 못 함}"
+            echo "APK 서명 인증서 SHA-256: ${APK_SHA:-확인 못 함}"
+            if printf '%s' "$SIGNER_DN" | grep -qi 'CN=Android Debug'; then
+              echo "::error::APK 가 등록하신 고정 키스토어로 서명되지 않았습니다(기본 debug 키로 빌드됨). 이대로 배포하면 다음 버전부터 덮어쓰기 업데이트가 깨지므로 배포를 중단합니다."
+              exit 1
+            fi
+            if [ -n "$KS_SHA" ] && [ -n "$APK_SHA" ] && [ "$KS_SHA" != "$APK_SHA" ]; then
+              echo "::error::APK 가 등록하신 고정 키스토어로 서명되지 않았습니다(기본 debug 키로 빌드됨). 이대로 배포하면 다음 버전부터 덮어쓰기 업데이트가 깨지므로 배포를 중단합니다."
+              exit 1
+            fi
+            echo "고정 키스토어로 서명된 것을 확인했습니다."
+          fi
+
+      - name: Read versionName
+        id: ver
+        run: |
+          set -euo pipefail
+          VER="$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)"
+          if [ -z "$VER" ]; then
+            echo "::error::app/build.gradle.kts 에서 versionName 을 찾지 못했습니다."
+            exit 1
+          fi
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          echo "버전: $VER"
+
+      - name: Name APK by version
+        run: |
+          set -euo pipefail
+          VER="${{ steps.ver.outputs.ver }}"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/shift-widget-v${VER}.apk"
+          ls -l "$RUNNER_TEMP/shift-widget-v${VER}.apk"
+          sha256sum "$RUNNER_TEMP/shift-widget-v${VER}.apk" | tee "$RUNNER_TEMP/apk.sha256"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: shift-widget-debug-apk
-          path: android-widget/app/build/outputs/apk/debug/*.apk
+          name: shift-widget-v${{ steps.ver.outputs.ver }}-apk
+          path: ${{ runner.temp }}/shift-widget-v${{ steps.ver.outputs.ver }}.apk
           if-no-files-found: error
           retention-days: 90
 
@@ -74,13 +155,35 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ steps.ver.outputs.ver }}
+          SIGNED: ${{ steps.keystore.outputs.used }}
+          CERT_SHA256: ${{ steps.signature.outputs.cert }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/shift-widget-debug.apk"
-          if ! gh release view widget-apk-latest >/dev/null 2>&1; then
+          set -euo pipefail
+          APK="$RUNNER_TEMP/shift-widget-v${VER}.apk"
+          SHA="$(cut -d' ' -f1 "$RUNNER_TEMP/apk.sha256")"
+          if [ "$SIGNED" = "true" ]; then
+            SIGN_DESC="고정 서명 키 — 다음 버전도 같은 키로 서명되어 앱을 지우지 않고 덮어쓰기 업데이트가 됩니다."
+          else
+            SIGN_DESC="Android 기본 debug 키 — 빌드마다 키가 새로 생겨 덮어쓰기 업데이트가 되지 않습니다(Secrets 미등록)."
+          fi
+          if ! gh release view widget-apk-latest > /dev/null 2>&1; then
             gh release create widget-apk-latest \
               --prerelease \
               --title "근무표 위젯 APK (자동 빌드)" \
-              --notes "main 브랜치의 android-widget 소스를 GitHub Actions에서 빌드한 debug APK입니다. 서명은 Android debug keystore이며, 기기에 직접 설치(사이드로드)하는 용도입니다."
+              --notes "main 브랜치의 android-widget 소스를 GitHub Actions에서 빌드한 APK입니다. 기기에 직접 설치(사이드로드)하는 용도입니다."
           fi
-          gh release upload widget-apk-latest "$RUNNER_TEMP/shift-widget-debug.apk" --clobber
-          echo "APK: https://github.com/${GITHUB_REPOSITORY}/releases/download/widget-apk-latest/shift-widget-debug.apk"
+          cp "$APK" "$RUNNER_TEMP/shift-widget-debug.apk"
+          gh release upload widget-apk-latest "$APK" "$RUNNER_TEMP/shift-widget-debug.apk" --clobber
+          NOTES="$(printf '%s\n\n- 버전: v%s (commit %s)\n- 파일: `shift-widget-v%s.apk` — 예전 링크 호환용 `shift-widget-debug.apk` 는 같은 파일입니다.\n- 서명: %s\n- APK SHA-256: %s\n- 서명 인증서 SHA-256: %s' \
+            "main 브랜치의 android-widget 소스를 GitHub Actions에서 빌드한 APK입니다. 기기에 직접 설치(사이드로드)하는 용도입니다." \
+            "$VER" "$(git rev-parse --short HEAD)" "$VER" "$SIGN_DESC" "$SHA" "${CERT_SHA256:-확인 안 됨}")"
+          gh release edit widget-apk-latest --prerelease --notes "$NOTES"
+          echo "APK: https://github.com/${GITHUB_REPOSITORY}/releases/download/widget-apk-latest/shift-widget-v${VER}.apk"
+          {
+            echo "### 근무표 위젯 APK v${VER}"
+            echo "- 파일: \`shift-widget-v${VER}.apk\`"
+            echo "- 서명: ${SIGN_DESC}"
+            echo "- APK SHA-256: \`${SHA}\`"
+            echo "- 인증서 SHA-256: \`${CERT_SHA256:-확인 안 됨}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
