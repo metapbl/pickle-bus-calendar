@@ -8,7 +8,7 @@
        · 날짜 글씨 시작선 = root padding 8 + tline 2 + 날짜칸 paddingStart 2 = 12dp
        · 헤더·푸터 글씨 시작선 = root padding 8 + 각 줄 paddingStart 4 = 12dp  → 12월 / 13(일) / 11:24 기준이 한 줄
        · 표 오른쪽 끝 = root paddingEnd 8 (wk·mm 이 끝까지 씀) → 헤더 글씨 오른쪽 끝도 8dp (paddingEnd 0)
-       · ⚙️ 보이는 아이콘 오른쪽 끝 = 푸터 오른쪽 8dp - padding 5dp - marginEnd(-5dp) = 8dp (헤더와 같은 선)
+       · ⚙️ 보이는 아이콘 오른쪽 끝 = (표 오른쪽 8dp + 푸터 marginEnd -5dp) - padding 5dp = 8dp (헤더와 같은 선)
        · 2행 메모는 marginStart 4dp(시작선 12dp)로 왼쪽 끝까지 쓰고 gravity=center_horizontal 로 가운데 정렬 (v1.0.7) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -688,17 +688,18 @@
     </LinearLayout>
     </LinearLayout>
 
-    <!-- 글씨 시작선 12dp(= 날짜 글씨 시작선). ⚙️는 marginEnd -5dp 로 보이는 아이콘 오른쪽 끝을 8dp(= 표 오른쪽 끝)에 맞춘다.
-         아이콘이 푸터 오른쪽 밖으로 5dp 나가므로 clipChildren=false 가 필요하다. -->
+    <!-- 글씨 시작선 12dp(= 날짜 글씨 시작선).
+         marginEnd -5dp 로 줄 전체를 5dp 오른쪽으로 넓혀(자식은 줄 안에 그대로) ⚙️ 보이는 아이콘의
+         오른쪽 끝을 8dp(= 표 오른쪽 끝)에 맞춘다. 아이콘 터치 영역 26dp 도 잘리지 않는다. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginEnd="-5dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="4dp"
         android:paddingTop="3dp"
-        android:baselineAligned="false"
-        android:clipChildren="false">
+        android:baselineAligned="false">
 
         <TextView
             android:id="@+id/ftrUpdated"
@@ -738,7 +739,6 @@
             android:id="@+id/hdrSettings"
             android:layout_width="26dp"
             android:layout_height="26dp"
-            android:layout_marginEnd="-5dp"
             android:padding="5dp"
             android:contentDescription="@string/open_settings"
             android:src="@drawable/ic_settings" />
