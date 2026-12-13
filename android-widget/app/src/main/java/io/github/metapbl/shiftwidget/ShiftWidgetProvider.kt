@@ -14,7 +14,7 @@ class ShiftWidgetProvider : AppWidgetProvider() {
     ) {
         for (id in appWidgetIds) {
             try {
-                appWidgetManager.updateAppWidget(id, WidgetUpdater.build(context))
+                appWidgetManager.updateAppWidget(id, WidgetUpdater.build(context, id))
             } catch (e: Exception) {
                 // 한 장이 실패해도 나머지 위젯은 갱신한다.
             }

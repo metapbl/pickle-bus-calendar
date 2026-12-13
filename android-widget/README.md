@@ -1,7 +1,7 @@
 # 📱 근무표 2×3 위젯 (Android · Kotlin)
 
 기기에 이미 들어 있는 캘린더(**구글 캘린더 포함**, 안드로이드 내장 `CalendarContract`)를 읽어,
-**오늘부터 7일**의 근무와 메모를 `2×3` 홈 화면 위젯으로 보여 줍니다.
+**오늘 기준 30일 전 ~ 30일 후(총 61일)** 의 근무와 메모를 `2×3` 홈 화면 위젯에 보여 주고, 위아래로 넘겨 볼 수 있습니다.
 같은 저장소의 미니앱(`../index.html`, 교대 근무표)과 **같은 연차 계산식**과 **같은 근무 색**을 씁니다.
 
 ## 위젯
@@ -9,12 +9,15 @@
 - 크기 `2×3` — `minWidth 110dp`, `minHeight 180dp`, 가로·세로 리사이즈 지원
 - 토널 플랫 다크 — 카드 `#14181D`, 테두리 흰색 8%, 둥근 모서리 `22dp`
 - 헤더 — `{M}월`(`17.5sp`, 왼쪽) · `잔여 연차 {N}일`(우측 정렬, 글자 `10.5sp` · 숫자만 `13.5sp` 굵게 `#DCE4EC`, 입사일 미설정이면 `입사일 설정`)
-- 7일이 모두 **같은 높이의 두 줄**
+- 가운데 **61일 목록**(`ListView`, 세로 스크롤) — **오늘 기준 30일 전 ~ 30일 후**, 오늘은 인덱스 `30`
+  - 한 행은 **두 줄**(`item_widget_day.xml`)
   - 1행: 고정폭 날짜 `54dp`(`12(토)` `16sp` + `(토)` `12.5sp`, 1일만 `M.D`) + 원색 세로 막대 `2×14dp` + 근무명 `16sp`
   - 2행: 메모 `11.5sp` `#8B98A8`, 한 줄 말줄임(`maxLines="1"`·`ellipsize="end"`). `13(일)` 시작선부터 오른쪽 끝까지
     한 줄 전체를 쓰되 `gravity="center_horizontal"` 로 가운데 정렬 — 짧은 메모는 가운데에 놓이고, 길면 왼쪽 끝까지 채웁니다.
     메모가 없는 날은 `일정 없음` 없이 빈 줄
-- 푸터(7일 아래 한 줄) — 마지막 갱신 시각 `{HH:mm} 기준`(`9.5sp`, `#6E7B8B`) · `↻`(아이콘 `16dp`·터치 영역 `26dp`, 누르면 `650ms` 동안 돌며 새로고침) · `⚙️`(아이콘 `16dp`·터치 영역 `26dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
+  - 기본 스크롤 위치는 **오늘**(`RemoteViews.setScrollPosition(…, 30)`, Android 12+). 위로 넘기면 지난 30일, 아래로 넘기면 앞으로 30일
+  - 행 높이는 내용에 맞춰 약 `36dp` — 위젯이 낮으면 3~5행, `2×4` 이상이면 6~7행이 보이고 나머지는 스크롤합니다
+- 푸터(목록 아래 한 줄, 고정) — 마지막 갱신 시각 `{HH:mm} 기준`(`9.5sp`, `#6E7B8B`) · `↻`(아이콘 `16dp`·터치 영역 `26dp`, 누르면 `650ms` 동안 돌며 새로고침 후 오늘 위치로) · `⚙️`(아이콘 `16dp`·터치 영역 `26dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
 - 날짜 색: 일요일·공휴일 `#FF6B78`, 토요일 `#4D8EFF`, 평일 `#E6EDF5`
 - 오늘 행: 은은한 파랑 바탕 + 왼쪽 `2dp` `#448AFF` 선
 - 갱신: `updatePeriodMillis` 30분 + **자정 알람**(`00:00:05`·`00:01:15`, `setAndAllowWhileIdle` — 정확한 알람 권한 불필요) + 날짜 변경(`DATE_CHANGED`) · 시간/시간대 변경 · 재부팅 · 캘린더 변경(`PROVIDER_CHANGED`) · `↻` 수동
@@ -53,7 +56,7 @@ periodRange(py)     = [py 년 기념일, (py+1) 년 기념일 - 1일]
    <https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk>
    (또는 Actions 실행 화면의 `shift-widget-debug-apk` 아티팩트)
    Release 자산 이름은 워크플로가 올리는 `shift-widget-debug.apk` 그대로이고,
-   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.0.9.apk` 로 이름 붙였습니다(내용은 같은 debug 빌드).
+   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.0.apk` 로 이름 붙였습니다(내용은 같은 debug 빌드).
 2. APK를 열어 설치 — "출처를 알 수 없는 앱 설치" 허용이 필요할 수 있습니다.
 3. 앱을 열어 **캘린더 권한 허용** → 읽을 캘린더 선택 → **입사일** 선택.
 4. 홈 화면을 길게 눌러 **위젯 → 근무표 2×3** 을 추가합니다.
@@ -69,6 +72,12 @@ APK는 Android **debug keystore**로 서명된 테스트용 빌드입니다(스�
 (좌우 여백 `11dp→8dp`, 날짜칸 `56dp→54dp`, 막대 앞뒤 여백 `4+6dp→3+4dp` → 근무명 칸이 `46.5dp→57.5dp`로 넓어져
 4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
 `잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
+
+**v1.1.0** — 위젯 가운데 표를 `ListView`(`RemoteViewsService` + `RemoteViewsFactory`)로 바꿔 **오늘 기준 30일 전 ~ 30일 후(61일)** 를 위아래로 넘겨 보게 했습니다.
+`CalendarRepo` 는 61일치를 한 번에 읽고(`ShiftWidgetFactory.onDataSetChanged()`), `ShiftWidgetService` 가 행마다 `item_widget_day.xml` 로 그립니다.
+행 모양·색·2행 메모 규칙은 v1.0.9 와 같고, 오늘 행 하이라이트도 그대로입니다. 머리말·꼬리말은 목록 밖에 고정이며,
+위젯을 새로 그릴 때 `RemoteViews.setScrollPosition(…, 30)` 으로 **오늘이 보이는 자리**로 돌아옵니다(Android 12+).
+`↻` 는 회전하는 650ms 동안 목록을 건드리지 않아 보던 자리가 그대로 있고, 끝나면 오늘 위치에서 새로 읽습니다.
 
 **v1.0.9** — 같은 기념일이 두 번 뜨던 문제를 고쳤습니다. 공휴일 캘린더의 `어린이날`과 법정기념일 캘린더의 `어린이 날`처럼
 **띄어쓰기만 다른 메모**는 같은 날 한 건으로 합쳐, 먼저 읽힌 표기 하나만 보여 줍니다
@@ -116,10 +125,14 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 
 ## 알려진 한계
 
+- **목록 기본 위치**는 `RemoteViews.setScrollPosition` 으로 잡기 때문에 **Android 12(API 31) 이상**에서만 오늘이 보이는 자리에서 시작합니다.
+  Android 11 이하에서는 목록이 맨 위(30일 전)에서 시작하고, 코드로 위치를 옮길 방법이 없습니다(손으로 넘겨 보면 됩니다).
 - 캘린더 변경 알림(`PROVIDER_CHANGED`)은 안드로이드 버전에 따라 앱에 전달되지 않을 수 있습니다.
   그래서 30분 주기 갱신과 `↻` 수동 새로고침을 함께 둡니다.
 - 위젯 높이가 `180dp` 근처로 아주 낮게 줄이면 두 줄이 빠듯해집니다. v1.0.3에서 푸터 한 줄(약 `19dp`)이 더해져
   편하게 보이는 최소 높이는 `200dp` 정도입니다(기본 `2×3` 크기는 그보다 높습니다).
+  v1.1.0 부터 목록은 61일 전체가 스크롤되므로, 한 화면에 7일을 모두 보고 싶으면 위젯을 `2×4` 이상으로 키우면 됩니다
+  (한 행 약 `36dp`, 기본 `2×3` 에서는 3~5행이 보입니다).
 - 자정 알람은 `setAndAllowWhileIdle`이라 초 단위 정밀도를 보장하지 않고, 기기가 절전 중이면 몇 분 늦을 수 있습니다.
   그래도 하루가 바뀌는 즉시 다시 그려지고, 30분 주기 갱신이 뒤를 받칩니다.
 
@@ -129,10 +142,13 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 |---|---|
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetProvider.kt` | 위젯 리시버(갱신·새로고침·자정) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
-| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기, 연차 요약 |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), 연차 요약 |
+| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 61일 목록 `RemoteViewsService`·`RemoteViewsFactory` (v1.1.0) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·메모 그리기 (v1.1.0) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftCatalog.kt` | 근무 이름·색 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MainActivity.kt` | 설정 화면(캘린더 선택·입사일) |
-| `app/src/main/res/layout/widget_shift.xml` | 위젯 레이아웃(7행 균등 2행) |
+| `app/src/main/res/layout/widget_shift.xml` | 위젯 레이아웃(머리말 · `ListView` · 꼬리말) |
+| `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.1.0) |
 | `.github/workflows/build-widget-apk.yml` (저장소 루트) | APK 자동 빌드 |
