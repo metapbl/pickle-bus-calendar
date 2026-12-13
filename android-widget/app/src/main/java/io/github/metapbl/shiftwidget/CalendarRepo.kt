@@ -37,6 +37,9 @@ object CalendarRepo {
         var shift: String? = null
         val memos: MutableList<String> = mutableListOf()
         var holiday: Boolean = false
+
+        /** 이미 담은 메모의 비교 키 — 띄어쓰기만 다른 같은 이름을 한 건으로 보기 위해(v1.0.9). */
+        internal val memoKeys: MutableSet<String> = mutableSetOf()
     }
 
     private data class RawEvent(
@@ -186,7 +189,9 @@ object CalendarRepo {
                 if (title.startsWith("-")) {
                     val name = title.substring(1).trim()
                     if (name.isNotEmpty() && cell.shift == null) cell.shift = name
-                } else if (title.isNotEmpty() && !cell.memos.contains(title)) {
+                } else if (title.isNotEmpty() && cell.memoKeys.add(memoKey(title))) {
+                    // 같은 날 여러 캘린더가 같은 기념일을 띄어쓰기만 다르게 넣는다
+                    // (예: 공휴일 `어린이날` + 법정기념일 `어린이 날`). 먼저 나온 표기 하나만 남긴다.
                     cell.memos.add(title)
                 }
                 day = day.plusDays(1)
@@ -194,6 +199,11 @@ object CalendarRepo {
         }
         return result
     }
+
+    /** 메모 비교 키 — 공백(줄바꿈·탭·줄바꿈 없는 공백 포함)을 모두 뺀 글자. */
+    private val MEMO_SPACE = Regex("[\\s\\u00A0]+")
+
+    private fun memoKey(text: String): String = text.replace(MEMO_SPACE, "")
 
     private fun isHolidayCalendar(name: String): Boolean {
         val n = name.lowercase()
