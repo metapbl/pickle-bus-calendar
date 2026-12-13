@@ -20,6 +20,10 @@ import java.time.LocalDate
  *
  * 데이터는 [ShiftWidgetFactory] 가 `onDataSetChanged()` 에서 한 번에 읽고, `getViewAt()` 은
  * 이미 읽은 값을 그리기만 한다(목록을 빠르게 넘겨도 캘린더를 다시 조회하지 않는다).
+ *
+ * v1.1.2 — `onDataSetChanged()` 는 **읽기만** 한다. v1.1.1 은 여기서 350ms 뒤 `updateAll()` 을 불러
+ * `setRemoteAdapter` 가 담긴 `updateAppWidget()` 을 다시 적용했고, 런처가 그때마다 `onDataSetChanged()` 를
+ * 다시 부르면서 **무한 새로고침 루프**가 돌았다. 지금은 이 함수가 위젯을 다시 그리지 않으므로 루프가 생길 수 없다.
  */
 class ShiftWidgetService : RemoteViewsService() {
 
@@ -47,11 +51,12 @@ class ShiftWidgetFactory(
         load()
     }
 
+    /**
+     * 목록 데이터만 다시 읽는다. 여기서 `updateAppWidget()`·`setRemoteAdapter()`·지연 호출을 하지 않는다(v1.1.2).
+     * 오늘 위치를 다시 잡는 일은 [WidgetUpdater] 가 `setScrollPosition` 만 담아 한 번 처리한다.
+     */
     override fun onDataSetChanged() {
         load()
-        // 데이터가 실제로 들어온 뒤에 오늘 위치를 다시 잡는다. 어댑터가 비어 있을 때
-        // setScrollPosition 을 넣으면 위치가 먹지 않기 때문이다(v1.1.1).
-        WidgetUpdater.scheduleScrollToToday(context)
     }
 
     override fun onDestroy() {

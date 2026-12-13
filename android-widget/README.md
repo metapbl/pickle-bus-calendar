@@ -20,7 +20,8 @@
     위젯을 키우거나 줄여도 7행이 화면을 꼭 채우고, 나머지 54일은 위아래로 넘겨 봅니다. 위젯이 아주 낮으면(7×`34dp` 가 안 나오면) `34dp` 로 고정됩니다
   - 기본 스크롤 위치는 **오늘**(`RemoteViews.setScrollPosition(…, 30)`, Android 12+). 위로 넘기면 지난 30일, 아래로 넘기면 앞으로 30일
   - **오늘 복귀** — 처음 놓을 때 · 30분 주기·자정·날짜 변경 갱신 · `↻` 새로고침이 끝날 때 모두 **오늘이 목록 1번**으로 돌아옵니다.
-    목록 데이터가 비어 있을 때는 스크롤 위치가 먹지 않으므로, 데이터를 읽은 직후(`RemoteViewsFactory.onDataSetChanged`) 350ms 뒤에 위치를 한 번 더 잡습니다
+    목록 데이터가 비어 있을 때는 스크롤 위치가 먹지 않으므로, 데이터를 읽게 한 뒤 350ms 뒤에 **`setScrollPosition` 만 담은 부분 갱신**(`partiallyUpdateAppWidget`)으로 위치만 한 번 더 잡습니다.
+    이 부분 갱신에는 `setRemoteAdapter` 가 없어 목록이 다시 만들어지지 않으므로, 무한 새로고침 루프가 생기지 않습니다(v1.1.2)
 - 푸터(목록 아래 한 줄, 고정) — 마지막 갱신 시각 `{HH:mm} 기준`(`9.5sp`, `@color/footer_time`) · `↻`(아이콘 `16dp`·터치 영역 `26dp`, 누르면 `650ms` 동안 돌며 새로고침 후 오늘 위치로) · `⚙️`(아이콘 `16dp`·터치 영역 `26dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
 - 날짜 색: 일요일·공휴일 `@color/date_sun`(다크 `#FF6B78` / 라이트 `#DC2626`), 토요일 `@color/date_sat`(다크 `#4D8EFF` / 라이트 `#2563EB`), 평일 `@color/date_text`
 - 오늘 행: 다크는 은은한 파랑 바탕 + 왼쪽 `2dp` 파랑 선, 라이트는 연한 초록 바탕 + `#16A34A` 선 (`@color/row_today_bg`·`@color/row_today_line`)
@@ -69,7 +70,7 @@ periodRange(py)     = [py 년 기념일, (py+1) 년 기념일 - 1일]
    <https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk>
    (또는 Actions 실행 화면의 `shift-widget-debug-apk` 아티팩트)
    Release 자산 이름은 워크플로가 올리는 `shift-widget-debug.apk` 그대로이고,
-   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.1.apk` 로 이름 붙였습니다(내용은 같은 빌드).
+   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.2.apk` 로 이름 붙였습니다(내용은 같은 빌드).
 2. APK를 열어 설치 — "출처를 알 수 없는 앱 설치" 허용이 필요할 수 있습니다.
 3. 앱을 열어 **캘린더 권한 허용** → 읽을 캘린더 선택 → **입사일** 선택.
 4. 홈 화면을 길게 눌러 **위젯 → 근무표 2×3** 을 추가합니다.
@@ -88,11 +89,23 @@ APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secr
 4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
 `잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
 
+**v1.1.2** — **무한 새로고침 루프를 고쳤습니다.**
+v1.1.1 은 목록 데이터를 읽은 직후(`ShiftWidgetFactory.onDataSetChanged()`) 350ms 뒤에 `WidgetUpdater.updateAll()` 을 한 번 더 불렀는데,
+그 함수가 `setRemoteAdapter` 가 담긴 `updateAppWidget()` 을 적용해서 **삼성 One UI 런처가 `onDataSetChanged()` 를 다시 실행**했고,
+350ms 뒤 또 그리기 → 또 다시 읽기 → … 로 **끝없이 새로고침되는 루프**가 돌았습니다.
+
+- `onDataSetChanged()` 는 이제 **목록 데이터를 읽기만** 합니다. 위젯을 다시 그리지도, 지연 호출을 걸지도 않습니다.
+- 오늘 위치 복귀는 **`setScrollPosition` 만 담은 `RemoteViews` 의 부분 갱신**(`partiallyUpdateAppWidget`)으로 처리합니다.
+  `setRemoteAdapter` 가 없으므로 목록(어댑터)은 그대로이고, 런처가 데이터를 다시 읽을 일이 없어 몇 번을 다시 잡아도 루프가 생기지 않습니다.
+  예약은 위젯마다 하나만 두고(새 예약이 오면 이전 예약 취소) 스스로를 다시 예약하지 않습니다.
+- 그리는 순서는 v1.1.0 과 같습니다 — `updateAppWidget`(`setRemoteAdapter` + `setScrollPosition`) → `notifyAppWidgetViewDataChanged` → 350ms 뒤 위치만 재조정.
+- 행 높이(`row_height_dp`, 한 화면 7행) · 내장 공휴일 · 라이트/다크는 v1.1.1 그대로입니다.
+
 **v1.1.1** — 네 가지를 함께 넣었습니다.
 ① **한 화면 7일** — 상하 패딩을 없애고 메모가 없는 날은 2행을 `GONE` 으로 감춘 뒤, 행 높이를 `(위젯 높이 − 69dp) ÷ 7` 로 계산해
 `RemoteViews.setViewLayoutHeight` 로 넣어 **위젯 크기와 상관없이 7행이 화면을 꼭 채우게** 했습니다(Android 12+). v1.0.9 의 7일 표와 같은 인상입니다.
 ② **오늘 1번 복귀** — 처음 그릴 때·모든 갱신·`↻` 가 끝날 때 `setScrollPosition(…, 30)` 을 넣고, 목록 데이터를 읽은 직후 350ms 뒤에 위치를 한 번 더 잡아
-**새로고침하면 늘 오늘이 목록 1번**으로 돌아옵니다.
+**새로고침하면 늘 오늘이 목록 1번**으로 돌아옵니다. (이 350ms 재조정이 v1.1.1 에서 무한 루프를 일으켜 v1.1.2 에서 `setScrollPosition` 만 담은 부분 갱신으로 바뀌었습니다.)
 ③ **공휴일 내장** — `assets/holidays.json`(2000~2100년 2,037건, 2026-04-30 개정 반영)을 `CalendarRepo` 가 읽어, 삼성 `공휴일` 캘린더 없이도
 공휴일을 빨간 날로 그리고 이름을 메모로 답니다. 구글·삼성 캘린더와 겹치면 `·`와 공백을 뺀 키로 비교해 1건만 남깁니다.
 ④ **라이트/다크 자동** — 색을 `res/values/colors.xml`(라이트) · `res/values-night/colors.xml`(다크)로 나누고, 레이아웃·drawable·Kotlin 이 모두 같은 `@color` 이름을 씁니다.
@@ -169,8 +182,8 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 |---|---|
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetProvider.kt` | 위젯 리시버(갱신·새로고침·자정) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
-| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), 연차 요약 |
-| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 61일 목록 `RemoteViewsService`·`RemoteViewsFactory` (v1.1.0) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), 오늘 위치 재조정(부분 갱신), 연차 요약 |
+| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 61일 목록 `RemoteViewsService`·`RemoteViewsFactory` — `onDataSetChanged()` 는 읽기만 (v1.1.2) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·메모 그리기 (v1.1.0) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 · 내장 공휴일(`assets/holidays.json`) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
