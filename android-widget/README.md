@@ -16,8 +16,11 @@
   - 2행: 메모 `11.5sp` `@color/memo`, 한 줄 말줄임(`maxLines="1"`·`ellipsize="end"`). `13(일)` 시작선부터 오른쪽 끝까지
     한 줄 전체를 쓰되 `gravity="center_horizontal"` 로 가운데 정렬 — 짧은 메모는 가운데에 놓이고, 길면 왼쪽 끝까지 채웁니다.
     **메모가 없는 날은 이 줄을 `GONE`** 으로 감춰 한 줄 높이만 씁니다(v1.1.1)
-  - **한 화면에 7일(7행)** (v1.1.1) — 행 높이는 `(위젯 높이 − 69dp) ÷ 7` 로 계산해 `RemoteViews.setViewLayoutHeight`(Android 12+)로 넣습니다.
+  - **한 화면에 7일(7행)** (v1.1.1 · 높이 출처 v1.1.3) — 행 높이는 `(위젯 높이 − 69dp) ÷ 7` 로 계산해 `RemoteViews.setViewLayoutHeight`(Android 12+)로 넣습니다.
     위젯을 키우거나 줄여도 7행이 화면을 꼭 채우고, 나머지 54일은 위아래로 넘겨 봅니다. 위젯이 아주 낮으면(7×`34dp` 가 안 나오면) `34dp` 로 고정됩니다
+    - 높이 기준(v1.1.3): 삼성 One UI 세로 홈 화면은 `OPTION_APPWIDGET_MIN_HEIGHT` 가 실제 높이보다 작게 오기 때문에,
+      **세로 모드에서는 `OPTION_APPWIDGET_MAX_HEIGHT`, 가로 모드에서는 `MIN_HEIGHT`** 를 씁니다. 소수점 아래는 버려 8번째 행이 반쯤 걸치지 않습니다.
+    - 목록은 `clipChildren`·`clipToPadding` 이 `true` 인 `FrameLayout` 안에 있어 **푸터 영역을 절대 침범하지 않습니다**(v1.1.3).
   - 기본 스크롤 위치는 **오늘**(`RemoteViews.setScrollPosition(…, 30)`, Android 12+). 위로 넘기면 지난 30일, 아래로 넘기면 앞으로 30일
   - **오늘 복귀** — 처음 놓을 때 · 30분 주기·자정·날짜 변경 갱신 · `↻` 새로고침이 끝날 때 모두 **오늘이 목록 1번**으로 돌아옵니다.
     목록 데이터가 비어 있을 때는 스크롤 위치가 먹지 않으므로, 갱신할 때 `markScrollToToday` 로 표시만 해 두고,
@@ -103,6 +106,11 @@ v1.1.2 는 루프를 멈췄지만, 갱신 직후 **고정 350ms** 뒤에 `setScr
 - `scheduleScrollOnly()` 는 `setScrollPosition` 만 담은 부분 갱신을 **150ms · 500ms 두 번** 예약합니다(행 바인딩이 늦는 기기 대비).
   `setRemoteAdapter` 가 없어 `onDataSetChanged()` 가 다시 불릴 수 없고, 예약은 이 두 번이 전부라 **무한 루프가 원천 차단**됩니다.
 - 목록 인텐트의 data URI 에 위젯 id 를 넣어, 크기가 같은 위젯 두 장이 어댑터를 나눠 쓰지 않게 했습니다.
+- **8번째 행이 푸터 위로 겹치던 문제** — 루트의 `clipChildren="false"` 때문에 목록 밑동이 푸터 위로 삐져나와 그려졌습니다.
+  `widget_shift.xml` 에서 `ListView` 를 `clipChildren`·`clipToPadding` 이 `true` 인 `FrameLayout`(`layout_weight="1"`, `marginTop="1dp"`)으로 감싸 막았습니다.
+- **2×3 인데 8행이 들어가던 문제** — 위젯 높이를 `OPTION_APPWIDGET_MIN_HEIGHT` 로만 읽어 실제보다 작게 잡혔습니다.
+  세로 모드에서는 `OPTION_APPWIDGET_MAX_HEIGHT`, 가로 모드에서는 `MIN_HEIGHT` 를 쓰고, 행 높이의 소수점 아래를 버려 **한 화면에 정확히 7행**이 차도록 했습니다
+  (`CHROME_DP` 69dp = 위 여백 8 + 머리말 24 + 구분선 1 + 목록 위 1 + 꼬리말 29 + 아래 여백 6).
 - 행 높이(한 화면 7행) · 내장 공휴일 · 라이트/다크 · 61일 목록은 v1.1.2 와 같습니다.
 
 **v1.1.2** — **무한 새로고침 루프를 고쳤습니다.**
@@ -205,7 +213,7 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftCatalog.kt` | 근무 이름·색 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MainActivity.kt` | 설정 화면(캘린더 선택·입사일) |
-| `app/src/main/res/layout/widget_shift.xml` | 위젯 레이아웃(머리말 · `ListView` · 꼬리말) |
+| `app/src/main/res/layout/widget_shift.xml` | 위젯 레이아웃(머리말 · `ListView`(FrameLayout 로 감쌈) · 꼬리말) |
 | `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.1.0 · 상하 패딩 제거 v1.1.1) |
 | `app/src/main/assets/holidays.json` | 내장 공휴일 표 — 2000~2100년 2,037건 (v1.1.1) |
 | `app/src/main/res/values/colors.xml` · `values-night/colors.xml` | 라이트/다크 색 (v1.1.1) |

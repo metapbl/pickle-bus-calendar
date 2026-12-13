@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -22,6 +23,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.floor
 
 data class LeaveSummary(
     val hire: LocalDate,
@@ -238,22 +240,37 @@ object WidgetUpdater {
 
     /**
      * 한 행 높이(dp) — 위젯 높이에서 [CHROME_DP] 를 뺀 목록 영역을 [VISIBLE_ROWS](7) 로 나눈다.
-     * 위젯 높이는 런처가 알려 주는 값([AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT])을 쓴다.
+     * 위젯 높이는 런처가 알려 주는 값([widgetHeightDp])을 쓴다.
+     * 소수점 아래는 버린다 — 7 × 행 높이가 목록 영역을 넘어 8번째 행이 반쯤 걸치는 일을 막는다(v1.1.3).
      */
     fun rowHeightDp(context: Context, appWidgetId: Int): Float {
         val heightDp = widgetHeightDp(context, appWidgetId)
         if (heightDp <= 0) return FALLBACK_ROW_DP
         val listDp = heightDp - CHROME_DP
         if (listDp < MIN_ROW_DP * VISIBLE_ROWS) return MIN_ROW_DP
-        return listDp / VISIBLE_ROWS
+        return floor(listDp / VISIBLE_ROWS).coerceAtLeast(MIN_ROW_DP)
     }
 
+    /**
+     * 위젯의 실제 높이(dp) (v1.1.3).
+     *
+     * 삼성 One UI 세로 홈 화면에서 [AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT] 는 실제로 그려지는 높이보다
+     * 작게(최소 칸 기준) 오고, 실제 높이는 [AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT] 에 가깝다.
+     * MIN_HEIGHT 로 나누면 행 높이가 작아져 목록 영역에 8행이 들어가 버리므로(2×3 인데 7행 아래 8번째 행이 걸침),
+     * **세로 모드에서는 MAX_HEIGHT 를, 가로 모드에서는 MIN_HEIGHT 를** 쓴다. 한쪽이 0 이면 다른 쪽을 쓴다.
+     */
     private fun widgetHeightDp(context: Context, appWidgetId: Int): Int {
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return 0
         return try {
-            AppWidgetManager.getInstance(context)
-                .getAppWidgetOptions(appWidgetId)
-                .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
+            val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+            val portrait =
+                context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+            // 세로면 MAX_HEIGHT, 가로면 MIN_HEIGHT. 고른 쪽이 0 이면 다른 쪽을 쓴다.
+            val primary = if (portrait) maxH else minH
+            val fallback = if (portrait) minH else maxH
+            if (primary > 0) primary else fallback
         } catch (e: Exception) {
             0
         }
