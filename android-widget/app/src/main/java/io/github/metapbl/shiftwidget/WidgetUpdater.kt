@@ -33,13 +33,16 @@ data class LeaveSummary(
 )
 
 /**
- * 2×3 위젯 한 장을 그린다 (v1.1.4).
+ * 2×3 위젯 한 장을 그린다 (v1.1.5).
  * - 머리말·꼬리말은 여기서 그리고, 가운데 목록(오늘 ~ 30일 후, 31일)은
  *   `ListView` + [ShiftWidgetService] 가 채운다.
  * - 목록의 첫 행(인덱스 [CalendarRepo.TODAY_INDEX] = 0)이 **오늘**이다. 삼성 One UI 런처는 목록(`ListView`)을
  *   늘 인덱스 0 에서 열기 때문에, 오늘이 0번이면 **지연 스크롤 보정 없이도 항상 오늘이 1번**에 온다.
  * - 한 행 높이는 위젯 높이에서 7행이 꼭 차도록 계산해 [ShiftWidgetService] 에 넘긴다(v1.1.1).
  * - 색은 모두 `@color`(res/values · res/values-night) 에서 읽어 시스템 라이트/다크 모드를 따른다.
+ *
+ * v1.1.5 — 머리말 제목을 `{M}월` 에서 고정 **`근무표`** 로 바꿨다. 달은 목록 1번(오늘)의
+ * `12.13(일)` 과 달이 바뀌는 날의 `1.1(금)` 이 알려 준다(월 표기는 [WidgetRow] 담당).
  *
  * v1.1.4 — 오늘이 인덱스 0 이 되면서 v1.1.2·v1.1.3 의 지연 스크롤 장치(`markScrollToToday` ·
  * `consumeScrollToToday` · `scheduleScrollOnly` · `partiallyUpdateAppWidget`)를 모두 걷어 냈다.
@@ -120,11 +123,11 @@ object WidgetUpdater {
         nonce: Int = refreshNonce.get()
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_shift)
-        val today = LocalDate.now()
         val hasPermission = CalendarRepo.hasPermission(context)
         val hire = ShiftConfig.hireDate(context)
 
-        views.setTextViewText(R.id.hdrMonth, "${today.monthValue}월")
+        // v1.1.5 — 머리말은 달 대신 고정 제목 `근무표`. 달은 목록 1번(오늘 `12.13(일)`)과 1일 행이 보여 준다.
+        views.setTextViewText(R.id.hdrMonth, context.getString(R.string.widget_title))
 
         val header: CharSequence = when {
             hire == null -> context.getString(R.string.widget_hire_unset)
