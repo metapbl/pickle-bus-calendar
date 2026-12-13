@@ -4,11 +4,12 @@
      헤더는 12월(좌) · 잔여 연차 9일(우측 정렬)만 두고, ↻·⚙️는 맨 아래 푸터 오른쪽으로 옮겼다.
      푸터 왼쪽은 마지막 갱신 시각(HH:mm 기준)이다.
 
-     v1.0.6 상·하단 좌우 여백을 7일 일정표와 같은 선에 맞춤 (위젯 왼쪽 끝 = 0dp 기준):
+     v1.0.6/v1.0.7 상·하단 좌우 여백을 7일 일정표와 같은 선에 맞춤 (위젯 왼쪽 끝 = 0dp 기준):
        · 날짜 글씨 시작선 = root padding 8 + tline 2 + 날짜칸 paddingStart 2 = 12dp
        · 헤더·푸터 글씨 시작선 = root padding 8 + 각 줄 paddingStart 4 = 12dp  → 12월 / 13(일) / 11:24 기준이 한 줄
        · 표 오른쪽 끝 = root paddingEnd 8 (wk·mm 이 끝까지 씀) → 헤더 글씨 오른쪽 끝도 8dp (paddingEnd 0)
-       · ⚙️ 보이는 아이콘 오른쪽 끝 = 푸터 오른쪽 8dp - padding 5dp - marginEnd(-5dp) = 8dp (헤더와 같은 선) -->
+       · ⚙️ 보이는 아이콘 오른쪽 끝 = 푸터 오른쪽 8dp - padding 5dp - marginEnd(-5dp) = 8dp (헤더와 같은 선)
+       · 2행 메모는 marginStart 4dp(시작선 12dp)로 왼쪽 끝까지 쓰고 gravity=center_horizontal 로 가운데 정렬 (v1.0.7) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -150,7 +151,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:gravity="end"
+            android:gravity="center_horizontal"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -238,7 +239,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:gravity="end"
+            android:gravity="center_horizontal"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -326,7 +327,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:gravity="end"
+            android:gravity="center_horizontal"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -414,7 +415,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:gravity="end"
+            android:gravity="center_horizontal"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -502,7 +503,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:gravity="end"
+            android:gravity="center_horizontal"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -590,7 +591,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:gravity="end"
+            android:gravity="center_horizontal"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -678,7 +679,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:gravity="end"
+            android:gravity="center_horizontal"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
