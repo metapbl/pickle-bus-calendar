@@ -48,7 +48,7 @@ object WidgetUpdater {
     private const val VISIBLE_ROWS = 7f
 
     /** 행 높이 하한 — 1행(16sp) + 2행(11.5sp)이 잘리지 않고 들어가는 최소값. */
-    private const val MIN_ROW_DP = 33f
+    private const val MIN_ROW_DP = 34f
 
     /** 위젯 높이를 알 수 없을 때(미리보기 등) 쓰는 행 높이. */
     private const val FALLBACK_ROW_DP = 35f
