@@ -2,7 +2,13 @@
 <!-- v1.0.3: 4글자 근무명(단축휴일·무급휴일)과 10.1(토) 같은 달 바뀜 날짜가 잘리지 않도록
      좌우 여백 11dp→8dp, 날짜칸 56dp→54dp, 막대 앞뒤 여백 4+6dp→3+4dp로 줄이고 근무명 칸에 폭을 넘겼다.
      헤더는 12월(좌) · 잔여 연차 9일(우측 정렬)만 두고, ↻·⚙️는 맨 아래 푸터 오른쪽으로 옮겼다.
-     푸터 왼쪽은 마지막 갱신 시각(HH:mm 기준)이다. -->
+     푸터 왼쪽은 마지막 갱신 시각(HH:mm 기준)이다.
+
+     v1.0.6 상·하단 좌우 여백을 7일 일정표와 같은 선에 맞춤 (위젯 왼쪽 끝 = 0dp 기준):
+       · 날짜 글씨 시작선 = root padding 8 + tline 2 + 날짜칸 paddingStart 2 = 12dp
+       · 헤더·푸터 글씨 시작선 = root padding 8 + 각 줄 paddingStart 4 = 12dp  → 12월 / 13(일) / 11:24 기준이 한 줄
+       · 표 오른쪽 끝 = root paddingEnd 8 (wk·mm 이 끝까지 씀) → 헤더 글씨 오른쪽 끝도 8dp (paddingEnd 0)
+       · ⚙️ 보이는 아이콘 오른쪽 끝 = 푸터 오른쪽 8dp - padding 5dp - marginEnd(-5dp) = 8dp (헤더와 같은 선) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -11,15 +17,20 @@
     android:paddingStart="8dp"
     android:paddingTop="8dp"
     android:paddingEnd="8dp"
-    android:paddingBottom="6dp">
+    android:paddingBottom="6dp"
+    android:clipToPadding="false"
+    android:clipChildren="false">
 
+    <!-- 글씨 시작선 12dp(= 날짜 글씨 시작선) · 오른쪽 끝 8dp(= 표 오른쪽 끝) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="24dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:baselineAligned="false">
+        android:baselineAligned="false"
+        android:paddingStart="4dp"
+        android:paddingEnd="0dp">
 
         <TextView
             android:id="@+id/hdrMonth"
@@ -138,7 +149,8 @@
             android:id="@+id/mm0"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="65dp"
+            android:layout_marginStart="4dp"
+            android:gravity="end"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -225,7 +237,8 @@
             android:id="@+id/mm1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="65dp"
+            android:layout_marginStart="4dp"
+            android:gravity="end"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -312,7 +325,8 @@
             android:id="@+id/mm2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="65dp"
+            android:layout_marginStart="4dp"
+            android:gravity="end"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -399,7 +413,8 @@
             android:id="@+id/mm3"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="65dp"
+            android:layout_marginStart="4dp"
+            android:gravity="end"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -486,7 +501,8 @@
             android:id="@+id/mm4"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="65dp"
+            android:layout_marginStart="4dp"
+            android:gravity="end"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -573,7 +589,8 @@
             android:id="@+id/mm5"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="65dp"
+            android:layout_marginStart="4dp"
+            android:gravity="end"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -660,7 +677,8 @@
             android:id="@+id/mm6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="65dp"
+            android:layout_marginStart="4dp"
+            android:gravity="end"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -669,13 +687,17 @@
     </LinearLayout>
     </LinearLayout>
 
+    <!-- 글씨 시작선 12dp(= 날짜 글씨 시작선). ⚙️는 marginEnd -5dp 로 보이는 아이콘 오른쪽 끝을 8dp(= 표 오른쪽 끝)에 맞춘다.
+         아이콘이 푸터 오른쪽 밖으로 5dp 나가므로 clipChildren=false 가 필요하다. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:paddingStart="4dp"
         android:paddingTop="3dp"
-        android:baselineAligned="false">
+        android:baselineAligned="false"
+        android:clipChildren="false">
 
         <TextView
             android:id="@+id/ftrUpdated"
@@ -715,6 +737,7 @@
             android:id="@+id/hdrSettings"
             android:layout_width="26dp"
             android:layout_height="26dp"
+            android:layout_marginEnd="-5dp"
             android:padding="5dp"
             android:contentDescription="@string/open_settings"
             android:src="@drawable/ic_settings" />
