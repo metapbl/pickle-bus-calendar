@@ -21,8 +21,17 @@ object CalendarRepo {
         val id: Long,
         val displayName: String,
         val accountName: String,
-        val primary: Boolean
+        val accountType: String,
+        val ownerAccount: String,
+        /** 기기가 IS_PRIMARY 열을 주지 않으면 null. */
+        val primary: Boolean?
     )
+
+    /** 구글 계정의 캘린더 계정 종류. */
+    private const val ACCOUNT_TYPE_GOOGLE = "com.google"
+
+    /** 삼성 캘린더 앱이 공휴일·법정기념일·절기와 세시풍속을 넣는 기기 안 계정. */
+    private const val ACCOUNT_NAME_SAMSUNG_HOLIDAY = "local.samsungholiday"
 
     class DayData {
         var shift: String? = null
@@ -46,38 +55,89 @@ object CalendarRepo {
             CalendarContract.Calendars._ID,
             CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
             CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.ACCOUNT_TYPE,
+            CalendarContract.Calendars.OWNER_ACCOUNT,
             CalendarContract.Calendars.IS_PRIMARY
         )
         val list = mutableListOf<CalendarInfo>()
         context.contentResolver.query(
             CalendarContract.Calendars.CONTENT_URI, projection, null, null, null
         )?.use { c ->
+            fun idx(column: String): Int = c.getColumnIndex(column)
+            fun str(column: String): String {
+                val i = idx(column)
+                return if (i >= 0) c.getString(i) ?: "" else ""
+            }
+            val primaryCol = idx(CalendarContract.Calendars.IS_PRIMARY)
             while (c.moveToNext()) {
                 list.add(
                     CalendarInfo(
-                        id = c.getLong(0),
-                        displayName = c.getString(1) ?: "",
-                        accountName = c.getString(2) ?: "",
-                        primary = c.getInt(3) == 1
+                        id = c.getLong(idx(CalendarContract.Calendars._ID)),
+                        displayName = str(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
+                        accountName = str(CalendarContract.Calendars.ACCOUNT_NAME),
+                        accountType = str(CalendarContract.Calendars.ACCOUNT_TYPE),
+                        ownerAccount = str(CalendarContract.Calendars.OWNER_ACCOUNT),
+                        primary = if (primaryCol >= 0) c.getInt(primaryCol) == 1 else null
                     )
                 )
             }
         }
         return list.sortedWith(
-            compareByDescending<CalendarInfo> { it.primary }.thenBy { it.displayName.lowercase() }
+            compareByDescending<CalendarInfo> { it.primary == true }
+                .thenBy { it.displayName.lowercase() }
         )
     }
 
-    /** 한 번도 고른 적이 없을 때의 기본값 — 기본 캘린더(보통 구글 계정 기본 캘린더). */
-    fun defaultCalendarIds(context: Context): Set<Long> {
+    /**
+     * 설정 화면에 보여 줄 캘린더 — ① 구글 계정의 기본 캘린더 1개와
+     * ② 삼성 공휴일 계정(`local.samsungholiday`)의 공휴일·법정기념일·절기와 세시풍속.
+     *
+     * 공개 저장소이므로 계정 이름(이메일 주소)을 코드에 넣지 않고, 기기의 `CalendarContract` 표준 속성만 본다.
+     * 조건에 맞는 캘린더가 하나도 없는 기기(비구글·비삼성)에서는 목록이 비지 않도록 전체를 그대로 보여 준다.
+     */
+    fun visibleCalendars(context: Context): List<CalendarInfo> {
         val all = calendars(context)
-        val primary = all.filter { it.primary }.map { it.id }.toSet()
-        if (primary.isNotEmpty()) return primary
-        return all.map { it.id }.toSet()
+        val wanted = all.filter { isWanted(it) }
+        return if (wanted.isNotEmpty()) wanted else all
     }
 
-    fun selectedCalendarIds(context: Context): Set<Long> =
-        ShiftConfig.calendarIds(context) ?: defaultCalendarIds(context)
+    private fun isWanted(cal: CalendarInfo): Boolean = isSamsungHoliday(cal) || isGoogleDefault(cal)
+
+    /** 기기에 조건에 맞는 캘린더가 있어 목록을 실제로 걸렀는지. (fallback 이면 false) */
+    fun isListFiltered(context: Context): Boolean = calendars(context).any { isWanted(it) }
+
+    private fun isSamsungHoliday(cal: CalendarInfo): Boolean =
+        cal.accountName.equals(ACCOUNT_NAME_SAMSUNG_HOLIDAY, ignoreCase = true)
+
+    /** 구글 계정의 기본 캘린더. 구독(그룹) 캘린더·기기 로컬 캘린더·다른 계정 캘린더는 뺀다. */
+    private fun isGoogleDefault(cal: CalendarInfo): Boolean {
+        if (!cal.accountType.equals(ACCOUNT_TYPE_GOOGLE, ignoreCase = true)) return false
+        if (!cal.accountName.contains("@")) return false
+        cal.primary?.let { return it }
+        // IS_PRIMARY 열이 없는 기기 — 구독(그룹) 캘린더가 아니면 계정의 기본 캘린더로 본다.
+        val owner = cal.ownerAccount
+        return owner.isEmpty() || owner == cal.accountName || !owner.contains("@group.")
+    }
+
+    /** 한 번도 고른 적이 없을 때의 기본값 — 보여 주는 캘린더(구글 기본 + 삼성 공휴일 3종) 전부. */
+    fun defaultCalendarIds(context: Context): Set<Long> {
+        val visible = visibleCalendars(context)
+        val wanted = visible.filter { isWanted(it) }.map { it.id }.toSet()
+        if (wanted.isNotEmpty()) return wanted
+        return visible.map { it.id }.toSet()
+    }
+
+    /**
+     * 실제로 읽을 캘린더 id — 저장된 선택값에서 지금 보여 주지 않는 캘린더를 덜어 낸다.
+     * (v1.0.4 이전에 저장된 id 나 목록에 없는 id 가 조회에 남지 않도록)
+     */
+    fun selectedCalendarIds(context: Context): Set<Long> {
+        val visibleIds = visibleCalendars(context).map { it.id }.toSet()
+        val stored = ShiftConfig.calendarIds(context) ?: return defaultCalendarIds(context)
+        val kept = stored.filter { visibleIds.contains(it) }.toSet()
+        if (kept.isNotEmpty() || stored.isEmpty()) return kept
+        return defaultCalendarIds(context)
+    }
 
     /** [from, to] 7일치를 날짜별로 묶어 돌려준다. */
     fun dayData(context: Context, from: LocalDate, to: LocalDate): Map<LocalDate, DayData> {
@@ -92,7 +152,7 @@ object CalendarRepo {
         val ids = selectedCalendarIds(context)
         if (ids.isEmpty()) return result
 
-        val holidayIds = calendars(context)
+        val holidayIds = visibleCalendars(context)
             .filter { isHolidayCalendar(it.displayName) }
             .map { it.id }
             .toSet()
