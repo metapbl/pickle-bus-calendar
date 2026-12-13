@@ -32,11 +32,12 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnHire).setOnClickListener { pickHireDate() }
         findViewById<Button>(R.id.btnRefresh).setOnClickListener {
             // 위젯의 `↻` 와 같게, 누르면 회전 아이콘을 650ms 보여 주고 실제 데이터로 다시 그린다.
+            // (v1.1.4: 끝나는 그리기에서 resetScroll = true — 목록이 0번(오늘)에서 새로 시작한다.)
             WidgetUpdater.updateAll(this, spinning = true)
             Toast.makeText(this, R.string.refreshed, Toast.LENGTH_SHORT).show()
             render()
             android.os.Handler(mainLooper).postDelayed(
-                { WidgetUpdater.updateAll(applicationContext, spinning = false) },
+                { WidgetUpdater.updateAll(applicationContext, spinning = false, resetScroll = true) },
                 REFRESH_SPIN_MS
             )
         }

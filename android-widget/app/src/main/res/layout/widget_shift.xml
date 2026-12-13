@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.1.0: 가운데 7행 고정 표를 ListView(widgetList) 로 바꿔, 오늘 기준 30일 전 ~ 30일 후(61일)를
-     위아래로 넘겨 볼 수 있게 했다. 한 행의 모양은 item_widget_day.xml 이고 v1.0.9 의 7일 표 한 줄과 같다.
+<!-- v1.1.0: 가운데 7행 고정 표를 ListView(widgetList) 로 바꿔, 오늘부터 30일 후(31일)를
+     위아래로 넘겨 볼 수 있게 했다 (v1.1.4 에서 범위를 오늘 ~ 30일 후로 바꿈). 한 행의 모양은 item_widget_day.xml 이고 v1.0.9 의 7일 표 한 줄과 같다.
      머리말(12월 · 잔여 연차)과 꼬리말(HH:mm 기준 · ↻ · ⚙️)은 목록 밖에 고정으로 남는다.
 
      v1.0.3: 4글자 근무명(단축휴일·무급휴일)과 10.1(토) 같은 달 바뀜 날짜가 잘리지 않도록
@@ -68,8 +68,8 @@
         android:layout_height="1dp"
         android:background="@color/divider" />
 
-    <!-- 오늘 기준 30일 전 ~ 30일 후(61일). 행은 item_widget_day.xml, 데이터는 ShiftWidgetService 가 채운다.
-         기본 위치는 오늘(인덱스 30) — WidgetUpdater 가 setScrollPosition 으로 잡는다.
+    <!-- 오늘 ~ 30일 후(31일). 행은 item_widget_day.xml, 데이터는 ShiftWidgetService 가 채운다.
+         오늘이 인덱스 0 이라 기본 위치가 곧 오늘이다(v1.1.4) — WidgetUpdater 가 setScrollPosition(0) 을 함께 넣는다.
          행 사이 구분선은 없애고(divider=@null), 스크롤바는 감춰 표처럼 보이게 한다.
 
          v1.1.3: 루트의 clipChildren=false 때문에 목록의 밑동(8번째 행)이 푸터 위로 삐져나와

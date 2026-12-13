@@ -1,7 +1,7 @@
 # 📱 근무표 2×3 위젯 (Android · Kotlin)
 
 기기에 이미 들어 있는 캘린더(**구글 캘린더 포함**, 안드로이드 내장 `CalendarContract`)를 읽어,
-**오늘 기준 30일 전 ~ 30일 후(총 61일)** 의 근무와 메모를 `2×3` 홈 화면 위젯에 보여 주고, 위아래로 넘겨 볼 수 있습니다.
+**오늘부터 30일 후(총 31일)** 의 근무와 메모를 `2×3` 홈 화면 위젯에 보여 주고, 위아래로 넘겨 볼 수 있습니다.
 같은 저장소의 미니앱(`../index.html`, 교대 근무표)과 **같은 연차 계산식**과 **같은 근무 색**을 씁니다.
 
 ## 위젯
@@ -10,23 +10,24 @@
 - **시스템 라이트/다크 모드 자동** (v1.1.1) — 다크는 `#14181D` 톤 그대로, 라이트는 미니앱 `토널 플랫` 라이트 톤(`#FFFFFF` 카드 · `#F3F5F7` 바탕 · `#111827` 먹색 글씨 · `#16A34A` 초록 포인트). 색은 모두 `res/values/colors.xml`(라이트) · `res/values-night/colors.xml`(다크)에 있고 레이아웃·drawable·Kotlin(`Context.getColor`)이 같은 이름을 씁니다
 - 둥근 모서리 `22dp`
 - 헤더 — `{M}월`(`17.5sp`, 왼쪽) · `잔여 연차 {N}일`(우측 정렬, 글자 `10.5sp` · 숫자만 `13.5sp` 굵게 `@color/leave_num`, 입사일 미설정이면 `입사일 설정`)
-- 가운데 **61일 목록**(`ListView`, 세로 스크롤) — **오늘 기준 30일 전 ~ 30일 후**, 오늘은 인덱스 `30`
+- 가운데 **31일 목록**(`ListView`, 세로 스크롤) — **오늘 ~ 오늘의 30일 후**, **오늘은 인덱스 `0`** (v1.1.4)
   - 한 행은 **최대 두 줄**(`item_widget_day.xml`) — 메모가 없으면 한 줄
   - 1행: 고정폭 날짜 `54dp`(`12(토)` `16sp` + `(토)` `12.5sp`, 1일만 `M.D`) + 원색 세로 막대 `2×14dp` + 근무명 `16sp`
   - 2행: 메모 `11.5sp` `@color/memo`, 한 줄 말줄임(`maxLines="1"`·`ellipsize="end"`). `13(일)` 시작선부터 오른쪽 끝까지
     한 줄 전체를 쓰되 `gravity="center_horizontal"` 로 가운데 정렬 — 짧은 메모는 가운데에 놓이고, 길면 왼쪽 끝까지 채웁니다.
     **메모가 없는 날은 이 줄을 `GONE`** 으로 감춰 한 줄 높이만 씁니다(v1.1.1)
   - **한 화면에 7일(7행)** (v1.1.1 · 높이 출처 v1.1.3) — 행 높이는 `(위젯 높이 − 69dp) ÷ 7` 로 계산해 `RemoteViews.setViewLayoutHeight`(Android 12+)로 넣습니다.
-    위젯을 키우거나 줄여도 7행이 화면을 꼭 채우고, 나머지 54일은 위아래로 넘겨 봅니다. 위젯이 아주 낮으면(7×`34dp` 가 안 나오면) `34dp` 로 고정됩니다
+    위젯을 키우거나 줄여도 7행이 화면을 꼭 채우고, 나머지 24일은 위아래로 넘겨 봅니다. 위젯이 아주 낮으면(7×`34dp` 가 안 나오면) `34dp` 로 고정됩니다
     - 높이 기준(v1.1.3): 삼성 One UI 세로 홈 화면은 `OPTION_APPWIDGET_MIN_HEIGHT` 가 실제 높이보다 작게 오기 때문에,
       **세로 모드에서는 `OPTION_APPWIDGET_MAX_HEIGHT`, 가로 모드에서는 `MIN_HEIGHT`** 를 씁니다. 소수점 아래는 버려 8번째 행이 반쯤 걸치지 않습니다.
     - 목록은 `clipChildren`·`clipToPadding` 이 `true` 인 `FrameLayout` 안에 있어 **푸터 영역을 절대 침범하지 않습니다**(v1.1.3).
-  - 기본 스크롤 위치는 **오늘**(`RemoteViews.setScrollPosition(…, 30)`, Android 12+). 위로 넘기면 지난 30일, 아래로 넘기면 앞으로 30일
-  - **오늘 복귀** — 처음 놓을 때 · 30분 주기·자정·날짜 변경 갱신 · `↻` 새로고침이 끝날 때 모두 **오늘이 목록 1번**으로 돌아옵니다.
-    목록 데이터가 비어 있을 때는 스크롤 위치가 먹지 않으므로, 갱신할 때 `markScrollToToday` 로 표시만 해 두고,
-    목록을 채우는 쪽(`ShiftWidgetFactory.onDataSetChanged()`)이 **`CalendarContract` 61일 조회를 마친 직후** 표시를 한 번 소비해
-    **`setScrollPosition` 만 담은 부분 갱신**(`partiallyUpdateAppWidget`)을 **150ms · 500ms 두 번** 예약합니다(v1.1.3).
-    이 부분 갱신에는 `setRemoteAdapter` 가 없어 목록이 다시 만들어지지 않으므로, 몇 번을 다시 잡아도 무한 새로고침 루프가 생기지 않습니다
+  - 기본 스크롤 위치는 **오늘**(`RemoteViews.setScrollPosition(0)`, Android 12+). 목록의 첫 행이 오늘이라 위로는 더 올라갈 것이 없고, 아래로 넘기면 앞으로 30일
+  - **오늘 복귀 (v1.1.4)** — **오늘이 목록 인덱스 0** 이라, 런처가 목록(`ListView`)을 기본 위치(0번)에서 열면 그대로 **오늘이 1번**입니다.
+    v1.1.2·v1.1.3 의 지연 스크롤 보정(`markScrollToToday`·`consumeScrollToToday`·`scheduleScrollOnly`·
+    `partiallyUpdateAppWidget`)은 **모두 걷어 냈습니다** — 오늘이 0번이면 보정할 것이 없고, 삼성 One UI 런처가 어떤 타이밍에 목록을 열어도 결과가 같습니다.
+  - `↻` 새로고침은 **확실히 0번(오늘)에서 새로 시작**합니다 — 목록 인텐트의 data URI 에 `refreshNonce` 를 붙여(`shiftwidget://list/{위젯 id}/{행 높이}/{nonce}`),
+    런처가 기존 어댑터의 스크롤 위치를 물려받지 않고 새 공장(`RemoteViewsFactory`)을 만들게 합니다.
+    30분 주기·자정·날짜 변경 갱신에서는 nonce 를 올리지 않아 **목록이 다시 만들어지지 않습니다**(불필요한 깜빡임 없음)
 - 푸터(목록 아래 한 줄, 고정) — 마지막 갱신 시각 `{HH:mm} 기준`(`9.5sp`, `@color/footer_time`) · `↻`(아이콘 `16dp`·터치 영역 `26dp`, 누르면 `650ms` 동안 돌며 새로고침 후 오늘 위치로) · `⚙️`(아이콘 `16dp`·터치 영역 `26dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
 - 날짜 색: 일요일·공휴일 `@color/date_sun`(다크 `#FF6B78` / 라이트 `#DC2626`), 토요일 `@color/date_sat`(다크 `#4D8EFF` / 라이트 `#2563EB`), 평일 `@color/date_text`
 - 오늘 행: 다크는 은은한 파랑 바탕 + 왼쪽 `2dp` 파랑 선, 라이트는 연한 초록 바탕 + `#16A34A` 선 (`@color/row_today_bg`·`@color/row_today_line`)
@@ -75,7 +76,7 @@ periodRange(py)     = [py 년 기념일, (py+1) 년 기념일 - 1일]
    <https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk>
    (또는 Actions 실행 화면의 `shift-widget-debug-apk` 아티팩트)
    Release 자산 이름은 워크플로가 올리는 `shift-widget-debug.apk` 그대로이고,
-   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.3.apk` 로 이름 붙였습니다(내용은 같은 빌드).
+   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.4.apk` 로 이름 붙였습니다(내용은 같은 빌드).
 2. APK를 열어 설치 — "출처를 알 수 없는 앱 설치" 허용이 필요할 수 있습니다.
 3. 앱을 열어 **캘린더 권한 허용** → 읽을 캘린더 선택 → **입사일** 선택.
 4. 홈 화면을 길게 눌러 **위젯 → 근무표 2×3** 을 추가합니다.
@@ -93,6 +94,20 @@ APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secr
 (좌우 여백 `11dp→8dp`, 날짜칸 `56dp→54dp`, 막대 앞뒤 여백 `4+6dp→3+4dp` → 근무명 칸이 `46.5dp→57.5dp`로 넓어져
 4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
 `잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
+
+**v1.1.4** — **목록 범위를 `오늘 ~ 30일 후`(총 31일)로 바꿔, 오늘이 늘 목록 1번에 오게 했습니다.**
+삼성 One UI 런처는 위젯의 `ListView` 를 **늘 인덱스 0** 에서 엽니다. v1.1.3 까지는 오늘이 인덱스 30 이라
+"목록을 연 뒤에 오늘로 스크롤을 옮기는" 지연 보정이 필요했고, 조회·바인딩 타이밍에 따라 맨 위(30일 전)에서 시작하는 일이 남아 있었습니다.
+오늘을 **인덱스 0** 으로 옮기면 어떤 타이밍에 열려도 **오늘이 1번**입니다.
+
+- `CalendarRepo` — `DAYS_BEFORE = 0` · `DAYS_AFTER = 30` · `TOTAL_DAYS = 31` · `TODAY_INDEX = 0`.
+  목록은 **오늘 ~ 30일 후**이고 지난 날짜는 목록에 없습니다(잔여 연차 계산은 그대로 주기 전체를 캘린더에서 읽습니다).
+- `WidgetUpdater` — 지연 스크롤 장치(`markScrollToToday`·`consumeScrollToToday`·`scheduleScrollOnly`·
+  `applyScrollToToday`·`partiallyUpdateAppWidget`·핸들러 예약)를 **모두 삭제**했습니다. 그리는 경로에는 `setScrollPosition(0)` 만 남습니다.
+- `WidgetUpdater.updateAll(context, spinning, resetScroll)` — `resetScroll = true` 일 때만 `refreshNonce` 를 올려
+  목록 인텐트(data URI)가 달라지게 합니다. `ShiftWidgetProvider` 는 `↻` 가 끝난 그리기에서만 이 값을 켭니다.
+- `ShiftWidgetService` — `onDataSetChanged()` 는 **데이터를 읽기만** 합니다(v1.1.2 규칙 유지). 목록은 31행(`getCount()`).
+- 행 높이(한 화면 7행 · 세로는 `MAX_HEIGHT` 기준) · `FrameLayout(clipChildren)` 로 푸터 겹침 방지 · 내장 공휴일 · 라이트/다크는 v1.1.3 그대로입니다.
 
 **v1.1.3** — **위젯 기본 위치를 오늘(1번)로 확실히 잡습니다.**
 v1.1.2 는 루프를 멈췄지만, 갱신 직후 **고정 350ms** 뒤에 `setScrollPosition(30)` 을 담은 부분 갱신을 보냈습니다.
@@ -188,7 +203,8 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 ## 알려진 한계
 
 - **목록 기본 위치**와 **행 높이 고정**은 `RemoteViews.setScrollPosition`·`setViewLayoutHeight` 로 잡기 때문에 **Android 12(API 31) 이상**에서만 동작합니다.
-  Android 11 이하에서는 목록이 맨 위(30일 전)에서 시작하고, 행 높이는 레이아웃의 `minHeight`·내용 높이를 따릅니다.
+  Android 11 이하에서는 `setScrollPosition` 이 없어도 **목록 첫 행이 오늘이라 그대로 오늘에서 시작**하고(v1.1.4),
+  행 높이는 레이아웃의 `minHeight`·내용 높이를 따릅니다.
 - **라이트/다크 자동 전환**은 `@color` 리소스를 런처가 다시 읽어 반영합니다. 일부 런처는 테마가 바뀌어도 위젯을 곧바로 다시 그리지 않을 수 있어,
   `CONFIGURATION_CHANGED` 를 받으면 다시 그리도록 해 두었습니다(안드로이드 8+ 는 이 방송을 매니페스트 리시버로 보내지 않을 수 있습니다).
 - 캘린더 변경 알림(`PROVIDER_CHANGED`)은 안드로이드 버전에 따라 앱에 전달되지 않을 수 있습니다.
@@ -206,8 +222,8 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 |---|---|
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetProvider.kt` | 위젯 리시버(갱신·새로고침·자정) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
-| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), 오늘 위치 표시·부분 갱신(150·500ms), 연차 요약 |
-| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 61일 목록 `RemoteViewsService`·`RemoteViewsFactory` — `onDataSetChanged()` 는 읽은 뒤 오늘 위치 예약만 (v1.1.3) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), `setScrollPosition(0)`, `↻` nonce, 연차 요약 (v1.1.4) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 31일 목록 `RemoteViewsService`·`RemoteViewsFactory` — `onDataSetChanged()` 는 읽기만 (v1.1.4) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·메모 그리기 (v1.1.0) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 · 내장 공휴일(`assets/holidays.json`) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
