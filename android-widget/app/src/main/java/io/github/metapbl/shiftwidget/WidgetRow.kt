@@ -14,7 +14,8 @@ import java.time.LocalDate
  *   평일 `@color/date_text` — 라이트/다크 값은 res/values · res/values-night 가 정한다(v1.1.1)
  * - 근무 막대: 근무 이름별 원색 2×14dp (근무가 없는 날은 감춤)
  * - 근무명: 이름별 글자색 16sp (다크는 흰색 쪽으로, 라이트는 먹색 쪽으로 섞는다)
- * - 2행 메모: `· A · B` 11.5sp 전체 폭 가운데 정렬, 한 줄 말줄임 (없으면 GONE 으로 한 줄 높이)
+ * - 2행 메모: `· A · B` 11.5sp 전체 폭 가운데 정렬, 한 줄 말줄임.
+ *   메모가 없는 날도 이 자리(14dp)를 비워 둔다(INVISIBLE) — 모든 행의 1행 세로 위치를 같게 하기 위해서다(v1.1.7)
  * - 오늘 행: 둥근 바탕(@drawable/bg_row_today, 8dp)만 — 테두리·왼쪽 강조선 없음(v1.1.6)
  */
 internal object WidgetRow {
@@ -58,8 +59,10 @@ internal object WidgetRow {
         views.setTextColor(R.id.wk, ShiftCatalog.textColor(context, shift))
 
         val memos = cell?.memos ?: emptyList()
-        // 메모가 없는 날은 2행을 감춰 한 줄 높이만 차지하게 한다(v1.1.1).
-        views.setViewVisibility(R.id.mm, if (memos.isEmpty()) View.GONE else View.VISIBLE)
+        // v1.1.7 — 메모가 없는 날은 2행을 GONE 이 아니라 INVISIBLE 로 둔다.
+        // 자리(14dp)는 늘 차지하므로 행 내용 높이가 메모 유무와 상관없이 같고, 모든 행의
+        // `날짜 | 근무명`(1행) 세로 위치가 1px 오차 없이 일치한다(레이아웃 주석 참고).
+        views.setViewVisibility(R.id.mm, if (memos.isEmpty()) View.INVISIBLE else View.VISIBLE)
         views.setTextViewText(
             R.id.mm,
             if (memos.isEmpty()) "" else "· " + memos.joinToString(" · ")
