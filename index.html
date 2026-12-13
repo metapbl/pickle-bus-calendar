@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.30 (2026-12-13): 웹뷰의 가로채기 차단 강화 — v1.3.29 에서도 손가락이 8px 안쪽 움직일 때
+     앱 네이티브 뒤로가기 제스처가 먼저 잡는 일이 간헐적으로 있었다.
+     · 달력 판(`.view[data-view="cal"]`)과 `#grid` 양쪽에 `touch-action:pan-y` — 수평 팬을 두 겹으로 막고 세로 스크롤은 그대로.
+     · 스와이프 시작 범위: 왼쪽 56px 미만(`sx < 56`)과 오른쪽 끝 36px(`sx > innerWidth - 36`)은 OS/앱 제스처에 양보하고,
+       그 안쪽에서 시작한 터치만 추적한다.
+     · `touchmove`(`{passive:false}`)에서 `|dx| >= 2` 이고 `|dx| > |dy|` 인 첫 순간 바로 `preventDefault()` + `stopPropagation()`
+       — Chromium `InputRouter` 가 첫 touchmove 에서 `requestDisallowInterceptTouchEvent(true)` 를 올려 앱이 가로채지 못한다.
+       세로 이동(`|dy| >= |dx|`)에는 부르지 않아 스크롤은 그대로.
+     · 손을 뗄 때 판정(`|dx| >= 48` · `|dx| > |dy|*1.4` · 0.6초 이내)은 v1.3.29 그대로.
+     · 바뀐 것은 위 갈래·이 주석·APP_VER 뿐. 레이아웃·색·계산·저장값은 v1.3.29 그대로. -->
 <!-- v1.3.29 (2026-12-13): 앱 위젯·웹뷰의 가장자리 스와이프(뒤로가기·닫기) 제스처와의 충돌 방지 —
      달력에서 달을 넘기려고 손가락을 옆으로 그으면 앱이 닫히던 문제.
      · `#grid` 에 `touch-action:pan-y` — 이 판에서 브라우저/WebView 가 수평 팬을 잡지 않는다(세로 스크롤은 그대로).
@@ -501,6 +511,8 @@ nav.seg .bdg.zero{display:none}
 .dow span{text-align:center;font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.2px;line-height:1.2}
 .dow span:first-child{color:var(--sun)}
 .dow span:last-child{color:var(--sat)}
+/* v1.3.30: 달력 판 전체(포커스 카드·연월 바·요일·칸)에서도 브라우저/WebView 가 수평 팬을 잡지 않는다 — #grid 와 두 겹. 세로 스크롤은 그대로 */
+.view[data-view="cal"]{touch-action:pan-y}
 /* v1.3.29: 이 판 위에서는 브라우저/WebView 가 수평 팬(가장자리 뒤로가기·닫기)을 잡지 않게 — 세로 팬은 그대로 허용 */
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,var(--cellh));
   grid-auto-rows:var(--cellh);gap:2px;touch-action:pan-y}
@@ -1412,7 +1424,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.29";
+  var APP_VER = "v1.3.30";
   /* 모닝콜 시각 앞 알람 아이콘(SVG · 12그리드) */
   var ALARM_SVG = '<svg class="ic-alarm" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6.6" r="4.1" stroke="currentColor" stroke-width="1.2"/><path d="M6 4.5v2.3l1.6 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.4 2.1 4 3.4M9.6 2.1 8 3.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';
   var GROUP_GAP = 0;   /* 도넛 그룹 사이 각 간격(svg 단위, 100 = 링 지름) */
@@ -3269,7 +3281,9 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
      달이 넘어간다 — 오른쪽→왼쪽 = 다음 달, 왼쪽→오른쪽 = 이전 달(스위치 화살표와 같은 goMonth).
      세로 스크롤과 칸 탭은 건드리지 않는다: 스와이프가 인정된 직후의 click 한 번만 삼킨다.
      v1.3.29: 시작 X 40px 미만은 화면 가장자리 뒤로가기 제스처에 양보하고, 40px 이상에서 수평 이동이
-     확인되면 preventDefault 로 WebView 자체의 수평 스와이프(닫기)를 막는다. */
+     확인되면 preventDefault 로 WebView 자체의 수평 스와이프(닫기)를 막는다.
+     v1.3.30: 양보 범위를 왼쪽 56px·오른쪽 끝 36px 로 넓히고, 그 안쪽에서는 |dx| >= 2 이고 |dx| > |dy| 인
+     첫 touchmove 에서 바로 preventDefault + stopPropagation — 앱이 가로챌 틈을 남기지 않는다. */
   var swBlockUntil = 0;
   function swBlockClick(){
     if (swBlockUntil && Date.now() <= swBlockUntil){ swBlockUntil = 0; return true; }
@@ -3280,7 +3294,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     var g = document.getElementById("grid");
     if (!g) return;
     var MINDPX = 48, RATIO = 1.4, MAXMS = 600;
-    var EDGEX = 40;                                    /* v1.3.29: 시작 X 40px 미만은 가장자리 제스처에 양보 */
+    var EDGE_L = 56, EDGE_R = 36;                      /* v1.3.30: 왼쪽 56px·오른쪽 끝 36px 은 OS/앱 제스처에 양보 */
     var tx = 0, ty = 0, tt = 0, tLive = false;         /* 터치 한 손가락 */
     var mx = 0, my = 0, mt = 0, mLive = false;         /* 마우스 끌기 */
     function swipeGo(dx, dy, dur){
@@ -3300,17 +3314,21 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       if (ev.touches.length !== 1){ tLive = false; return; }
       var t = ev.touches[0];
       tx = t.clientX; ty = t.clientY; tt = Date.now();
-      tLive = (tx >= EDGEX);                           /* v1.3.29: 가장자리에서 시작했으면 스와이프를 시작하지 않는다 */
+      tLive = (tx >= EDGE_L && tx <= window.innerWidth - EDGE_R);  /* v1.3.30: 가장자리에서 시작했으면 스와이프를 시작하지 않는다 */
     }, { passive: true });
-    /* v1.3.29: passive:false — 가장자리에서 시작하지 않은 수평 스와이프는 preventDefault 로
-       WebView 자체의 수평 스와이프(닫기)를 막는다. 세로 이동(|dy| >= |dx|)에는 부르지 않아 스크롤은 그대로. */
+    /* v1.3.30: passive:false — 수평 이동이 2px 만 넘어도 그 첫 touchmove 에서 바로 preventDefault + stopPropagation.
+       Chromium InputRouter 가 이 시점에 requestDisallowInterceptTouchEvent(true) 를 올려 앱 네이티브 제스처가
+       가로채지 못한다. 세로 이동(|dy| >= |dx|)에는 부르지 않아 스크롤은 그대로. */
     g.addEventListener("touchmove", function(ev){
       if (tLive && ev.touches.length !== 1) tLive = false;
       if (!tLive) return;
       var t = ev.touches[0];
       if (!t) return;
       var dx = t.clientX - tx, dy = t.clientY - ty;
-      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) && ev.cancelable) ev.preventDefault();
+      if (Math.abs(dx) >= 2 && Math.abs(dx) > Math.abs(dy)){
+        if (ev.cancelable) ev.preventDefault();
+        ev.stopPropagation();
+      }
     }, { passive: false });
     g.addEventListener("touchend", function(ev){
       if (!tLive) return;
