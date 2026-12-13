@@ -28,6 +28,7 @@
     <string name="widget_hire_unset">입사일 설정</string>
     <string name="widget_need_permission">권한 필요</string>
     <string name="open_settings">설정 열기</string>
+    <string name="widget_updated_at">%1$s 기준</string>
 
     <string name="footer">연차 계산은 근로기준법 60조 기준(1년 미만 0일, 1년 15일, 이후 2년마다 1일, 최대 25일)입니다. 근무일은 캘린더 일정 제목이 - 로 시작하는 날이고, -연차·-연차휴가 일정을 그 연차 주기의 사용 일수로 셉니다.</string>
 
