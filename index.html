@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.28 (2026-12-13): 달력 좌우 스와이프로 이전/다음 달 — 달력 칸 위에서 한 손가락(또는 마우스)으로
+     좌우 48px 이상, 세로 이동의 1.4배를 넘게, 0.6초 안에 그으면 달이 넘어간다(오른쪽→왼쪽 = 다음 달, 왼쪽→오른쪽 = 이전 달).
+     · 위 조건을 모두 만족할 때만 goMonth 를 부르고, 스와이프가 인정된 직후의 click 한 번만 삼킨다 —
+       칸 탭(포커스 이동·상세 팝업)과 세로 스크롤은 그대로다. 두 손가락 이상·0.6초 넘는 느린 끌기는 아무 일도 하지 않는다.
+     · 바뀐 것은 이 스와이프 모듈·grid click 앞 1줄·이 주석·APP_VER 뿐. 레이아웃·색·나머지 기능·저장값은 v1.3.27 그대로. -->
 <!-- v1.3.27 (2026-12-13): 연·월 스위치와 포커스 카드 화살표를 같은 손가락 크기(18×27)로 · 글자 버튼 눌림 영역 축소
      · `.sw` 에 `justify-content:space-between` — 좌우 화살표는 양 끝, `2026년`·`12월` 은 가운데.
        `.sw .lab` 은 `flex:1 1 auto` → `flex:0 0 auto; padding:4px 6px` 로 바꿔, 화살표 사이 빈 여백이 아니라
@@ -141,9 +146,9 @@
      · `미니앱 수정하기` prompt 문구를 제목에 맞춰 한 줄 `캘린더 미니앱을 수정하고 싶습니다.` 로 바꿈
      · 헤더 글자 크기는 v1.3.13 의 -2px 그대로(이름 11.8 / 님·인사말 9.8) -->
 <!-- v1.3.13 (2026-12-11): 상단 헤더 9안-c + 이름 설정 + prompt 줄바꿈 수정 —
-     · 헤더 — 좌 `🚌 캘린더`(22px/800, '입사 2016년 09월 10일'은 화면에서 뺌) · 가운데 2행
+     · 헤더 — 좌 `🚌 캘린더`(22px/800, '입사일'은 화면에서 뺌) · 가운데 2행
        (이름 11.8px/800 + 님 9.8px/400 · 인사말 9.8px/400, 제목과 근속 사이 정중앙) ·
-       우 2행(`10년 3개월` / `5호봉`, .tn/.hb) · 끝 `🌙` · 헤더 높이 ~40px 그대로
+       우 2행(`N년 N개월` / `N호봉`, .tn/.hb) · 끝 `🌙` · 헤더 높이 ~40px 그대로
      · 인사말 윗부분이 잘리지 않게 .say 의 line-height 를 1.33배로 넉넉히, 잘라내는 상자(overflow:hidden) 없음
      · 설정·관리 카드에 `이름` 입력칸 — localStorage(userName, 기본 사용자), 타이핑 즉시 저장·헤더 반영
      · `미니앱 수정하기` prompt — %0A(글자로 노출)와 &#10;(줄바꿈 → 앱이 링크를 버림) 둘 다 안 돼서
@@ -265,7 +270,7 @@ header.top{
 }
 /* v1.3.13: 상단 헤더 9안-c — 9안-b(이름 13.8 · 님/인사말 11.8)를 2px 줄인 판.
    좌 `🚌 캘린더`(22px/800) · 가운데 2행(이름 11.8/800 + 님 9.8/400 · 인사말 9.8/400) ·
-   우 `10년 3개월`/`5호봉` 2행 · 끝 `🌙`. 한 줄(~40px) 안에서 양쪽 두 줄의 줄 상자를 같게 맞춘다. */
+   우 `N년 N개월`/`N호봉` 2행 · 끝 `🌙`. 한 줄(~40px) 안에서 양쪽 두 줄의 줄 상자를 같게 맞춘다. */
 .topline{display:flex;align-items:center;gap:8px}
 /* 가운데 블록 — 제목 오른쪽과 근속 블록 왼쪽 사이의 남는 폭을 flex:1 로 다 차지하고
    그 안에서 두 줄을 가운데 정렬한다. 그래서 두 블록 사이의 정중앙에 선다(9안-b와 같은 방식). */
@@ -1399,7 +1404,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.27";
+  var APP_VER = "v1.3.28";
   /* 모닝콜 시각 앞 알람 아이콘(SVG · 12그리드) */
   var ALARM_SVG = '<svg class="ic-alarm" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6.6" r="4.1" stroke="currentColor" stroke-width="1.2"/><path d="M6 4.5v2.3l1.6 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.4 2.1 4 3.4M9.6 2.1 8 3.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';
   var GROUP_GAP = 0;   /* 도넛 그룹 사이 각 간격(svg 단위, 100 = 링 지름) */
@@ -3231,6 +3236,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
 
   /* 달력 칸: 포커스 없으면 포커스 이동, 이미 포커스면 상세 */
   document.getElementById("grid").addEventListener("click", function(ev){
+    /* v1.3.28: 스와이프로 달을 넘긴 직후에 따라오는 click 한 번은 칸 탭이 아니다 */
+    if (swBlockClick()) return;
     var b = ev.target.closest ? ev.target.closest("[data-date]") : null;
     if (!b) return;
     var ds = b.getAttribute("data-date");
@@ -3248,6 +3255,65 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     if (ds === FOCUS) openSheet(ds);
     else setFocus(ds);
   });
+
+  /* ---------- v1.3.28: 달력 좌우 스와이프로 이전/다음 달 ----------
+     달력 칸 위에서 손가락(또는 마우스)으로 좌우 48px 이상, 세로 이동의 1.4배 넘게, 0.6초 안에 그으면
+     달이 넘어간다 — 오른쪽→왼쪽 = 다음 달, 왼쪽→오른쪽 = 이전 달(스위치 화살표와 같은 goMonth).
+     세로 스크롤과 칸 탭은 건드리지 않는다: 스와이프가 인정된 직후의 click 한 번만 삼킨다. */
+  var swBlockUntil = 0;
+  function swBlockClick(){
+    if (swBlockUntil && Date.now() <= swBlockUntil){ swBlockUntil = 0; return true; }
+    swBlockUntil = 0;
+    return false;
+  }
+  (function(){
+    var g = document.getElementById("grid");
+    if (!g) return;
+    var MINDPX = 48, RATIO = 1.4, MAXMS = 600;
+    var tx = 0, ty = 0, tt = 0, tLive = false;         /* 터치 한 손가락 */
+    var mx = 0, my = 0, mt = 0, mLive = false;         /* 마우스 끌기 */
+    function swipeGo(dx, dy, dur){
+      if (dur > MAXMS) return false;                   /* 너무 느린 끌기 */
+      if (Math.abs(dx) < MINDPX) return false;         /* 탭·짧은 끌기 */
+      if (Math.abs(dx) <= Math.abs(dy) * RATIO) return false;    /* 세로 스크롤 */
+      swBlockUntil = Date.now() + 450;
+      var m = (dx < 0) ? view.m + 1 : view.m - 1, y = view.y;
+      if (m < 1){ m = 12; y--; }
+      if (m > 12){ m = 1; y++; }
+      goMonth(y, m);
+      return true;
+    }
+    /* 터치 — 한 손가락일 때만. 두 번째 손가락이 닿으면 그 스와이프는 버린다.
+       (세로 스크롤이 시작되면 브라우저가 pointercancel 을 보내므로 터치는 touchcancel 만 본다) */
+    g.addEventListener("touchstart", function(ev){
+      if (ev.touches.length !== 1){ tLive = false; return; }
+      var t = ev.touches[0];
+      tx = t.clientX; ty = t.clientY; tt = Date.now(); tLive = true;
+    }, { passive: true });
+    g.addEventListener("touchmove", function(ev){
+      if (tLive && ev.touches.length !== 1) tLive = false;
+    }, { passive: true });
+    g.addEventListener("touchend", function(ev){
+      if (!tLive) return;
+      tLive = false;
+      var t = ev.changedTouches && ev.changedTouches[0];
+      if (!t) return;
+      swipeGo(t.clientX - tx, t.clientY - ty, Date.now() - tt);
+    }, { passive: true });
+    g.addEventListener("touchcancel", function(){ tLive = false; }, { passive: true });
+    /* 마우스 끌기 — 터치는 위 touch 경로가 맡고, 여기서는 pointerType mouse 만 */
+    g.addEventListener("pointerdown", function(ev){
+      if (ev.pointerType && ev.pointerType !== "mouse") return;
+      if (ev.button !== 0) return;
+      mx = ev.clientX; my = ev.clientY; mt = Date.now(); mLive = true;
+    });
+    window.addEventListener("pointerup", function(ev){
+      if (!mLive) return;
+      mLive = false;
+      swipeGo(ev.clientX - mx, ev.clientY - my, Date.now() - mt);
+    });
+    window.addEventListener("pointercancel", function(){ mLive = false; });
+  })();
 
   document.getElementById("scrim").addEventListener("click", closeSheet);
   document.getElementById("shClose").addEventListener("click", closeSheet);
