@@ -41,6 +41,13 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
         </receiver>
+
+        <!-- 위젯 가운데 목록(61일)을 채우는 RemoteViewsService (v1.1.0).
+             위젯 호스트만 바인딩하며, 앱 밖에서는 열지 않는다. -->
+        <service
+            android:name=".ShiftWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
     </application>
 
 </manifest>

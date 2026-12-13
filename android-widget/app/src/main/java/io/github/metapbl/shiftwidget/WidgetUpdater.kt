@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -14,7 +15,6 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
 import android.widget.RemoteViews
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -29,45 +29,13 @@ data class LeaveSummary(
 )
 
 /**
- * 2×3 위젯 한 장을 그린다. 오늘부터 7일을 같은 높이의 두 줄(근무 / 메모)로 보여 준다.
+ * 2×3 위젯 한 장을 그린다 (v1.1.0).
+ * - 머리말·꼬리말은 여기서 그리고, 가운데 목록(오늘 기준 30일 전 ~ 30일 후, 61일)은
+ *   `ListView` + [ShiftWidgetService] 가 채운다.
+ * - 목록의 기본 위치는 오늘(인덱스 [CalendarRepo.TODAY_INDEX]) 이다.
  */
 object WidgetUpdater {
 
-    private const val DAYS = 7
-
-    private val ROW_IDS = intArrayOf(
-        R.id.row0, R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5, R.id.row6
-    )
-    private val LINE_IDS = intArrayOf(
-        R.id.tline0, R.id.tline1, R.id.tline2, R.id.tline3,
-        R.id.tline4, R.id.tline5, R.id.tline6
-    )
-    private val NUM_IDS = intArrayOf(
-        R.id.dnum0, R.id.dnum1, R.id.dnum2, R.id.dnum3,
-        R.id.dnum4, R.id.dnum5, R.id.dnum6
-    )
-    private val DOW_IDS = intArrayOf(
-        R.id.ddow0, R.id.ddow1, R.id.ddow2, R.id.ddow3,
-        R.id.ddow4, R.id.ddow5, R.id.ddow6
-    )
-    private val BAR_IDS = intArrayOf(
-        R.id.bar0, R.id.bar1, R.id.bar2, R.id.bar3,
-        R.id.bar4, R.id.bar5, R.id.bar6
-    )
-    private val WK_IDS = intArrayOf(
-        R.id.wk0, R.id.wk1, R.id.wk2, R.id.wk3, R.id.wk4, R.id.wk5, R.id.wk6
-    )
-    private val MEMO_IDS = intArrayOf(
-        R.id.mm0, R.id.mm1, R.id.mm2, R.id.mm3, R.id.mm4, R.id.mm5, R.id.mm6
-    )
-
-    private val DOW = arrayOf("일", "월", "화", "수", "목", "금", "토")
-
-    private val COLOR_DAY = Color.parseColor("#E6EDF5")
-    private val COLOR_SUN = Color.parseColor("#FF6B78")
-    private val COLOR_SAT = Color.parseColor("#4D8EFF")
-    private val COLOR_TODAY = Color.parseColor("#F2F6FA")
-    private val COLOR_MEMO = Color.parseColor("#8B98A8")
     private val COLOR_LEAVE_NUM = Color.parseColor("#DCE4EC")
 
     /** 푸터의 마지막 갱신 시각 ("HH:mm 기준"). */
@@ -81,7 +49,11 @@ object WidgetUpdater {
         val ids = manager.getAppWidgetIds(ComponentName(context, ShiftWidgetProvider::class.java))
         for (id in ids) {
             try {
-                manager.updateAppWidget(id, build(context, spinning))
+                manager.updateAppWidget(id, build(context, id, spinning))
+                if (!spinning) {
+                    // 목록 데이터를 새로 읽어 다시 그리게 한다(날짜가 바뀌었거나 새로고침을 누른 경우).
+                    manager.notifyAppWidgetViewDataChanged(id, R.id.widgetList)
+                }
             } catch (e: Exception) {
                 // 위젯 하나가 실패해도 나머지는 그린다.
             }
@@ -90,8 +62,13 @@ object WidgetUpdater {
 
     /**
      * [spinning] 이 true 면 새로고침 아이콘(○↻)을 감추고 같은 자리에 회전 아이콘을 보여 준다.
-     * (새로고침을 누른 직후 650ms 동안) */
-    fun build(context: Context, spinning: Boolean = false): RemoteViews {
+     * (새로고침을 누른 직후 650ms 동안) 이때는 목록을 건드리지 않아, 회전하는 동안 보던 자리가 그대로 남는다.
+     */
+    fun build(
+        context: Context,
+        appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID,
+        spinning: Boolean = false
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_shift)
         val today = LocalDate.now()
         val hasPermission = CalendarRepo.hasPermission(context)
@@ -120,55 +97,23 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.hdrRefresh, if (spinning) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.hdrRefreshSpin, if (spinning) View.VISIBLE else View.GONE)
 
-        val data = if (hasPermission) {
-            CalendarRepo.dayData(context, today, today.plusDays((DAYS - 1).toLong()))
-        } else {
-            emptyMap()
-        }
-
-        for (i in 0 until DAYS) {
-            val day = today.plusDays(i.toLong())
-            val cell = data[day]
-            val isToday = i == 0
-            val shift = cell?.shift
-            val colorInt = ShiftCatalog.colorInt(shift)
-            val dateColor = when {
-                isToday -> COLOR_TODAY
-                cell?.holiday == true || day.dayOfWeek == DayOfWeek.SUNDAY -> COLOR_SUN
-                day.dayOfWeek == DayOfWeek.SATURDAY -> COLOR_SAT
-                else -> COLOR_DAY
+        if (!spinning) {
+            views.setRemoteAdapter(R.id.widgetList, listIntent(context, appWidgetId))
+            // 61일 중 오늘(인덱스 30)이 처음 보이도록 스크롤 위치를 잡는다.
+            // RemoteViews.setScrollPosition 은 Android 12(API 31)부터 있어, 그 전 기기에서는
+            // 목록이 맨 위(30일 전)에서 시작한다.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setScrollPosition(R.id.widgetList, CalendarRepo.TODAY_INDEX)
             }
-
-            val number = if (day.dayOfMonth == 1) "${day.monthValue}.1" else day.dayOfMonth.toString()
-            views.setTextViewText(NUM_IDS[i], number)
-            views.setTextColor(NUM_IDS[i], dateColor)
-            views.setTextViewText(DOW_IDS[i], "(${DOW[day.dayOfWeek.value % 7]})")
-            views.setTextColor(DOW_IDS[i], dateColor)
-
-            views.setViewVisibility(BAR_IDS[i], if (colorInt != null) View.VISIBLE else View.INVISIBLE)
-            if (colorInt != null) {
-                views.setInt(BAR_IDS[i], "setBackgroundColor", colorInt)
-            }
-            views.setTextViewText(WK_IDS[i], shift?.let { ShiftCatalog.displayName(it) } ?: "")
-            views.setTextColor(WK_IDS[i], ShiftCatalog.textColor(shift))
-
-            val memos = cell?.memos ?: emptyList()
-            views.setTextViewText(
-                MEMO_IDS[i],
-                if (memos.isEmpty()) "" else "· " + memos.joinToString(" · ")
-            )
-            views.setTextColor(MEMO_IDS[i], COLOR_MEMO)
-
-            views.setInt(
-                ROW_IDS[i],
-                "setBackgroundResource",
-                if (isToday) R.drawable.bg_row_today else R.drawable.bg_row_plain
-            )
-            views.setViewVisibility(LINE_IDS[i], if (isToday) View.VISIBLE else View.INVISIBLE)
         }
 
         return views
     }
+
+    /** 위젯 목록을 채우는 [ShiftWidgetService] 연결. */
+    private fun listIntent(context: Context, appWidgetId: Int): Intent =
+        Intent(context, ShiftWidgetService::class.java)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
 
     /** 현재 연차 주기의 부여·사용·잔여. 입사일이 없으면 null. */
     fun leaveSummary(context: Context): LeaveSummary? {
