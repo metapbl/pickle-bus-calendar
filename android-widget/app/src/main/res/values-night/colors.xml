@@ -23,8 +23,8 @@
     <color name="date_sat">#4D8EFF</color>
     <color name="date_today">#F2F6FA</color>
     <color name="memo">#8B98A8</color>
-    <color name="row_today_bg">#0D7BAAFF</color>
-    <color name="row_today_line">#8C448AFF</color>
+    <!-- 오늘 행 바탕 (v1.1.6) — rgba(68,138,255, 0.18) = #2E448AFF. v1.1.5 까지의 5%(#0D7BAAFF)보다 뚜렷하게 진하게. -->
+    <color name="row_today_bg">#2E448AFF</color>
     <color name="leave_num">#DCE4EC</color>
     <color name="footer_time">#6E7B8B</color>
 </resources>

@@ -11,7 +11,7 @@
      푸터 왼쪽은 마지막 갱신 시각(HH:mm 기준)이다.
 
      v1.0.6/v1.0.7 상·하단 좌우 여백을 7일 일정표와 같은 선에 맞춤 (위젯 왼쪽 끝 = 0dp 기준):
-       · 날짜 글씨 시작선 = root padding 8 + tline 2 + 날짜칸 paddingStart 2 = 12dp
+       · 날짜 글씨 시작선 = root padding 8 + 날짜칸 paddingStart 4 = 12dp (v1.1.6 — 왼쪽 선 tline 2dp 를 없애고 그만큼 날짜칸 여백으로 옮겼다)
        · 헤더·푸터 글씨 시작선 = root padding 8 + 각 줄 paddingStart 4 = 12dp  → 12월 / 13(일) / 11:24 기준이 한 줄
        · 표 오른쪽 끝 = root paddingEnd 8 (wk·mm 이 끝까지 씀) → 헤더 글씨 오른쪽 끝도 8dp (paddingEnd 0)
        · ⚙️ 보이는 아이콘 오른쪽 끝 = (표 오른쪽 8dp + 푸터 marginEnd -5dp) - padding 5dp = 8dp (헤더와 같은 선)
