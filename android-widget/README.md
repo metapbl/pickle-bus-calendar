@@ -32,7 +32,7 @@
     30분 주기·자정·날짜 변경 갱신에서는 nonce 를 올리지 않아 **목록이 다시 만들어지지 않습니다**(불필요한 깜빡임 없음)
 - 푸터(목록 아래 한 줄, 고정) — 마지막 갱신 시각 `{HH:mm} 기준`(`9.5sp`, `@color/footer_time`) · `↻`(아이콘 `16dp`·터치 영역 `26dp`, 누르면 `650ms` 동안 돌며 새로고침 후 오늘 위치로) · `⚙️`(아이콘 `16dp`·터치 영역 `26dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
 - 날짜 색: 일요일·공휴일 `@color/date_sun`(다크 `#FF6B78` / 라이트 `#DC2626`), 토요일 `@color/date_sat`(다크 `#4D8EFF` / 라이트 `#2563EB`), 평일 `@color/date_text`
-- 오늘 행: 다크는 은은한 파랑 바탕 + 왼쪽 `2dp` 파랑 선, 라이트는 연한 초록 바탕 + `#16A34A` 선 (`@color/row_today_bg`·`@color/row_today_line`)
+- 오늘 행: **둥근 바탕 하나로 강조**(v1.1.6) — 다크는 `#2E448AFF`(rgba(68,138,255,0.18)), 라이트는 `#DCFCE7`, 모서리 `8dp`(`@drawable/bg_row_today`). **테두리·왼쪽 강조선·그림자는 없음**
 - 갱신: `updatePeriodMillis` 30분 + **자정 알람**(`00:00:05`·`00:01:15`, `setAndAllowWhileIdle` — 정확한 알람 권한 불필요) + 날짜 변경(`DATE_CHANGED`) · 시간/시간대 변경 · 재부팅 · 캘린더 변경(`PROVIDER_CHANGED`) · 위젯 크기 변경(`onAppWidgetOptionsChanged`) · 라이트/다크 전환(`CONFIGURATION_CHANGED`) · `↻` 수동
 
 ## 캘린더를 읽는 규칙
@@ -78,7 +78,7 @@ periodRange(py)     = [py 년 기념일, (py+1) 년 기념일 - 1일]
    <https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk>
    (또는 Actions 실행 화면의 `shift-widget-debug-apk` 아티팩트)
    Release 자산 이름은 워크플로가 올리는 `shift-widget-debug.apk` 그대로이고,
-   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.5.apk` 로 이름 붙였습니다(내용은 같은 빌드).
+   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.6.apk` 로 이름 붙였습니다(내용은 같은 빌드).
 2. APK를 열어 설치 — "출처를 알 수 없는 앱 설치" 허용이 필요할 수 있습니다.
 3. 앱을 열어 **캘린더 권한 허용** → 읽을 캘린더 선택 → **입사일** 선택.
 4. 홈 화면을 길게 눌러 **위젯 → 근무표 2×3** 을 추가합니다.
@@ -96,6 +96,18 @@ APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secr
 (좌우 여백 `11dp→8dp`, 날짜칸 `56dp→54dp`, 막대 앞뒤 여백 `4+6dp→3+4dp` → 근무명 칸이 `46.5dp→57.5dp`로 넓어져
 4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
 `잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
+
+**v1.1.6** — **오늘(목록 1번) 행을 둥근 바탕으로 뚜렷하게 강조합니다.** v1.1.5 까지는 다크에서 5% 파랑 바탕에 왼쪽 `2dp` 선을
+덧붙였는데, 바탕이 너무 옅어 오늘이 눈에 잘 들어오지 않았습니다. 시안 1안에서 **테두리와 왼쪽 선을 뺀** 최종안 그대로,
+행 전체의 둥근 바탕 하나로만 강조합니다.
+
+- `values-night/colors.xml` — `row_today_bg` `#0D7BAAFF`(5%) → **`#2E448AFF`**(rgba(68,138,255, 0.18)).
+- `values/colors.xml` — `row_today_bg` `#E9F7EF` → **`#DCFCE7`**(시안 값 그대로).
+- `drawable/bg_row_today.xml` — 모서리 `7dp` → **`8dp`**. `solid` 한 겹뿐이고 **stroke·shadow 없음**.
+- `item_widget_day.xml` — 오늘만 보이던 왼쪽 `2dp` 선 뷰(`tline`)를 **없앴습니다**. 그 `2dp` 는 날짜칸 `paddingStart` `2dp → 4dp` 로 옮겨,
+  날짜 글씨 시작선(위젯 왼쪽 끝 `12dp`)은 v1.0.6 이후와 똑같습니다. 근무 색 표식 막대(`bar`, `2×14dp`)는 그대로입니다.
+- `WidgetRow` — 오늘 행은 `@drawable/bg_row_today`, 나머지 날은 투명(`bg_row_plain`). `tline` 가시성 지정을 지웠습니다.
+- 쓰이지 않게 된 `row_today_line` 색은 두 `colors.xml` 에서 지웠습니다.
 
 **v1.1.5** — **머리말 제목을 `근무표` 로 고정하고, 목록 1번(오늘)에 달·일을 함께 적습니다.**
 머리말이 `12월` 이라 오늘이 며칠인지가 목록 1번에서 바로 읽히지 않았습니다. 이제 머리말은 `근무표`,
@@ -177,7 +189,8 @@ v1.1.1 은 목록 데이터를 읽은 직후(`ShiftWidgetFactory.onDataSetChange
 **v1.0.6 · v1.0.7 · v1.0.8** — 상·하단 줄의 좌우 여백을 7일 일정표와 같은 선에 맞추고, 2행 메모를 왼쪽 끝까지 넓혀 **가운데 정렬**했습니다
 (v1.0.7은 메모 정렬만 가운데로 바꾼 판, v1.0.8은 ⚙️ 터치 영역이 잘리지 않게 푸터 줄을 넓힌 판입니다).
 `12월`·`잔여 연차 9일`·`13(일)`·`11:24 기준` 의 글씨 시작선이 모두 **위젯 왼쪽 끝에서 `12dp`**
-(root `padding 8dp` + 줄 `paddingStart 4dp`, 날짜 글씨는 `tline 2dp` + 날짜칸 `paddingStart 2dp`),
+(root `padding 8dp` + 줄 `paddingStart 4dp`, 날짜 글씨는 `tline 2dp` + 날짜칸 `paddingStart 2dp` — v1.1.6 에서 `tline` 을 없애고
+날짜칸 `paddingStart 4dp` 로 옮겼습니다. 시작선 `12dp` 는 그대로입니다),
 오른쪽은 `잔여 연차`·메모·`⚙️` 보이는 아이콘의 오른쪽 끝이 모두 **위젯 오른쪽 끝에서 `8dp`** 로 맞습니다
 (`⚙️` 는 터치 영역 `26dp`·패딩 `5dp` 를 유지한 채 푸터 줄을 `marginEnd="-5dp"` 로 5dp 넓혀 맞췄습니다 —
 아이콘만 밀면 터치 영역 5dp 가 줄 밖으로 나가 눌리지 않아, 줄 전체를 넓히는 쪽으로 했습니다).
@@ -238,13 +251,14 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 | `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), `setScrollPosition(0)`, `↻` nonce, 연차 요약 (v1.1.5) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 31일 목록 `RemoteViewsService`·`RemoteViewsFactory` — `onDataSetChanged()` 는 읽기만 (v1.1.4) |
-| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·메모 그리기 (v1.1.5 — 1일·오늘은 `M.D`) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·메모 그리기 (v1.1.6 — 오늘은 둥근 바탕만) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 · 내장 공휴일(`assets/holidays.json`) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftCatalog.kt` | 근무 이름·색 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MainActivity.kt` | 설정 화면(캘린더 선택·입사일) |
 | `app/src/main/res/layout/widget_shift.xml` | 위젯 레이아웃(머리말 · `ListView`(FrameLayout 로 감쌈) · 꼬리말) |
-| `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.1.0 · 상하 패딩 제거 v1.1.1) |
+| `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.1.0 · 상하 패딩 제거 v1.1.1 · 왼쪽 선 제거 v1.1.6) |
+| `app/src/main/res/drawable/bg_row_today.xml` | 오늘 행 둥근 바탕 — `solid` + `corners 8dp`, 테두리 없음 (v1.1.6) |
 | `app/src/main/assets/holidays.json` | 내장 공휴일 표 — 2000~2100년 2,037건 (v1.1.1) |
 | `app/src/main/res/values/colors.xml` · `values-night/colors.xml` | 라이트/다크 색 (v1.1.1) |
 | `app/src/main/res/values/styles.xml` · `values-night/styles.xml` | 라이트/다크 테마 (v1.1.1) |

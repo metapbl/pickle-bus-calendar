@@ -25,8 +25,8 @@
     <color name="date_sat">#2563EB</color>
     <color name="date_today">#111827</color>
     <color name="memo">#6B7280</color>
-    <color name="row_today_bg">#E9F7EF</color>
-    <color name="row_today_line">#16A34A</color>
+    <!-- 오늘 행 바탕 (v1.1.6 — 시안 1안 그대로). 테두리·왼쪽 강조선은 쓰지 않는다. -->
+    <color name="row_today_bg">#DCFCE7</color>
     <color name="leave_num">#111827</color>
     <color name="footer_time">#9CA3AF</color>
 </resources>

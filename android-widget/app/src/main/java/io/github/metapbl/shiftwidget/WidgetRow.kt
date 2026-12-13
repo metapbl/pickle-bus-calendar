@@ -15,7 +15,7 @@ import java.time.LocalDate
  * - 근무 막대: 근무 이름별 원색 2×14dp (근무가 없는 날은 감춤)
  * - 근무명: 이름별 글자색 16sp (다크는 흰색 쪽으로, 라이트는 먹색 쪽으로 섞는다)
  * - 2행 메모: `· A · B` 11.5sp 전체 폭 가운데 정렬, 한 줄 말줄임 (없으면 GONE 으로 한 줄 높이)
- * - 오늘 행: 은은한 바탕 + 왼쪽 2dp 선
+ * - 오늘 행: 둥근 바탕(@drawable/bg_row_today, 8dp)만 — 테두리·왼쪽 강조선 없음(v1.1.6)
  */
 internal object WidgetRow {
 
@@ -71,6 +71,5 @@ internal object WidgetRow {
             "setBackgroundResource",
             if (isToday) R.drawable.bg_row_today else R.drawable.bg_row_plain
         )
-        views.setViewVisibility(R.id.tline, if (isToday) View.VISIBLE else View.INVISIBLE)
     }
 }
