@@ -115,8 +115,8 @@ object WidgetUpdater {
         )
         views.setOnClickPendingIntent(R.id.hdrRefresh, refreshIntent(context))
         views.setOnClickPendingIntent(R.id.hdrRefreshSpin, refreshIntent(context))
-        views.setOnClickPendingIntent(R.id.hdrSettings, openAppIntent(context))
-        views.setOnClickPendingIntent(R.id.hdrLeave, openAppIntent(context))
+        views.setOnClickPendingIntent(R.id.hdrSettings, openAppIntent(context, SETTINGS_REQUEST))
+        views.setOnClickPendingIntent(R.id.hdrLeave, openAppIntent(context, LEAVE_REQUEST))
         views.setViewVisibility(R.id.hdrRefresh, if (spinning) View.GONE else View.VISIBLE)
         views.setViewVisibility(R.id.hdrRefreshSpin, if (spinning) View.VISIBLE else View.GONE)
 
@@ -223,14 +223,19 @@ object WidgetUpdater {
         )
     }
 
-    private fun openAppIntent(context: Context): PendingIntent {
+    /** 설정 화면 열기 — 누르는 자리마다 요청 코드를 달리해 PendingIntent 가 하나로 뭉치지 않게 한다. */
+    private fun openAppIntent(context: Context, requestCode: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return PendingIntent.getActivity(
             context,
-            101,
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
+
+    /** 설정 화면을 여는 PendingIntent 요청 코드. */
+    private const val SETTINGS_REQUEST = 101
+    private const val LEAVE_REQUEST = 102
 }
