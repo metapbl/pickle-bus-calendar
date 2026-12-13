@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
+import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -187,6 +188,10 @@ object CalendarRepo {
             result[d] = DayData()
             d = d.plusDays(1)
         }
+        // 앱에 내장한 공휴일 표(2000~2100년) — 삼성 `공휴일` 캘린더를 켜지 않아도
+        // 빨간 날과 공휴일 이름이 나온다(v1.1.1). 권한이 없어도 이 표는 그대로 쓴다.
+        applyBuiltInHolidays(context, result)
+
         if (!hasPermission(context)) return result
 
         val ids = selectedCalendarIds(context)
@@ -218,10 +223,64 @@ object CalendarRepo {
         return result
     }
 
-    /** 메모 비교 키 — 공백(줄바꿈·탭·줄바꿈 없는 공백 포함)을 모두 뺀 글자. */
+    /** 메모 비교 키 — 앞의 `·` 와 공백(줄바꿈·탭·줄바꿈 없는 공백 포함)을 모두 뺀 글자(v1.1.1). */
     private val MEMO_SPACE = Regex("[\\s\\u00A0]+")
 
-    private fun memoKey(text: String): String = text.replace(MEMO_SPACE, "")
+    private fun memoKey(text: String): String =
+        text.replace(MEMO_SPACE, "").trimStart('·', '•', 'ㆍ')
+
+    /**
+     * 앱에 내장한 공휴일 표(`assets/holidays.json`, 2000~2100년 2,037건).
+     * 처음 읽을 때 한 번만 파싱해 두고 다음부터는 그대로 쓴다.
+     */
+    @Volatile
+    private var builtInTable: Map<String, String>? = null
+
+    private fun builtInHolidays(context: Context): Map<String, String> {
+        builtInTable?.let { return it }
+        synchronized(this) {
+            builtInTable?.let { return it }
+            val loaded = try {
+                context.assets.open("holidays.json").use { input ->
+                    val text = input.readBytes().toString(Charsets.UTF_8)
+                    val days = JSONObject(text).optJSONObject("days") ?: JSONObject()
+                    val map = HashMap<String, String>(days.length() * 2)
+                    val keys = days.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        map[key] = days.optString(key, "")
+                    }
+                    map
+                }
+            } catch (e: Exception) {
+                // 표를 못 읽어도 캘린더만으로 그린다.
+                emptyMap()
+            }
+            builtInTable = loaded
+            return loaded
+        }
+    }
+
+    /** 내장 공휴일 이름 — 그날이 공휴일이 아니면 null. */
+    fun builtInHoliday(context: Context, day: LocalDate): String? =
+        builtInHolidays(context)[day.toString()]
+
+    /**
+     * 내장 공휴일 표를 날짜별 결과에 채운다 — 공휴일 표시(빨간 날)와 공휴일 이름을 메모로 넣는다.
+     * 캘린더 일정은 이 뒤에 읽으므로, 같은 이름(공백·앞의 `·` 만 다른)은 [memoKey] 로 걸러 1건만 남는다.
+     */
+    private fun applyBuiltInHolidays(context: Context, result: Map<LocalDate, DayData>) {
+        val table = builtInHolidays(context)
+        if (table.isEmpty()) return
+        for ((day, cell) in result) {
+            val name = table[day.toString()] ?: continue
+            cell.holiday = true
+            val title = name.trim()
+            if (title.isNotEmpty() && cell.memoKeys.add(memoKey(title))) {
+                cell.memos.add(title)
+            }
+        }
+    }
 
     private fun isHolidayCalendar(name: String): Boolean {
         val n = name.lowercase()

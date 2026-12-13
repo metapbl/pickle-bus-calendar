@@ -1,10 +1,13 @@
 package io.github.metapbl.shiftwidget
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 
 /**
  * 근무 이름과 색. 달력 일정 제목이 "-오전" 처럼 - 로 시작하면 근무로 읽고,
- * 이름에 맞는 색을 쓴다. 글자색은 미니앱(.bsw)과 같은 규칙으로 원색에 흰색을 42% 섞는다.
+ * 이름에 맞는 색을 쓴다. 글자색은 미니앱(.bsw)과 같은 규칙으로, 어두운 배경에서는 원색에 흰색을
+ * 42% 섞어 밝게, 밝은 배경(라이트 모드)에서는 먹색(#111827)을 45% 섞어 어둡게 만든다(v1.1.1).
  */
 object ShiftCatalog {
 
@@ -27,6 +30,9 @@ object ShiftCatalog {
         "휴가" to "연차휴가"
     )
 
+    /** 라이트 모드에서 글자색을 섞을 먹색. */
+    private val INK = Color.parseColor("#111827")
+
     fun canonical(name: String): String {
         val n = name.trim()
         return ALIASES[n] ?: n
@@ -36,16 +42,25 @@ object ShiftCatalog {
 
     fun rawColor(name: String): String? = COLORS[canonical(name)]
 
+    /** 막대 색 — 두 테마 모두 원색을 그대로 쓴다. */
     fun colorInt(name: String?): Int? {
         if (name == null) return null
         val hex = rawColor(name) ?: return null
         return Color.parseColor(hex)
     }
 
-    /** 근무명 글자색 — 원색을 흰색과 42% 섞어 어두운 배경에서 읽히게 한다. */
-    fun textColor(name: String?): Int {
-        val c = colorInt(name) ?: return Color.parseColor("#8B98A8")
-        return mix(c, 0xFFFFFF, 0.42f)
+    /** 기기가 다크 모드인지. */
+    fun isNight(context: Context): Boolean =
+        (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    /**
+     * 근무명 글자색 — 다크 모드에서는 원색을 흰색과 42% 섞어 밝게,
+     * 라이트 모드에서는 먹색과 45% 섞어 어둡게 한다.
+     */
+    fun textColor(context: Context, name: String?): Int {
+        val c = colorInt(name) ?: return context.getColor(R.color.memo)
+        return if (isNight(context)) mix(c, 0xFFFFFF, 0.42f) else mix(c, INK, 0.45f)
     }
 
     private fun mix(from: Int, to: Int, amount: Float): Int {

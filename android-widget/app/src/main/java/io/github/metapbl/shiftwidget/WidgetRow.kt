@@ -1,6 +1,6 @@
 package io.github.metapbl.shiftwidget
 
-import android.graphics.Color
+import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import java.time.DayOfWeek
@@ -8,23 +8,19 @@ import java.time.LocalDate
 
 /**
  * 위젯 목록의 한 행([R.layout.item_widget_day])을 그린다 — v1.0.9 의 7일 표 한 줄과 같은 규칙.
- * - 날짜·요일 색: 오늘 `#F2F6FA`, 일요일·공휴일 `#FF6B78`, 토요일 `#4D8EFF`, 평일 `#E6EDF5`
+ * - 날짜·요일 색: 오늘 `@color/date_today`, 일요일·공휴일 `@color/date_sun`, 토요일 `@color/date_sat`,
+ *   평일 `@color/date_text` — 라이트/다크 값은 res/values · res/values-night 가 정한다(v1.1.1)
  * - 근무 막대: 근무 이름별 원색 2×14dp (근무가 없는 날은 감춤)
- * - 근무명: 이름별 글자색(원색 + 흰색 42%) 16sp
- * - 2행 메모: `· A · B` 11.5sp 전체 폭 가운데 정렬, 한 줄 말줄임 (없으면 빈 줄)
- * - 오늘 행: 은은한 파랑 바탕 + 왼쪽 2dp 선
+ * - 근무명: 이름별 글자색 16sp (다크는 흰색 쪽으로, 라이트는 먹색 쪽으로 섞는다)
+ * - 2행 메모: `· A · B` 11.5sp 전체 폭 가운데 정렬, 한 줄 말줄임 (없으면 GONE 으로 한 줄 높이)
+ * - 오늘 행: 은은한 바탕 + 왼쪽 2dp 선
  */
 internal object WidgetRow {
 
     private val DOW = arrayOf("일", "월", "화", "수", "목", "금", "토")
 
-    private val COLOR_DAY = Color.parseColor("#E6EDF5")
-    private val COLOR_SUN = Color.parseColor("#FF6B78")
-    private val COLOR_SAT = Color.parseColor("#4D8EFF")
-    private val COLOR_TODAY = Color.parseColor("#F2F6FA")
-    private val COLOR_MEMO = Color.parseColor("#8B98A8")
-
     fun bind(
+        context: Context,
         views: RemoteViews,
         day: LocalDate,
         cell: CalendarRepo.DayData?,
@@ -33,10 +29,11 @@ internal object WidgetRow {
         val shift = cell?.shift
         val colorInt = ShiftCatalog.colorInt(shift)
         val dateColor = when {
-            isToday -> COLOR_TODAY
-            cell?.holiday == true || day.dayOfWeek == DayOfWeek.SUNDAY -> COLOR_SUN
-            day.dayOfWeek == DayOfWeek.SATURDAY -> COLOR_SAT
-            else -> COLOR_DAY
+            isToday -> context.getColor(R.color.date_today)
+            cell?.holiday == true || day.dayOfWeek == DayOfWeek.SUNDAY ->
+                context.getColor(R.color.date_sun)
+            day.dayOfWeek == DayOfWeek.SATURDAY -> context.getColor(R.color.date_sat)
+            else -> context.getColor(R.color.date_text)
         }
 
         val number = if (day.dayOfMonth == 1) "${day.monthValue}.1" else day.dayOfMonth.toString()
@@ -50,14 +47,16 @@ internal object WidgetRow {
             views.setInt(R.id.bar, "setBackgroundColor", colorInt)
         }
         views.setTextViewText(R.id.wk, shift?.let { ShiftCatalog.displayName(it) } ?: "")
-        views.setTextColor(R.id.wk, ShiftCatalog.textColor(shift))
+        views.setTextColor(R.id.wk, ShiftCatalog.textColor(context, shift))
 
         val memos = cell?.memos ?: emptyList()
+        // 메모가 없는 날은 2행을 감춰 한 줄 높이만 차지하게 한다(v1.1.1).
+        views.setViewVisibility(R.id.mm, if (memos.isEmpty()) View.GONE else View.VISIBLE)
         views.setTextViewText(
             R.id.mm,
             if (memos.isEmpty()) "" else "· " + memos.joinToString(" · ")
         )
-        views.setTextColor(R.id.mm, COLOR_MEMO)
+        views.setTextColor(R.id.mm, context.getColor(R.color.memo))
 
         views.setInt(
             R.id.itemRoot,

@@ -5,7 +5,6 @@ import android.app.Activity
 import android.app.DatePickerDialog
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -25,8 +24,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.parseColor("#0E1012")
-        window.navigationBarColor = Color.parseColor("#0E1012")
+        // 상태바·내비게이션바 색도 라이트/다크 값(@color/bg)을 따른다(v1.1.1).
+        window.statusBarColor = getColor(R.color.bg)
+        window.navigationBarColor = getColor(R.color.bg)
         setContentView(R.layout.activity_main)
 
         findViewById<Button>(R.id.btnHire).setOnClickListener { pickHireDate() }
@@ -100,10 +100,10 @@ class MainActivity : Activity() {
             val box = CheckBox(this)
             // v1.0.6 1안 — 구글 기본 / 삼성 공휴일 계정을 한글 이름으로 보여 준다.
             box.text = CalendarRepo.label(this, cal)
-            box.setTextColor(Color.parseColor("#E9EEF4"))
+            box.setTextColor(getColor(R.color.text))
             box.textSize = 13f
             box.isChecked = selected.contains(cal.id)
-            box.buttonTintList = ColorStateList.valueOf(Color.parseColor("#448AFF"))
+            box.buttonTintList = ColorStateList.valueOf(getColor(R.color.accent))
             box.setPadding(0, dp(5f), 0, dp(5f))
             box.setOnCheckedChangeListener { _, checked ->
                 if (checked) {
@@ -175,7 +175,7 @@ class MainActivity : Activity() {
 
     private fun infoText(text: String): TextView = TextView(this).apply {
         this.text = text
-        setTextColor(Color.parseColor("#8B98A8"))
+        setTextColor(getColor(R.color.muted))
         textSize = 12f
         setPadding(0, dp(6f), 0, dp(6f))
     }

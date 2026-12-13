@@ -115,7 +115,7 @@
             android:letterSpacing="-0.01"
             android:stateListAnimator="@null"
             android:text="@string/refresh_widget"
-            android:textColor="#0B1220"
+            android:textColor="@color/button_text"
             android:textSize="14.5sp"
             android:textStyle="bold" />
 

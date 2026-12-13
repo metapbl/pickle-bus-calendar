@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 설정 화면 카드 바탕 — 라이트/다크 색은 @color/card · @color/card_stroke 를 따른다. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#14181D" />
+    <solid android:color="@color/card" />
     <corners android:radius="18dp" />
     <stroke
         android:width="1dp"
-        android:color="#14FFFFFF" />
+        android:color="@color/card_stroke" />
 </shape>

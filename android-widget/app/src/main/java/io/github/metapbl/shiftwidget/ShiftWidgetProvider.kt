@@ -12,15 +12,24 @@ class ShiftWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        for (id in appWidgetIds) {
-            try {
-                appWidgetManager.updateAppWidget(id, WidgetUpdater.build(context, id))
-            } catch (e: Exception) {
-                // 한 장이 실패해도 나머지 위젯은 갱신한다.
-            }
-        }
+        // 목록 데이터를 다시 읽게 하면서 전부 다시 그린다(30분 주기 갱신).
+        WidgetUpdater.updateAll(context)
         // 자정 알람은 위젯이 하나라도 있을 때만 의미가 있다.
         MidnightScheduler.schedule(context)
+    }
+
+    /**
+     * 위젯 크기가 바뀌면(2×3 → 2×4 등) 한 행 높이를 다시 계산해야 7행이 꼭 찬다(v1.1.1).
+     * 높이가 바뀌면 어댑터 인텐트도 달라져 목록이 새 높이로 다시 만들어진다.
+     */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        WidgetUpdater.updateAll(context)
     }
 
     /** 첫 위젯이 홈 화면에 놓일 때 — 자정 알람을 건다. */
@@ -48,7 +57,9 @@ class ShiftWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_PROVIDER_CHANGED -> {
+            Intent.ACTION_PROVIDER_CHANGED,
+            // 시스템 라이트/다크 모드가 바뀌면 @color/… (values · values-night) 를 다시 읽어 그린다(v1.1.1).
+            Intent.ACTION_CONFIGURATION_CHANGED -> {
                 WidgetUpdater.updateAll(context)
                 // 시각·날짜·시간대가 바뀌면 다음 자정 알람도 다시 계산해 건다.
                 MidnightScheduler.schedule(context)

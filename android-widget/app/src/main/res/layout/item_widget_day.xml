@@ -1,18 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 위젯 목록(widgetList)의 한 행 — v1.0.9 의 7일 표 한 줄과 같은 모양·같은 값을 쓴다.
+<!-- 위젯 목록(widgetList)의 한 행 — v1.1.1.
        · 1행: 왼쪽 선 2dp(오늘만 보임) + 날짜칸 54dp(`12(토)` 16sp + `(토)` 12.5sp, 1일만 `M.D`)
               + 근무 막대 2×14dp + 근무명 16sp(이름별 색)
-       · 2행: 메모 11.5sp `#8B98A8`, `13(일)` 시작선(4dp)부터 오른쪽 끝까지 전체 폭 가운데 정렬, 한 줄 말줄임
-     행 높이는 내용에 맞춘다(약 36dp) — 위젯 높이에 따라 보이는 행 수가 달라지고 나머지는 스크롤한다. -->
+       · 2행: 메모 11.5sp, `13(일)` 시작선(4dp)부터 오른쪽 끝까지 전체 폭 가운데 정렬, 한 줄 말줄임
+              메모가 없는 날은 이 줄을 GONE 으로 감춰 한 줄 높이만 쓴다.
+     v1.1.1: 상하 패딩을 없애고(0dp) 메모 줄 여백도 없애 행 높이를 줄였다. 실제 행 높이는
+     WidgetUpdater 가 위젯 높이에서 7행이 꼭 차도록 계산해 setViewLayoutHeight 로 넣는다
+     (Android 12+). 그 전 기기에서는 아래 minHeight(26dp) 와 내용 높이만큼 커진다.
+     글씨 크기(16sp·12.5sp·11.5sp)와 좌우 정렬선(root 8dp + tline 2 + 날짜칸 2 = 12dp / 오른쪽 8dp)은 그대로다.
+     색은 모두 res/values/colors.xml(라이트) · res/values-night/colors.xml(다크) 를 따른다. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/itemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_row_plain"
     android:gravity="center_vertical"
+    android:minHeight="26dp"
     android:orientation="vertical"
-    android:paddingTop="1dp"
-    android:paddingBottom="1dp">
+    android:paddingTop="0dp"
+    android:paddingBottom="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -25,7 +31,7 @@
             android:id="@+id/tline"
             android:layout_width="2dp"
             android:layout_height="20dp"
-            android:background="#8C448AFF"
+            android:background="@color/row_today_line"
             android:visibility="invisible" />
 
         <LinearLayout
@@ -43,7 +49,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text="12"
-                android:textColor="#E6EDF5"
+                android:textColor="@color/date_text"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -55,7 +61,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text="(토)"
-                android:textColor="#8B98A8"
+                android:textColor="@color/date_text"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -65,7 +71,7 @@
             android:layout_width="2dp"
             android:layout_height="14dp"
             android:layout_marginStart="3dp"
-            android:background="#4DD0E1" />
+            android:background="@color/memo" />
 
         <TextView
             android:id="@+id/wk"
@@ -76,7 +82,7 @@
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:textColor="#E6EDF5"
+            android:textColor="@color/date_text"
             android:textSize="16sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -90,6 +96,7 @@
         android:gravity="center_horizontal"
         android:includeFontPadding="false"
         android:maxLines="1"
-        android:textColor="#8B98A8"
-        android:textSize="11.5sp" />
+        android:textColor="@color/memo"
+        android:textSize="11.5sp"
+        android:visibility="gone" />
 </LinearLayout>

@@ -7,20 +7,24 @@
 ## 위젯
 
 - 크기 `2×3` — `minWidth 110dp`, `minHeight 180dp`, 가로·세로 리사이즈 지원
-- 토널 플랫 다크 — 카드 `#14181D`, 테두리 흰색 8%, 둥근 모서리 `22dp`
-- 헤더 — `{M}월`(`17.5sp`, 왼쪽) · `잔여 연차 {N}일`(우측 정렬, 글자 `10.5sp` · 숫자만 `13.5sp` 굵게 `#DCE4EC`, 입사일 미설정이면 `입사일 설정`)
+- **시스템 라이트/다크 모드 자동** (v1.1.1) — 다크는 `#14181D` 톤 그대로, 라이트는 미니앱 `토널 플랫` 라이트 톤(`#FFFFFF` 카드 · `#F3F5F7` 바탕 · `#111827` 먹색 글씨 · `#16A34A` 초록 포인트). 색은 모두 `res/values/colors.xml`(라이트) · `res/values-night/colors.xml`(다크)에 있고 레이아웃·drawable·Kotlin(`Context.getColor`)이 같은 이름을 씁니다
+- 둥근 모서리 `22dp`
+- 헤더 — `{M}월`(`17.5sp`, 왼쪽) · `잔여 연차 {N}일`(우측 정렬, 글자 `10.5sp` · 숫자만 `13.5sp` 굵게 `@color/leave_num`, 입사일 미설정이면 `입사일 설정`)
 - 가운데 **61일 목록**(`ListView`, 세로 스크롤) — **오늘 기준 30일 전 ~ 30일 후**, 오늘은 인덱스 `30`
-  - 한 행은 **두 줄**(`item_widget_day.xml`)
+  - 한 행은 **최대 두 줄**(`item_widget_day.xml`) — 메모가 없으면 한 줄
   - 1행: 고정폭 날짜 `54dp`(`12(토)` `16sp` + `(토)` `12.5sp`, 1일만 `M.D`) + 원색 세로 막대 `2×14dp` + 근무명 `16sp`
-  - 2행: 메모 `11.5sp` `#8B98A8`, 한 줄 말줄임(`maxLines="1"`·`ellipsize="end"`). `13(일)` 시작선부터 오른쪽 끝까지
+  - 2행: 메모 `11.5sp` `@color/memo`, 한 줄 말줄임(`maxLines="1"`·`ellipsize="end"`). `13(일)` 시작선부터 오른쪽 끝까지
     한 줄 전체를 쓰되 `gravity="center_horizontal"` 로 가운데 정렬 — 짧은 메모는 가운데에 놓이고, 길면 왼쪽 끝까지 채웁니다.
-    메모가 없는 날은 `일정 없음` 없이 빈 줄
+    **메모가 없는 날은 이 줄을 `GONE`** 으로 감춰 한 줄 높이만 씁니다(v1.1.1)
+  - **한 화면에 7일(7행)** (v1.1.1) — 행 높이는 `(위젯 높이 − 69dp) ÷ 7` 로 계산해 `RemoteViews.setViewLayoutHeight`(Android 12+)로 넣습니다.
+    위젯을 키우거나 줄여도 7행이 화면을 꼭 채우고, 나머지 54일은 위아래로 넘겨 봅니다. 위젯이 아주 낮으면(7×33dp 가 안 나오면) `33dp` 로 고정됩니다
   - 기본 스크롤 위치는 **오늘**(`RemoteViews.setScrollPosition(…, 30)`, Android 12+). 위로 넘기면 지난 30일, 아래로 넘기면 앞으로 30일
-  - 행 높이는 내용에 맞춰 약 `36dp` — 위젯이 낮으면 3~5행, `2×4` 이상이면 6~7행이 보이고 나머지는 스크롤합니다
-- 푸터(목록 아래 한 줄, 고정) — 마지막 갱신 시각 `{HH:mm} 기준`(`9.5sp`, `#6E7B8B`) · `↻`(아이콘 `16dp`·터치 영역 `26dp`, 누르면 `650ms` 동안 돌며 새로고침 후 오늘 위치로) · `⚙️`(아이콘 `16dp`·터치 영역 `26dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
-- 날짜 색: 일요일·공휴일 `#FF6B78`, 토요일 `#4D8EFF`, 평일 `#E6EDF5`
-- 오늘 행: 은은한 파랑 바탕 + 왼쪽 `2dp` `#448AFF` 선
-- 갱신: `updatePeriodMillis` 30분 + **자정 알람**(`00:00:05`·`00:01:15`, `setAndAllowWhileIdle` — 정확한 알람 권한 불필요) + 날짜 변경(`DATE_CHANGED`) · 시간/시간대 변경 · 재부팅 · 캘린더 변경(`PROVIDER_CHANGED`) · `↻` 수동
+  - **오늘 복귀** — 처음 놓을 때 · 30분 주기·자정·날짜 변경 갱신 · `↻` 새로고침이 끝날 때 모두 **오늘이 목록 1번**으로 돌아옵니다.
+    목록 데이터가 비어 있을 때는 스크롤 위치가 먹지 않으므로, 데이터를 읽은 직후(`RemoteViewsFactory.onDataSetChanged`) 350ms 뒤에 위치를 한 번 더 잡습니다
+- 푸터(목록 아래 한 줄, 고정) — 마지막 갱신 시각 `{HH:mm} 기준`(`9.5sp`, `@color/footer_time`) · `↻`(아이콘 `16dp`·터치 영역 `26dp`, 누르면 `650ms` 동안 돌며 새로고침 후 오늘 위치로) · `⚙️`(아이콘 `16dp`·터치 영역 `26dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
+- 날짜 색: 일요일·공휴일 `@color/date_sun`(다크 `#FF6B78` / 라이트 `#DC2626`), 토요일 `@color/date_sat`(다크 `#4D8EFF` / 라이트 `#2563EB`), 평일 `@color/date_text`
+- 오늘 행: 다크는 은은한 파랑 바탕 + 왼쪽 `2dp` 파랑 선, 라이트는 연한 초록 바탕 + `#16A34A` 선 (`@color/row_today_bg`·`@color/row_today_line`)
+- 갱신: `updatePeriodMillis` 30분 + **자정 알람**(`00:00:05`·`00:01:15`, `setAndAllowWhileIdle` — 정확한 알람 권한 불필요) + 날짜 변경(`DATE_CHANGED`) · 시간/시간대 변경 · 재부팅 · 캘린더 변경(`PROVIDER_CHANGED`) · 위젯 크기 변경(`onAppWidgetOptionsChanged`) · 라이트/다크 전환(`CONFIGURATION_CHANGED`) · `↻` 수동
 
 ## 캘린더를 읽는 규칙
 
@@ -35,6 +39,15 @@
   글자색은 원색에 흰색을 42% 섞어 어두운 배경에서 읽히게 합니다.
 - 여러 날에 걸친 일정은 그 날마다 표시합니다.
 - 공휴일 색은 이름에 `공휴일`·`휴일`·`Holiday`·`祝日`·`节假日` 가 들어간 캘린더의 일정이 있는 날을 공휴일로 봅니다(기기 캘린더 앱의 공휴일 캘린더 이름에 따릅니다).
+
+### 공휴일 표를 앱에 내장 (v1.1.1)
+
+- `assets/holidays.json` 에 **2000~2100년 공휴일 2,037건**을 넣었습니다. 같은 저장소 `data.js` 의 `holidays` 와 같은 표이고,
+  「관공서의 공휴일에 관한 규정」 개정(대통령령 제36290호, 2026-04-30 공포 · 2026-05-11 시행)에 따른 **제헌절(7.17) 복원 · 5.1 `노동절` · 제헌절·노동절 대체공휴일** 이 들어 있습니다.
+- 이 표에 있는 날은 **삼성 `공휴일` 캘린더를 켜지 않아도** 빨간 날로 그리고, 그 이름을 메모로 답니다(예: `· 제헌절`).
+- 구글 캘린더(`제헌절`)나 삼성 캘린더(`어린이 날`)에 같은 이름이 또 있으면 **1건만** 남깁니다 —
+  비교 키는 `·`(앞에 붙은 것)와 모든 공백(`[\s\u00A0]`)을 뺀 글자라 `어린이 날` = `어린이날` 입니다.
+- 캘린더 권한이 없어도 이 표만으로 공휴일 색·이름은 그대로 보입니다.
 
 ## 연차 계산 (미니앱과 동일)
 
@@ -56,14 +69,16 @@ periodRange(py)     = [py 년 기념일, (py+1) 년 기념일 - 1일]
    <https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk>
    (또는 Actions 실행 화면의 `shift-widget-debug-apk` 아티팩트)
    Release 자산 이름은 워크플로가 올리는 `shift-widget-debug.apk` 그대로이고,
-   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.0.apk` 로 이름 붙였습니다(내용은 같은 debug 빌드).
+   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.1.apk` 로 이름 붙였습니다(내용은 같은 빌드).
 2. APK를 열어 설치 — "출처를 알 수 없는 앱 설치" 허용이 필요할 수 있습니다.
 3. 앱을 열어 **캘린더 권한 허용** → 읽을 캘린더 선택 → **입사일** 선택.
 4. 홈 화면을 길게 눌러 **위젯 → 근무표 2×3** 을 추가합니다.
 
-APK는 Android **debug keystore**로 서명된 테스트용 빌드입니다(스토어 배포용이 아닙니다).
-빌드마다 서명 키가 새로 만들어지므로, **이전에 설치한 위젯 앱이 있으면 먼저 삭제한 뒤** 새 APK를 설치하세요
-(그대로 덮어쓰면 `앱이 설치되지 않았습니다`로 실패할 수 있습니다). 위젯을 추가하지 못하고
+APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secrets**(`KEYSTORE_BASE64`·`KEYSTORE_PASS`·`KEY_ALIAS`·`KEY_PASS`)가
+등록되어 있으면 그 키로 서명되어 **v1.1.1부터는 앱을 지우지 않고 덮어쓰기 업데이트**가 되고, 입사일·캘린더 설정도 그대로 남습니다
+(빌드 로그에 `고정 키스토어로 서명된 것을 확인했습니다` 가 남습니다). Secrets 가 없으면 Android 기본 debug 키로 빌드되어
+빌드마다 키가 새로 생기므로, 그때는 **이전에 설치한 위젯 앱을 먼저 삭제한 뒤** 설치해야 합니다.
+위젯을 추가하지 못하고
 `위젯을 추가할 수 없습니다`가 뜨는 문제는 v1.0.1에서 고쳤습니다(리시버 `android:exported="true"`).
 글씨가 작다는 요청으로 v1.0.2에서 날짜·요일·근무명·메모·헤더 글자를 키우고(각 +1~+3sp) 새로고침 아이콘을
 굵은 원형 화살표(16dp, 2.4dp 선)로 바꿨습니다.
@@ -72,6 +87,16 @@ APK는 Android **debug keystore**로 서명된 테스트용 빌드입니다(스�
 (좌우 여백 `11dp→8dp`, 날짜칸 `56dp→54dp`, 막대 앞뒤 여백 `4+6dp→3+4dp` → 근무명 칸이 `46.5dp→57.5dp`로 넓어져
 4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
 `잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
+
+**v1.1.1** — 네 가지를 함께 넣었습니다.
+① **한 화면 7일** — 상하 패딩을 없애고 메모가 없는 날은 2행을 `GONE` 으로 감춘 뒤, 행 높이를 `(위젯 높이 − 69dp) ÷ 7` 로 계산해
+`RemoteViews.setViewLayoutHeight` 로 넣어 **위젯 크기와 상관없이 7행이 화면을 꼭 채우게** 했습니다(Android 12+). v1.0.9 의 7일 표와 같은 인상입니다.
+② **오늘 1번 복귀** — 처음 그릴 때·모든 갱신·`↻` 가 끝날 때 `setScrollPosition(…, 30)` 을 넣고, 목록 데이터를 읽은 직후 350ms 뒤에 위치를 한 번 더 잡아
+**새로고침하면 늘 오늘이 목록 1번**으로 돌아옵니다.
+③ **공휴일 내장** — `assets/holidays.json`(2000~2100년 2,037건, 2026-04-30 개정 반영)을 `CalendarRepo` 가 읽어, 삼성 `공휴일` 캘린더 없이도
+공휴일을 빨간 날로 그리고 이름을 메모로 답니다. 구글·삼성 캘린더와 겹치면 `·`와 공백을 뺀 키로 비교해 1건만 남깁니다.
+④ **라이트/다크 자동** — 색을 `res/values/colors.xml`(라이트) · `res/values-night/colors.xml`(다크)로 나누고, 레이아웃·drawable·Kotlin 이 모두 같은 `@color` 이름을 씁니다.
+시스템이 다크 모드면 v1.1.0 의 `#14181D` 톤, 라이트 모드면 `#FFFFFF` 카드 · `#F3F5F7` 바탕 · `#111827` 먹색 글씨 · `#16A34A` 초록 포인트로 그립니다.
 
 **v1.1.0** — 위젯 가운데 표를 `ListView`(`RemoteViewsService` + `RemoteViewsFactory`)로 바꿔 **오늘 기준 30일 전 ~ 30일 후(61일)** 를 위아래로 넘겨 보게 했습니다.
 `CalendarRepo` 는 61일치를 한 번에 읽고(`ShiftWidgetFactory.onDataSetChanged()`), `ShiftWidgetService` 가 행마다 `item_widget_day.xml` 로 그립니다.
@@ -125,14 +150,16 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 
 ## 알려진 한계
 
-- **목록 기본 위치**는 `RemoteViews.setScrollPosition` 으로 잡기 때문에 **Android 12(API 31) 이상**에서만 오늘이 보이는 자리에서 시작합니다.
-  Android 11 이하에서는 목록이 맨 위(30일 전)에서 시작하고, 코드로 위치를 옮길 방법이 없습니다(손으로 넘겨 보면 됩니다).
+- **목록 기본 위치**와 **행 높이 고정**은 `RemoteViews.setScrollPosition`·`setViewLayoutHeight` 로 잡기 때문에 **Android 12(API 31) 이상**에서만 동작합니다.
+  Android 11 이하에서는 목록이 맨 위(30일 전)에서 시작하고, 행 높이는 레이아웃의 `minHeight`·내용 높이를 따릅니다.
+- **라이트/다크 자동 전환**은 `@color` 리소스를 런처가 다시 읽어 반영합니다. 일부 런처는 테마가 바뀌어도 위젯을 곧바로 다시 그리지 않을 수 있어,
+  `CONFIGURATION_CHANGED` 를 받으면 다시 그리도록 해 두었습니다(안드로이드 8+ 는 이 방송을 매니페스트 리시버로 보내지 않을 수 있습니다).
 - 캘린더 변경 알림(`PROVIDER_CHANGED`)은 안드로이드 버전에 따라 앱에 전달되지 않을 수 있습니다.
   그래서 30분 주기 갱신과 `↻` 수동 새로고침을 함께 둡니다.
 - 위젯 높이가 `180dp` 근처로 아주 낮게 줄이면 두 줄이 빠듯해집니다. v1.0.3에서 푸터 한 줄(약 `19dp`)이 더해져
   편하게 보이는 최소 높이는 `200dp` 정도입니다(기본 `2×3` 크기는 그보다 높습니다).
-  v1.1.0 부터 목록은 61일 전체가 스크롤되므로, 한 화면에 7일을 모두 보고 싶으면 위젯을 `2×4` 이상으로 키우면 됩니다
-  (한 행 약 `36dp`, 기본 `2×3` 에서는 3~5행이 보입니다).
+  v1.1.1 부터는 위젯 높이에 맞춰 행 높이를 계산하므로, 위젯을 키우거나 줄여도 **언제나 7행**이 보입니다.
+  다만 위젯이 아주 낮아 7×`33dp` 가 안 나오면 행 높이를 `33dp` 로 두고 스크롤합니다(그때는 7행이 다 안 보일 수 있습니다).
 - 자정 알람은 `setAndAllowWhileIdle`이라 초 단위 정밀도를 보장하지 않고, 기기가 절전 중이면 몇 분 늦을 수 있습니다.
   그래도 하루가 바뀌는 즉시 다시 그려지고, 30분 주기 갱신이 뒤를 받칩니다.
 
@@ -145,10 +172,13 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 | `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), 연차 요약 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 61일 목록 `RemoteViewsService`·`RemoteViewsFactory` (v1.1.0) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·메모 그리기 (v1.1.0) |
-| `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 |
+| `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 · 내장 공휴일(`assets/holidays.json`) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftCatalog.kt` | 근무 이름·색 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MainActivity.kt` | 설정 화면(캘린더 선택·입사일) |
 | `app/src/main/res/layout/widget_shift.xml` | 위젯 레이아웃(머리말 · `ListView` · 꼬리말) |
-| `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.1.0) |
+| `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.1.0 · 상하 패딩 제거 v1.1.1) |
+| `app/src/main/assets/holidays.json` | 내장 공휴일 표 — 2000~2100년 2,037건 (v1.1.1) |
+| `app/src/main/res/values/colors.xml` · `values-night/colors.xml` | 라이트/다크 색 (v1.1.1) |
+| `app/src/main/res/values/styles.xml` · `values-night/styles.xml` | 라이트/다크 테마 (v1.1.1) |
 | `.github/workflows/build-widget-apk.yml` (저장소 루트) | APK 자동 빌드 |
