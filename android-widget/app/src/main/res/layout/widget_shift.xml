@@ -11,7 +11,8 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="22dp"
+        android:layout_height="wrap_content"
+        android:minHeight="24dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:baselineAligned="false">
@@ -26,7 +27,7 @@
             android:maxLines="1"
             android:text="12월"
             android:textColor="#E9EEF4"
-            android:textSize="14.5sp"
+            android:textSize="17.5sp"
             android:textStyle="bold" />
 
         <TextView
@@ -38,12 +39,12 @@
             android:maxLines="1"
             android:text="잔여 연차 9일"
             android:textColor="#8B98A8"
-            android:textSize="10.5sp" />
+            android:textSize="13.5sp" />
 
         <ImageView
             android:id="@+id/hdrRefresh"
-            android:layout_width="14dp"
-            android:layout_height="14dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
             android:contentDescription="@string/refresh"
             android:src="@drawable/ic_refresh" />
     </LinearLayout>
@@ -79,12 +80,12 @@
             <ImageView
                 android:id="@+id/tline0"
                 android:layout_width="2dp"
-                android:layout_height="18dp"
+                android:layout_height="20dp"
                 android:background="#8C448AFF"
                 android:visibility="invisible" />
 
             <LinearLayout
-                android:layout_width="48dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
@@ -99,7 +100,7 @@
                     android:maxLines="1"
                     android:text="12"
                     android:textColor="#E6EDF5"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -111,14 +112,14 @@
                     android:maxLines="1"
                     android:text="(토)"
                     android:textColor="#8B98A8"
-                    android:textSize="9.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/bar0"
                 android:layout_width="2dp"
-                android:layout_height="12dp"
+                android:layout_height="14dp"
                 android:layout_marginStart="4dp"
                 android:background="#4DD0E1" />
 
@@ -132,7 +133,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#E6EDF5"
-                android:textSize="13sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -140,12 +141,12 @@
             android:id="@+id/mm0"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="62dp"
+            android:layout_marginStart="70dp"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#8B98A8"
-            android:textSize="10.5sp" />
+            android:textSize="11.5sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -167,12 +168,12 @@
             <ImageView
                 android:id="@+id/tline1"
                 android:layout_width="2dp"
-                android:layout_height="18dp"
+                android:layout_height="20dp"
                 android:background="#8C448AFF"
                 android:visibility="invisible" />
 
             <LinearLayout
-                android:layout_width="48dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
@@ -187,7 +188,7 @@
                     android:maxLines="1"
                     android:text="12"
                     android:textColor="#E6EDF5"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -199,14 +200,14 @@
                     android:maxLines="1"
                     android:text="(토)"
                     android:textColor="#8B98A8"
-                    android:textSize="9.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/bar1"
                 android:layout_width="2dp"
-                android:layout_height="12dp"
+                android:layout_height="14dp"
                 android:layout_marginStart="4dp"
                 android:background="#4DD0E1" />
 
@@ -220,7 +221,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#E6EDF5"
-                android:textSize="13sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -228,12 +229,12 @@
             android:id="@+id/mm1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="62dp"
+            android:layout_marginStart="70dp"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#8B98A8"
-            android:textSize="10.5sp" />
+            android:textSize="11.5sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -255,12 +256,12 @@
             <ImageView
                 android:id="@+id/tline2"
                 android:layout_width="2dp"
-                android:layout_height="18dp"
+                android:layout_height="20dp"
                 android:background="#8C448AFF"
                 android:visibility="invisible" />
 
             <LinearLayout
-                android:layout_width="48dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
@@ -275,7 +276,7 @@
                     android:maxLines="1"
                     android:text="12"
                     android:textColor="#E6EDF5"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -287,14 +288,14 @@
                     android:maxLines="1"
                     android:text="(토)"
                     android:textColor="#8B98A8"
-                    android:textSize="9.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/bar2"
                 android:layout_width="2dp"
-                android:layout_height="12dp"
+                android:layout_height="14dp"
                 android:layout_marginStart="4dp"
                 android:background="#4DD0E1" />
 
@@ -308,7 +309,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#E6EDF5"
-                android:textSize="13sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -316,12 +317,12 @@
             android:id="@+id/mm2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="62dp"
+            android:layout_marginStart="70dp"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#8B98A8"
-            android:textSize="10.5sp" />
+            android:textSize="11.5sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -343,12 +344,12 @@
             <ImageView
                 android:id="@+id/tline3"
                 android:layout_width="2dp"
-                android:layout_height="18dp"
+                android:layout_height="20dp"
                 android:background="#8C448AFF"
                 android:visibility="invisible" />
 
             <LinearLayout
-                android:layout_width="48dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
@@ -363,7 +364,7 @@
                     android:maxLines="1"
                     android:text="12"
                     android:textColor="#E6EDF5"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -375,14 +376,14 @@
                     android:maxLines="1"
                     android:text="(토)"
                     android:textColor="#8B98A8"
-                    android:textSize="9.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/bar3"
                 android:layout_width="2dp"
-                android:layout_height="12dp"
+                android:layout_height="14dp"
                 android:layout_marginStart="4dp"
                 android:background="#4DD0E1" />
 
@@ -396,7 +397,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#E6EDF5"
-                android:textSize="13sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -404,12 +405,12 @@
             android:id="@+id/mm3"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="62dp"
+            android:layout_marginStart="70dp"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#8B98A8"
-            android:textSize="10.5sp" />
+            android:textSize="11.5sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -431,12 +432,12 @@
             <ImageView
                 android:id="@+id/tline4"
                 android:layout_width="2dp"
-                android:layout_height="18dp"
+                android:layout_height="20dp"
                 android:background="#8C448AFF"
                 android:visibility="invisible" />
 
             <LinearLayout
-                android:layout_width="48dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
@@ -451,7 +452,7 @@
                     android:maxLines="1"
                     android:text="12"
                     android:textColor="#E6EDF5"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -463,14 +464,14 @@
                     android:maxLines="1"
                     android:text="(토)"
                     android:textColor="#8B98A8"
-                    android:textSize="9.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/bar4"
                 android:layout_width="2dp"
-                android:layout_height="12dp"
+                android:layout_height="14dp"
                 android:layout_marginStart="4dp"
                 android:background="#4DD0E1" />
 
@@ -484,7 +485,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#E6EDF5"
-                android:textSize="13sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -492,12 +493,12 @@
             android:id="@+id/mm4"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="62dp"
+            android:layout_marginStart="70dp"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#8B98A8"
-            android:textSize="10.5sp" />
+            android:textSize="11.5sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -519,12 +520,12 @@
             <ImageView
                 android:id="@+id/tline5"
                 android:layout_width="2dp"
-                android:layout_height="18dp"
+                android:layout_height="20dp"
                 android:background="#8C448AFF"
                 android:visibility="invisible" />
 
             <LinearLayout
-                android:layout_width="48dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
@@ -539,7 +540,7 @@
                     android:maxLines="1"
                     android:text="12"
                     android:textColor="#E6EDF5"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -551,14 +552,14 @@
                     android:maxLines="1"
                     android:text="(토)"
                     android:textColor="#8B98A8"
-                    android:textSize="9.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/bar5"
                 android:layout_width="2dp"
-                android:layout_height="12dp"
+                android:layout_height="14dp"
                 android:layout_marginStart="4dp"
                 android:background="#4DD0E1" />
 
@@ -572,7 +573,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#E6EDF5"
-                android:textSize="13sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -580,12 +581,12 @@
             android:id="@+id/mm5"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="62dp"
+            android:layout_marginStart="70dp"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#8B98A8"
-            android:textSize="10.5sp" />
+            android:textSize="11.5sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -607,12 +608,12 @@
             <ImageView
                 android:id="@+id/tline6"
                 android:layout_width="2dp"
-                android:layout_height="18dp"
+                android:layout_height="20dp"
                 android:background="#8C448AFF"
                 android:visibility="invisible" />
 
             <LinearLayout
-                android:layout_width="48dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
@@ -627,7 +628,7 @@
                     android:maxLines="1"
                     android:text="12"
                     android:textColor="#E6EDF5"
-                    android:textSize="13sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -639,14 +640,14 @@
                     android:maxLines="1"
                     android:text="(토)"
                     android:textColor="#8B98A8"
-                    android:textSize="9.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/bar6"
                 android:layout_width="2dp"
-                android:layout_height="12dp"
+                android:layout_height="14dp"
                 android:layout_marginStart="4dp"
                 android:background="#4DD0E1" />
 
@@ -660,7 +661,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#E6EDF5"
-                android:textSize="13sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -668,12 +669,12 @@
             android:id="@+id/mm6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="62dp"
+            android:layout_marginStart="70dp"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#8B98A8"
-            android:textSize="10.5sp" />
+            android:textSize="11.5sp" />
     </LinearLayout>
     </LinearLayout>
 </LinearLayout>
