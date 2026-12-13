@@ -31,9 +31,14 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.btnHire).setOnClickListener { pickHireDate() }
         findViewById<Button>(R.id.btnRefresh).setOnClickListener {
-            WidgetUpdater.updateAll(this)
+            // 위젯의 `↻` 와 같게, 누르면 회전 아이콘을 650ms 보여 주고 실제 데이터로 다시 그린다.
+            WidgetUpdater.updateAll(this, spinning = true)
             Toast.makeText(this, R.string.refreshed, Toast.LENGTH_SHORT).show()
             render()
+            android.os.Handler(mainLooper).postDelayed(
+                { WidgetUpdater.updateAll(applicationContext, spinning = false) },
+                REFRESH_SPIN_MS
+            )
         }
         findViewById<Button>(R.id.btnPermission).setOnClickListener {
             requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), REQUEST_CALENDAR)
@@ -79,20 +84,21 @@ class MainActivity : Activity() {
             list.addView(infoText(getString(R.string.need_permission)))
             return
         }
-        val calendars = CalendarRepo.calendars(this)
+        val calendars = CalendarRepo.visibleCalendars(this)
         if (calendars.isEmpty()) {
             list.addView(infoText(getString(R.string.no_calendar)))
             return
         }
 
         val selected = CalendarRepo.selectedCalendarIds(this).toMutableSet()
-        if (ShiftConfig.calendarIds(this) == null) {
+        // 목록에 없는 캘린더의 id 가 저장값에 남아 있으면 지금 목록 기준으로 정리한다.
+        if (ShiftConfig.calendarIds(this) != selected) {
             ShiftConfig.setCalendarIds(this, selected)
         }
 
         for (cal in calendars) {
             val box = CheckBox(this)
-            box.text = if (cal.accountName.isEmpty()) {
+            box.text = if (cal.accountName.isEmpty() || cal.accountName == cal.displayName) {
                 cal.displayName
             } else {
                 "${cal.displayName} · ${cal.accountName}"
@@ -113,6 +119,10 @@ class MainActivity : Activity() {
                 renderLeave(CalendarRepo.hasPermission(this))
             }
             list.addView(box)
+        }
+
+        if (CalendarRepo.isListFiltered(this)) {
+            list.addView(infoText(getString(R.string.calendar_filter_hint)))
         }
     }
 
@@ -186,5 +196,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_CALENDAR = 1001
+        private const val REFRESH_SPIN_MS = 650L
     }
 }

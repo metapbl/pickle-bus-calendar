@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 새로고침 중 회전 아이콘: ic_refresh 를 제자리에서 돌린다. 위젯의 ProgressBar indeterminateDrawable 로 쓴다. -->
+<animated-rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_refresh"
+    android:pivotX="50%"
+    android:pivotY="50%" />

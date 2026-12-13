@@ -76,19 +76,22 @@ object WidgetUpdater {
     /** hdrLeave 기본 글자(10.5sp)에 대한 숫자(13.5sp)의 배율. */
     private const val LEAVE_NUM_SCALE = 13.5f / 10.5f
 
-    fun updateAll(context: Context) {
+    fun updateAll(context: Context, spinning: Boolean = false) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, ShiftWidgetProvider::class.java))
         for (id in ids) {
             try {
-                manager.updateAppWidget(id, build(context))
+                manager.updateAppWidget(id, build(context, spinning))
             } catch (e: Exception) {
                 // 위젯 하나가 실패해도 나머지는 그린다.
             }
         }
     }
 
-    fun build(context: Context): RemoteViews {
+    /**
+     * [spinning] 이 true 면 새로고침 아이콘(○↻)을 감추고 같은 자리에 회전 아이콘을 보여 준다.
+     * (새로고침을 누른 직후 650ms 동안) */
+    fun build(context: Context, spinning: Boolean = false): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_shift)
         val today = LocalDate.now()
         val hasPermission = CalendarRepo.hasPermission(context)
@@ -111,8 +114,11 @@ object WidgetUpdater {
             context.getString(R.string.widget_updated_at, LocalTime.now().format(TIME_FORMAT))
         )
         views.setOnClickPendingIntent(R.id.hdrRefresh, refreshIntent(context))
+        views.setOnClickPendingIntent(R.id.hdrRefreshSpin, refreshIntent(context))
         views.setOnClickPendingIntent(R.id.hdrSettings, openAppIntent(context))
         views.setOnClickPendingIntent(R.id.hdrLeave, openAppIntent(context))
+        views.setViewVisibility(R.id.hdrRefresh, if (spinning) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.hdrRefreshSpin, if (spinning) View.VISIBLE else View.GONE)
 
         val data = if (hasPermission) {
             CalendarRepo.dayData(context, today, today.plusDays((DAYS - 1).toLong()))
