@@ -9,10 +9,12 @@
 - 크기 `2×3` — `minWidth 110dp`, `minHeight 180dp`, 가로·세로 리사이즈 지원
 - **시스템 라이트/다크 모드 자동** (v1.1.1) — 다크는 `#14181D` 톤 그대로, 라이트는 미니앱 `토널 플랫` 라이트 톤(`#FFFFFF` 카드 · `#F3F5F7` 바탕 · `#111827` 먹색 글씨 · `#16A34A` 초록 포인트). 색은 모두 `res/values/colors.xml`(라이트) · `res/values-night/colors.xml`(다크)에 있고 레이아웃·drawable·Kotlin(`Context.getColor`)이 같은 이름을 씁니다
 - 둥근 모서리 `22dp`
-- 헤더 — `{M}월`(`17.5sp`, 왼쪽) · `잔여 연차 {N}일`(우측 정렬, 글자 `10.5sp` · 숫자만 `13.5sp` 굵게 `@color/leave_num`, 입사일 미설정이면 `입사일 설정`)
+- 헤더 — `근무표`(고정 제목, `17.5sp`, 왼쪽 · v1.1.5) · `잔여 연차 {N}일`(우측 정렬, 글자 `10.5sp` · 숫자만 `13.5sp` 굵게 `@color/leave_num`, 입사일 미설정이면 `입사일 설정`)
 - 가운데 **31일 목록**(`ListView`, 세로 스크롤) — **오늘 ~ 오늘의 30일 후**, **오늘은 인덱스 `0`** (v1.1.4)
   - 한 행은 **최대 두 줄**(`item_widget_day.xml`) — 메모가 없으면 한 줄
-  - 1행: 고정폭 날짜 `54dp`(`12(토)` `16sp` + `(토)` `12.5sp`, 1일만 `M.D`) + 원색 세로 막대 `2×14dp` + 근무명 `16sp`
+  - 1행: 고정폭 날짜 `60dp`(`12(토)` `16sp` + `(토)` `12.5sp`) + 원색 세로 막대 `2×14dp` + 근무명 `16sp`
+    - 날짜 표기(v1.1.5) — **1일**과 **목록 1번(오늘)** 은 `M.D`(`12.13(일)` · `1.1(금)`), 나머지 날은 `D`(`14(월)`). 달은 이 두 곳이 알려 줍니다
+    - 날짜칸은 v1.1.5에서 `54dp → 60dp`(`12.13(일)` 여덟 글자가 1줄에서 잘리지 않게). `단축휴일`·`무급휴일`은 근무명 칸에 그대로 들어갑니다
   - 2행: 메모 `11.5sp` `@color/memo`, 한 줄 말줄임(`maxLines="1"`·`ellipsize="end"`). `13(일)` 시작선부터 오른쪽 끝까지
     한 줄 전체를 쓰되 `gravity="center_horizontal"` 로 가운데 정렬 — 짧은 메모는 가운데에 놓이고, 길면 왼쪽 끝까지 채웁니다.
     **메모가 없는 날은 이 줄을 `GONE`** 으로 감춰 한 줄 높이만 씁니다(v1.1.1)
@@ -76,7 +78,7 @@ periodRange(py)     = [py 년 기념일, (py+1) 년 기념일 - 1일]
    <https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk>
    (또는 Actions 실행 화면의 `shift-widget-debug-apk` 아티팩트)
    Release 자산 이름은 워크플로가 올리는 `shift-widget-debug.apk` 그대로이고,
-   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.4.apk` 로 이름 붙였습니다(내용은 같은 빌드).
+   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.5.apk` 로 이름 붙였습니다(내용은 같은 빌드).
 2. APK를 열어 설치 — "출처를 알 수 없는 앱 설치" 허용이 필요할 수 있습니다.
 3. 앱을 열어 **캘린더 권한 허용** → 읽을 캘린더 선택 → **입사일** 선택.
 4. 홈 화면을 길게 눌러 **위젯 → 근무표 2×3** 을 추가합니다.
@@ -94,6 +96,18 @@ APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secr
 (좌우 여백 `11dp→8dp`, 날짜칸 `56dp→54dp`, 막대 앞뒤 여백 `4+6dp→3+4dp` → 근무명 칸이 `46.5dp→57.5dp`로 넓어져
 4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
 `잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
+
+**v1.1.5** — **머리말 제목을 `근무표` 로 고정하고, 목록 1번(오늘)에 달·일을 함께 적습니다.**
+머리말이 `12월` 이라 오늘이 며칠인지가 목록 1번에서 바로 읽히지 않았습니다. 이제 머리말은 `근무표`,
+목록 1번은 `12.13(일)` 처럼 `M.D(요일)` 로 나옵니다(1일 행의 `1.1(금)` 규칙과 같습니다).
+
+- `WidgetUpdater` — `R.id.hdrMonth` 에 `"${today.monthValue}월"` 대신 `@string/widget_title`(`근무표`)을 넣습니다.
+  머리말 높이(`minHeight 24dp`)·글씨 크기(`17.5sp`)·잔여 연차 줄은 그대로입니다.
+- `WidgetRow` — 날짜 숫자를 `1일 → M.D`, `오늘(isToday) → M.D`, 그 밖 → `D` 로 고릅니다.
+  오늘은 늘 인덱스 `0`(`CalendarRepo.TODAY_INDEX`)이라 `position == 0` 과 `isToday` 가 같은 날입니다.
+- `item_widget_day.xml` — 날짜칸 `54dp → 60dp`. `12.13(일)`(`12.13` `16sp` + `(일)` `12.5sp`, 여덟 글자)이
+  `maxLines="1"` 한 줄에서 잘리지 않고, 다음 달 1일 `10.1(토)` 도 6dp 여유가 생겼습니다. 근무명 칸(`wk`, `weight=1`)은 그대로입니다.
+- `widget_shift.xml` — `hdrMonth` 기본 텍스트도 `@string/widget_title`(`근무표`)로 바꿨습니다(미리보기용).
 
 **v1.1.4** — **목록 범위를 `오늘 ~ 30일 후`(총 31일)로 바꿔, 오늘이 늘 목록 1번에 오게 했습니다.**
 삼성 One UI 런처는 위젯의 `ListView` 를 **늘 인덱스 0** 에서 엽니다. v1.1.3 까지는 오늘이 인덱스 30 이라
@@ -222,9 +236,9 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 |---|---|
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetProvider.kt` | 위젯 리시버(갱신·새로고침·자정) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
-| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), `setScrollPosition(0)`, `↻` nonce, 연차 요약 (v1.1.4) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), `setScrollPosition(0)`, `↻` nonce, 연차 요약 (v1.1.5) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 31일 목록 `RemoteViewsService`·`RemoteViewsFactory` — `onDataSetChanged()` 는 읽기만 (v1.1.4) |
-| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·메모 그리기 (v1.1.0) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·메모 그리기 (v1.1.5 — 1일·오늘은 `M.D`) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 · 내장 공휴일(`assets/holidays.json`) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftCatalog.kt` | 근무 이름·색 |

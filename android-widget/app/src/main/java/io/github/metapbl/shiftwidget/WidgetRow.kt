@@ -8,6 +8,8 @@ import java.time.LocalDate
 
 /**
  * 위젯 목록의 한 행([R.layout.item_widget_day])을 그린다 — v1.0.9 의 7일 표 한 줄과 같은 규칙.
+ * - 날짜: `M.d(요일)` 은 **1일**과 **목록 1번(= 오늘)** 뿐이고 나머지 날은 `d(요일)` 이다(v1.1.5).
+ *   예) 오늘 `12.13(일)` · 다음 달 1일 `1.1(금)` · 그 밖 `14(월)`
  * - 날짜·요일 색: 오늘 `@color/date_today`, 일요일·공휴일 `@color/date_sun`, 토요일 `@color/date_sat`,
  *   평일 `@color/date_text` — 라이트/다크 값은 res/values · res/values-night 가 정한다(v1.1.1)
  * - 근무 막대: 근무 이름별 원색 2×14dp (근무가 없는 날은 감춤)
@@ -36,7 +38,13 @@ internal object WidgetRow {
             else -> context.getColor(R.color.date_text)
         }
 
-        val number = if (day.dayOfMonth == 1) "${day.monthValue}.1" else day.dayOfMonth.toString()
+        // v1.1.5 — 1일과 목록 1번(오늘)은 `M.d`, 나머지는 `d`.
+        // 오늘은 늘 인덱스 0(CalendarRepo.TODAY_INDEX)이라 position == 0 이 곧 isToday 다.
+        val number = when {
+            day.dayOfMonth == 1 -> "${day.monthValue}.1"
+            isToday -> "${day.monthValue}.${day.dayOfMonth}"
+            else -> day.dayOfMonth.toString()
+        }
         views.setTextViewText(R.id.dnum, number)
         views.setTextColor(R.id.dnum, dateColor)
         views.setTextViewText(R.id.ddow, "(${DOW[day.dayOfWeek.value % 7]})")

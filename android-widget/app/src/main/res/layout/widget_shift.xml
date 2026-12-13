@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v1.1.0: 가운데 7행 고정 표를 ListView(widgetList) 로 바꿔, 오늘부터 30일 후(31일)를
      위아래로 넘겨 볼 수 있게 했다 (v1.1.4 에서 범위를 오늘 ~ 30일 후로 바꿈). 한 행의 모양은 item_widget_day.xml 이고 v1.0.9 의 7일 표 한 줄과 같다.
-     머리말(12월 · 잔여 연차)과 꼬리말(HH:mm 기준 · ↻ · ⚙️)은 목록 밖에 고정으로 남는다.
+     머리말(근무표 · 잔여 연차)과 꼬리말(HH:mm 기준 · ↻ · ⚙️)은 목록 밖에 고정으로 남는다.
+     v1.1.5: 머리말 왼쪽 글씨를 `{M}월` 에서 고정 제목 `근무표` 로 바꿨다(달은 목록 1번 `12.13(일)` 과
+     1일 행 `1.1(금)` 이 보여 준다).
 
      v1.0.3: 4글자 근무명(단축휴일·무급휴일)과 10.1(토) 같은 달 바뀜 날짜가 잘리지 않도록
      좌우 여백 11dp→8dp, 날짜칸 56dp→54dp, 막대 앞뒤 여백 4+6dp→3+4dp로 줄이고 근무명 칸에 폭을 넘겼다.
@@ -46,7 +48,7 @@
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="12월"
+            android:text="@string/widget_title"
             android:textColor="@color/text"
             android:textSize="17.5sp"
             android:textStyle="bold" />
