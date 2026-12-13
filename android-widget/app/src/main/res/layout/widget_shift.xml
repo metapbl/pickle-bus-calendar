@@ -689,20 +689,23 @@
             android:textColor="#6E7B8B"
             android:textSize="9.5sp" />
 
+        <!-- 터치 영역 26dp · 보이는 아이콘 16dp(패딩 5dp) — 위젯 우측 하단에서도 손가락이 빗나가지 않도록 -->
         <ImageView
             android:id="@+id/hdrRefresh"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_marginEnd="10dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="2dp"
+            android:padding="5dp"
             android:contentDescription="@string/refresh"
             android:src="@drawable/ic_refresh" />
 
         <!-- 새로고침 중에만 보이는 회전 아이콘 — hdrRefresh 와 같은 자리·같은 크기 -->
         <ProgressBar
             android:id="@+id/hdrRefreshSpin"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_marginEnd="10dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="2dp"
+            android:padding="5dp"
             android:indeterminate="true"
             android:indeterminateOnly="true"
             android:indeterminateDrawable="@drawable/ic_refresh_spin"
@@ -710,8 +713,9 @@
 
         <ImageView
             android:id="@+id/hdrSettings"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:padding="5dp"
             android:contentDescription="@string/open_settings"
             android:src="@drawable/ic_settings" />
     </LinearLayout>
