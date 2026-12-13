@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.27 (2026-12-13): 연·월 스위치와 포커스 카드 화살표를 같은 손가락 크기(18×27)로 · 글자 버튼 눌림 영역 축소
+     · `.sw` 에 `justify-content:space-between` — 좌우 화살표는 양 끝, `2026년`·`12월` 은 가운데.
+       `.sw .lab` 은 `flex:1 1 auto` → `flex:0 0 auto; padding:4px 6px` 로 바꿔, 화살표 사이 빈 여백이 아니라
+       글씨 주변만 눌리게 했다(전에는 라벨이 남는 폭을 모두 차지해 여백까지 눌렸다).
+     · 화살표 크기 통일 — `.sw .arw` 22→18px, `.fcard.v2 .fc-arw2` 13×32→18×27px. 카드 화살표는 바깥 여백을
+       1px→0, 안쪽 여백을 2px→1px 로 줄여 넓어진 5px 중 2px 씩을 되돌렸다 — 좌측 칸이 받는 부담은 화살표 둘 합 6px.
+       좁은 폭에서 화살표를 11·10px 로 줄이던 미디어 규칙은 지웠다 — 어느 폭에서도 18×27.
+     · 눌림 표시 통일 — 둘 다 `:active` 에 `background:var(--btn2); color:var(--text); border-radius:5px`.
+     · 360·384·411px 실측: 화살표 4개 모두 18×27, 포커스 카드 4글자 배지 잘림·겹침 0. -->
 <!-- v1.3.26 (2026-12-12): 연월오늘 바의 `오늘로` → `Today`
      · 토 한 칸(360px 47.16 · 384 50.58 · 411 54.42px) 안쪽에 한 줄로 들어간다 — 라틴 5글자(글자 약 26px) + 좌우 여백 8px.
      · 바뀐 것은 #btnToday 의 글자와 이 주석, APP_VER 뿐. DATA_DIR·state·나머지 기능은 v1.3.25 그대로. -->
@@ -180,7 +189,7 @@
      · 제목↔인사말 간격 8 → 382px 이상에서 최대 24px(폭에 비례, 인사말 오른쪽 여유 공간 활용) · 포커스 카드 좌측 칸 축소
      (카드 좌우 패딩 7→5·3→2, 날짜/배지 사이 여백·화살표 10→9px) → 중간 구분선 60.5%→58.5%(≤400 57.2%, ≤374 57%) 왼쪽 이동,
      우측 섹션 여백 +6.4px(384·411) · 4글자 배지 잘림 0 유지 -->
-<!-- v1.3.5 (2026-12-10): 헤더 아이콘을 국환님 고화질 버스 아이콘(bus.png, 512px)으로 교체 · 제목 '교대 근무표'→'버스 근무표'
+<!-- v1.3.5 (2026-12-10): 헤더 아이콘을 고화질 버스 아이콘(bus.png, 512px)으로 교체 · 제목 '교대 근무표'→'버스 근무표'
      · 제목 우측 인사말 2행(사용자님 반갑습니다. / 오늘 근무일이면 '안전운행 하세요.', 휴무면 '즐거운 휴일 되세요.')
      · 글자 +2px 확대 — 제목 22px(≤340 20, ≥760 24), 포커스 카드 오늘 18·날짜 19·배지 17px(360 16.6/17.6/15.8), 색 바 4.5×15
      · 좌측 칸 60.5%(≤400 59.2%, ≤374 58.9%)로 넓히고 상대일 라벨이 먼저 줄어들게 해 4글자 근무명을 지킴 -->
@@ -261,7 +270,7 @@ header.top{
 /* 가운데 블록 — 제목 오른쪽과 근속 블록 왼쪽 사이의 남는 폭을 flex:1 로 다 차지하고
    그 안에서 두 줄을 가운데 정렬한다. 그래서 두 블록 사이의 정중앙에 선다(9안-b와 같은 방식). */
 .brand{display:flex;align-items:center;gap:7px;min-width:0;flex:0 0 auto}
-/* v1.3.5: 헤더 아이콘을 국환님의 고화질 버스 아이콘(bus.png, 512px)으로 교체.
+/* v1.3.5: 헤더 아이콘을 고화질 버스 아이콘(bus.png, 512px)으로 교체.
    아이콘 자체가 파란 라운드 타일이라 배경·테두리 없이 26px 상자에 꽉 채운다. */
 .mark{width:26px;height:26px;flex:0 0 auto;border-radius:7px;overflow:hidden;
   display:flex;align-items:center;justify-content:center}
@@ -342,13 +351,15 @@ nav.seg .bdg.zero{display:none}
 /* 테두리 없는 화살표 — 아래 연·월 스위치(.sw .arw)와 같은 모양.
    v1.3.7: 왼쪽 칸 바깥 여백을 줄인 만큼 화살표 상자를 넓혀 글자 좌우에 손가락이 닿을 여유를 준다
    v1.3.18: 우측 칸에 폭을 넘겨주려고 15 → 13px 로 조금 줄였다(높이 32px 는 그대로) */
-.fcard.v2 .fc-arw2{width:13px;height:32px;display:flex;align-items:center;justify-content:center;
+/* v1.3.27: 연·월 스위치 화살표(.sw .arw)와 같은 18×27 — 두 화살표의 손가락 면이 같다.
+   13→18px 로 넓힌 5px 중 2px 씩은 바깥 여백 1→0 · 안쪽 여백 2→1px 로 되돌려, 좌측 칸 부담은 화살표 둘 합 6px. */
+.fcard.v2 .fc-arw2{width:18px;height:27px;display:flex;align-items:center;justify-content:center;
   background:none;border:0;color:var(--muted);font-size:13px;line-height:1;flex:0 0 auto;padding:0;
-  margin:0 1px}
-.fcard.v2 .fc-arw2:active{color:var(--text)}
-/* v1.3.21: 화살표 안쪽(날짜·배지 쪽)은 2px 더 — `‹12.12(토)` 나 `단축휴일›` 가 붙어 보이지 않게 */
-.fcard.v2 .fc-arw2[data-shift="-1"]{margin-right:2px}
-.fcard.v2 .fc-arw2[data-shift="1"]{margin-left:2px}
+  margin:0;border-radius:5px}
+.fcard.v2 .fc-arw2:active{background:var(--btn2);color:var(--text);border-radius:5px}
+/* 화살표 안쪽(날짜·배지 쪽)은 1px 만 — `‹12.12(토)` 나 `단축휴일›` 가 붙어 보이지 않을 만큼 */
+.fcard.v2 .fc-arw2[data-shift="-1"]{margin-right:1px}
+.fcard.v2 .fc-arw2[data-shift="1"]{margin-left:1px}
 .fcard.v2 .fc-mid{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;
   flex:0 0 auto;flex-shrink:var(--fcm,0);overflow:hidden;padding:0;background:none;border:0}
 .fcard.v2 .fc-date{flex:0 0 auto;font-family:var(--mono);
@@ -430,7 +441,6 @@ nav.seg .bdg.zero{display:none}
   .fcard.v2 .fc-mid{gap:2.5px;padding:0}
   .fcard.v2 .fc-badge{gap:.5px;letter-spacing:-1.8px;max-width:102px}
   .fcard.v2 .fc-badge i{width:4px;height:14.5px}
-  .fcard.v2 .fc-arw2{width:11px}
   .fcard.v2 .fc-rel{letter-spacing:-1.9px}
   .fcard.v2 .fc-date{letter-spacing:-1.7px}
   .fcard.v2 .fc-r{padding:0 3.5px}
@@ -438,7 +448,6 @@ nav.seg .bdg.zero{display:none}
 @media (max-width:374px){
   .topline{gap:6px}
   .topline.o9c{--svfs:8.6px;gap:5px}
-  .fcard.v2 .fc-arw2{width:10px;font-size:12px}
   .fcard.v2 .fc-mid{gap:2px;padding:0}
   .fcard.v2 .fc-badge{gap:.5px;letter-spacing:-1.8px;max-width:96px}
   .fcard.v2 .fc-badge i{width:3.5px;height:13.8px}
@@ -454,14 +463,16 @@ nav.seg .bdg.zero{display:none}
    `2026년` 은 1/4(일·월·화 폭), `12월` 은 4/7(수·목·금 폭), `오늘` 은 7/8(토 폭). */
 .mbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;align-items:stretch;
   margin-bottom:6px}
-.sw{display:flex;align-items:center;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+/* v1.3.27: 화살표는 양 끝, 라벨은 가운데(space-between). 라벨은 글씨 폭만 차지해
+   화살표 사이 빈 여백은 눌리지 않고 `2026년`·`12월` 주변만 눌린다. */
+.sw{display:flex;align-items:center;justify-content:space-between;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;
   overflow:hidden;flex:1 1 auto;min-width:0}
-.sw .arw{width:22px;height:27px;display:flex;align-items:center;justify-content:center;color:var(--muted);
-  font-size:13px;line-height:1;flex:0 0 auto}
-.sw .arw:active{background:var(--btn2)}
-.sw .lab{flex:1 1 auto;min-width:0;padding:4px 2px;font-family:var(--mono);font-size:11.5px;font-weight:700;
-  text-align:center;letter-spacing:-.5px;white-space:nowrap;color:var(--text)}
-.sw .lab:active{background:var(--btn2)}
+.sw .arw{width:18px;height:27px;display:flex;align-items:center;justify-content:center;color:var(--muted);
+  font-size:13px;line-height:1;flex:0 0 auto;border-radius:5px}
+.sw .arw:active{background:var(--btn2);color:var(--text);border-radius:5px}
+.sw .lab{flex:0 0 auto;min-width:0;padding:4px 6px;font-family:var(--mono);font-size:11.5px;font-weight:700;
+  text-align:center;letter-spacing:-.5px;white-space:nowrap;color:var(--text);border-radius:5px}
+.sw .lab:active{background:var(--btn2);color:var(--text);border-radius:5px}
 .mbar #swY{grid-column:1 / 4}
 .mbar #swM{grid-column:4 / 7}
 /* 오늘로 단추 — 토 한 칸 폭, 높이는 스위치(.sw)와 같게(테두리 포함 100%)
@@ -1388,7 +1399,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.26";
+  var APP_VER = "v1.3.27";
   /* 모닝콜 시각 앞 알람 아이콘(SVG · 12그리드) */
   var ALARM_SVG = '<svg class="ic-alarm" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6.6" r="4.1" stroke="currentColor" stroke-width="1.2"/><path d="M6 4.5v2.3l1.6 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.4 2.1 4 3.4M9.6 2.1 8 3.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>';
   var GROUP_GAP = 0;   /* 도넛 그룹 사이 각 간격(svg 단위, 100 = 링 지름) */
