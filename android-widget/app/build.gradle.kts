@@ -29,8 +29,8 @@ android {
         applicationId = "io.github.metapbl.shiftwidget"
         minSdk = 26
         targetSdk = 34
-        versionCode = 19
-        versionName = "1.1.8"
+        versionCode = 20
+        versionName = "1.1.9"
     }
 
     signingConfigs {

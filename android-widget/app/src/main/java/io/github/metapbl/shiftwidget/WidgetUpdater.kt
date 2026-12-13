@@ -41,6 +41,9 @@ data class LeaveSummary(
  * - 한 행 높이는 위젯 높이에서 7행이 꼭 차도록 계산해 [ShiftWidgetService] 에 넘긴다(v1.1.1).
  * - 색은 모두 `@color`(res/values · res/values-night) 에서 읽어 시스템 라이트/다크 모드를 따른다.
  *
+ * v1.1.9 — 목록에 날짜 사이 구분선(`@color/divider` 1dp)을 넣었다. 구분선 6개분 6dp 를 행 높이 계산에서
+ * 함께 빼([ROW_DIVIDERS_DP]) 7행이 그대로 한 화면에 차고, 메모 위 여백은 2dp → 3dp([R.layout.item_widget_day]).
+ *
  * v1.1.5 — 머리말 제목을 `{M}월` 에서 고정 **`근무표`** 로 바꿨다. 달은 목록 1번(오늘)의
  * `12.13(일)` 과 달이 바뀌는 날의 `1.1(금)` 이 알려 준다(월 표기는 [WidgetRow] 담당).
  *
@@ -56,14 +59,24 @@ object WidgetUpdater {
     /** 한 행 높이를 계산할 때 목록이 쓰지 않는 부분 — 머리말 24 + 구분선 1 + 목록 위 여백 1 + 꼬리말 29 + 위아래 여백 14. */
     private const val CHROME_DP = 69f
 
+    /**
+     * 행 사이 구분선이 차지하는 높이(v1.1.9) — `ListView` 의 `dividerHeight` 1dp × (7행 − 1) = 6dp.
+     * 구분선은 행 사이라 7행에 모자라 6개다. 목록 영역에서 이 6dp 를 **먼저** 빼고 7로 나눠야
+     * 일곱 번째 행 아래로 여덟 번째 행이 반쯤 걸치거나 7행이 잘리지 않는다.
+     */
+    private const val ROW_DIVIDERS_DP = 6f
+
     /** 한 화면에 보여 줄 날 수 — v1.0.9 의 7일 표와 같게 7행. */
     private const val VISIBLE_ROWS = 7f
 
-    /** 행 높이 하한 — 1행(16sp) + 2행(11.5sp)이 잘리지 않고 들어가는 최소값. */
-    private const val MIN_ROW_DP = 34f
+    /**
+     * 행 높이 하한 — 1행(16sp) + 메모 위 3dp + 2행 14dp(≈35.75dp)가 잘리지 않고 들어가는 최소값.
+     * v1.1.9 — 메모 위 여백이 3dp 가 되면서 34dp → 36dp(35.75 의 올림)로 올렸다.
+     */
+    private const val MIN_ROW_DP = 36f
 
-    /** 위젯 높이를 알 수 없을 때(미리보기 등) 쓰는 행 높이. */
-    private const val FALLBACK_ROW_DP = 35f
+    /** 위젯 높이를 알 수 없을 때(미리보기 등) 쓰는 행 높이. v1.1.9 — 메모 위 3dp 여백만큼 35dp → 36dp. */
+    private const val FALLBACK_ROW_DP = 36f
 
     /**
      * `↻` 로 목록을 새로 시작할 때만 올리는 값(v1.1.4).
@@ -180,14 +193,16 @@ object WidgetUpdater {
     }
 
     /**
-     * 한 행 높이(dp) — 위젯 높이에서 [CHROME_DP] 를 뺀 목록 영역을 [VISIBLE_ROWS](7) 로 나눈다.
+     * 한 행 높이(dp) — 위젯 높이에서 [CHROME_DP] 와 행 사이 구분선 6dp([ROW_DIVIDERS_DP])를 뺀 목록 영역을
+     * [VISIBLE_ROWS](7) 로 나눈다(v1.1.9).
      * 위젯 높이는 런처가 알려 주는 값([widgetHeightDp])을 쓴다.
-     * 소수점 아래는 버린다 — 7 × 행 높이가 목록 영역을 넘어 8번째 행이 반쯤 걸치는 일을 막는다(v1.1.3).
+     * 소수점 아래는 버린다 — 7 × 행 높이 + 구분선 6dp 가 목록 영역을 넘어 8번째 행이 반쯤 걸치는 일을 막는다(v1.1.3).
+     * v1.1.9 — 목록에 1dp 구분선이 생겨, 6dp 를 함께 빼지 않으면 7행이 다 들어가지 못한다.
      */
     fun rowHeightDp(context: Context, appWidgetId: Int): Float {
         val heightDp = widgetHeightDp(context, appWidgetId)
         if (heightDp <= 0) return FALLBACK_ROW_DP
-        val listDp = heightDp - CHROME_DP
+        val listDp = heightDp - CHROME_DP - ROW_DIVIDERS_DP
         if (listDp < MIN_ROW_DP * VISIBLE_ROWS) return MIN_ROW_DP
         return floor(listDp / VISIBLE_ROWS).coerceAtLeast(MIN_ROW_DP)
     }

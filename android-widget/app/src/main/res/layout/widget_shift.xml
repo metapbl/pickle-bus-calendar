@@ -5,6 +5,10 @@
      v1.1.5: 머리말 왼쪽 글씨를 `{M}월` 에서 고정 제목 `근무표` 로 바꿨다(달은 목록 1번 `12.13(일)` 과
      1일 행 `1.1(금)` 이 보여 준다).
 
+     v1.1.9: 날짜 사이 구분선 — 목록(`widgetList`)의 `divider="@color/divider"` · `dividerHeight="1dp"`
+     (라이트 #E5E7EB · 다크 #0EFFFFFF). 행이 6개 늘어난 6dp 만큼 `WidgetUpdater.rowHeightDp` 가
+     목록 영역에서 6dp 를 먼저 빼고 7로 나눠 7행이 그대로 다 들어간다.
+
      v1.0.3: 4글자 근무명(단축휴일·무급휴일)과 10.1(토) 같은 달 바뀜 날짜가 잘리지 않도록
      좌우 여백 11dp→8dp, 날짜칸 56dp→54dp, 막대 앞뒤 여백 4+6dp→3+4dp로 줄이고 근무명 칸에 폭을 넘겼다.
      헤더는 12월(좌) · 잔여 연차 9일(우측 정렬)만 두고, ↻·⚙️는 맨 아래 푸터 오른쪽으로 옮겼다.
@@ -72,7 +76,7 @@
 
     <!-- 오늘 ~ 30일 후(31일). 행은 item_widget_day.xml, 데이터는 ShiftWidgetService 가 채운다.
          오늘이 인덱스 0 이라 기본 위치가 곧 오늘이다(v1.1.4) — WidgetUpdater 가 setScrollPosition(0) 을 함께 넣는다.
-         행 사이 구분선은 없애고(divider=@null), 스크롤바는 감춰 표처럼 보이게 한다.
+         행 사이 구분선은 v1.1.9 에서 다시 넣었다(`@color/divider` 1dp). 스크롤바는 감춰 표처럼 보이게 한다.
 
          v1.1.3: 루트의 clipChildren=false 때문에 목록의 밑동(8번째 행)이 푸터 위로 삐져나와
          겹쳐 그려졌다. 목록을 clipChildren·clipToPadding=true 인 FrameLayout 으로 감싸
@@ -92,8 +96,8 @@
             android:background="@android:color/transparent"
             android:cacheColorHint="@android:color/transparent"
             android:clipToPadding="true"
-            android:divider="@null"
-            android:dividerHeight="0dp"
+            android:divider="@color/divider"
+            android:dividerHeight="1dp"
             android:fadeScrollbars="false"
             android:listSelector="@android:color/transparent"
             android:requiresFadingEdge="none"

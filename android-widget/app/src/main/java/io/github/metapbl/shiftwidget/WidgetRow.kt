@@ -16,7 +16,7 @@ import java.time.LocalDate
  * - 근무명: 이름별 글자색 16sp (다크는 흰색 쪽으로, 라이트는 먹색 쪽으로 섞는다)
  * - 2행 메모: `· A · B` 11.5sp 전체 폭 가운데 정렬, 한 줄 말줄임.
  *   메모가 없는 날도 이 자리(14dp)를 비워 둔다(INVISIBLE) — 모든 행의 1행 세로 위치를 같게 하기 위해서다(v1.1.7)
- *   1행과 이 줄 사이는 2dp 띄운다(item_widget_day.xml 의 layout_marginTop, v1.1.8)
+ *   1행과 이 줄 사이는 3dp 띄운다(item_widget_day.xml 의 layout_marginTop, v1.1.9 — v1.1.8 은 2dp)
  * - 오늘 행: 둥근 바탕(@drawable/bg_row_today, 8dp)만 — 테두리·왼쪽 강조선 없음(v1.1.6)
  */
 internal object WidgetRow {
@@ -63,7 +63,7 @@ internal object WidgetRow {
         // v1.1.7 — 메모가 없는 날은 2행을 GONE 이 아니라 INVISIBLE 로 둔다.
         // 자리(14dp)는 늘 차지하므로 행 내용 높이가 메모 유무와 상관없이 같고, 모든 행의
         // `날짜 | 근무명`(1행) 세로 위치가 1px 오차 없이 일치한다(레이아웃 주석 참고).
-        // v1.1.8 — 1행과의 사이는 레이아웃의 layout_marginTop 2dp 로 띄운다(Visibility 와 무관하게 늘 적용).
+        // v1.1.9 — 1행과의 사이는 레이아웃의 layout_marginTop 3dp(v1.1.8 은 2dp)로 띄운다(Visibility 와 무관하게 늘 적용).
         views.setViewVisibility(R.id.mm, if (memos.isEmpty()) View.INVISIBLE else View.VISIBLE)
         views.setTextViewText(
             R.id.mm,

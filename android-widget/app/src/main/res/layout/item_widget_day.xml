@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 위젯 목록(widgetList)의 한 행 — v1.1.8.
-     v1.1.8: 1행(`날짜 | 근무명`)과 2행(메모) 사이에 `layout_marginTop="2dp"` 를 넣어 두 줄이 바로 닿지 않게 띄웠다.
-     행 내용 높이는 1행 + 2dp + 14dp(≈34.75dp)라 행 높이 42dp(2×3 실측)의 세로 가운데에서도 남는 여유가
-     7.25dp(위 3.6dp·아래 3.6dp)라 메모가 잘리지 않고, 메모 유무에 따른 1행 위치 통일(v1.1.7)도 그대로다.
+<!-- 위젯 목록(widgetList)의 한 행 — v1.1.9.
+     v1.1.9: 1행(`날짜 | 근무명`)과 2행(메모) 사이 여백을 `2dp → 3dp` 로 1dp 더 띄웠다.
+     행 내용 높이는 1행 + 3dp + 14dp(≈35.75dp)이고, 목록에 행 사이 구분선 1dp 가 생겨(v1.1.9)
+     계산된 행 높이는 2×3 에서 42dp → 41dp 로 1dp 줄어든다 — 그래도 41 − 35.75 = 5.25dp(위·아래 2.6dp)가 남아
+     메모가 잘리지 않고, 메모 유무에 따른 1행 위치 통일(v1.1.7)도 그대로다.
+     v1.1.8: 1행과 2행 사이에 `layout_marginTop="2dp"` 를 넣어 두 줄이 바로 닿지 않게 띄웠다(내용 높이 ≈34.75dp).
        · 1행: 날짜칸 60dp(`12(토)` 16sp + `(토)` 12.5sp, 1일과 목록 1번=오늘은 `M.D`)
               + 근무 막대 2×14dp + 근무명 16sp(이름별 색)
        · 2행: 메모 11.5sp, `13(일)` 시작선(4dp)부터 오른쪽 끝까지 전체 폭 가운데 정렬, 한 줄 말줄임
@@ -96,13 +98,14 @@
 
     <!-- v1.1.7 — 높이를 14dp 로 고정한다(11.5sp 한 줄 13.5dp 이상). 메모가 없는 날은 GONE 이 아니라
          INVISIBLE 이라 이 자리가 늘 남고, 그래서 모든 행의 1행 세로 위치가 같다.
-         v1.1.8 — 위 1행과의 사이를 2dp 띄운다(layout_marginTop). -->
+         v1.1.8 — 위 1행과의 사이를 2dp 띄운다(layout_marginTop).
+         v1.1.9 — 그 여백을 3dp 로 1dp 더 띄운다. -->
     <TextView
         android:id="@+id/mm"
         android:layout_width="match_parent"
         android:layout_height="14dp"
         android:layout_marginStart="4dp"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:gravity="center_horizontal"
         android:includeFontPadding="false"
