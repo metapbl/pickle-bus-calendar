@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 오늘 행 바탕 — 다크는 은은한 파랑, 라이트는 연한 초록(@color/row_today_bg). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#0D7BAAFF" />
+    <solid android:color="@color/row_today_bg" />
     <corners android:radius="7dp" />
 </shape>

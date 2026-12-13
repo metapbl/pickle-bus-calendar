@@ -1,11 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 라이트 모드 (v1.1.1) — 미니앱 `토널 플랫` 라이트 톤.
+     위젯·설정 화면 모두 이 색만 쓰고, 다크 모드 값은 res/values-night/colors.xml 에 있다.
+     같은 이름을 밤 모드에서 덮어쓰므로 코드·레이아웃은 한 벌만 있으면 된다. -->
 <resources>
-    <color name="bg">#0E1012</color>
-    <color name="card">#14181D</color>
-    <color name="text">#E9EEF4</color>
-    <color name="muted">#8B98A8</color>
-    <color name="dim">#61707F</color>
-    <color name="accent">#448AFF</color>
-    <color name="ghost">#1C2531</color>
-    <color name="line">#1FFFFFFF</color>
+    <!-- 설정 화면 -->
+    <color name="bg">#F3F5F7</color>
+    <color name="card">#FFFFFF</color>
+    <color name="card_stroke">#E5E7EB</color>
+    <color name="text">#111827</color>
+    <color name="muted">#6B7280</color>
+    <color name="dim">#9CA3AF</color>
+    <color name="accent">#16A34A</color>
+    <color name="ghost">#F3F5F7</color>
+    <color name="line">#E5E7EB</color>
+    <color name="button_text">#FFFFFF</color>
+
+    <!-- 위젯 -->
+    <color name="widget_card">#FFFFFF</color>
+    <color name="widget_stroke">#E5E7EB</color>
+    <color name="divider">#E5E7EB</color>
+    <color name="icon">#6B7280</color>
+    <color name="date_text">#111827</color>
+    <color name="date_sun">#DC2626</color>
+    <color name="date_sat">#2563EB</color>
+    <color name="date_today">#111827</color>
+    <color name="memo">#6B7280</color>
+    <color name="row_today_bg">#E9F7EF</color>
+    <color name="row_today_line">#16A34A</color>
+    <color name="leave_num">#111827</color>
+    <color name="footer_time">#9CA3AF</color>
 </resources>

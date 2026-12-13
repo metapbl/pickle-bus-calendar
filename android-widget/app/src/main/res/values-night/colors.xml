@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 다크 모드 (v1.1.1) — v1.1.0 까지의 `#14181D` 톤 그대로. -->
+<resources>
+    <!-- 설정 화면 -->
+    <color name="bg">#0E1012</color>
+    <color name="card">#14181D</color>
+    <color name="card_stroke">#14FFFFFF</color>
+    <color name="text">#E9EEF4</color>
+    <color name="muted">#8B98A8</color>
+    <color name="dim">#61707F</color>
+    <color name="accent">#448AFF</color>
+    <color name="ghost">#1C2531</color>
+    <color name="line">#1FFFFFFF</color>
+    <color name="button_text">#0B1220</color>
+
+    <!-- 위젯 -->
+    <color name="widget_card">#14181D</color>
+    <color name="widget_stroke">#14FFFFFF</color>
+    <color name="divider">#0EFFFFFF</color>
+    <color name="icon">#B3E9EEF4</color>
+    <color name="date_text">#E6EDF5</color>
+    <color name="date_sun">#FF6B78</color>
+    <color name="date_sat">#4D8EFF</color>
+    <color name="date_today">#F2F6FA</color>
+    <color name="memo">#8B98A8</color>
+    <color name="row_today_bg">#0D7BAAFF</color>
+    <color name="row_today_line">#8C448AFF</color>
+    <color name="leave_num">#DCE4EC</color>
+    <color name="footer_time">#6E7B8B</color>
+</resources>

@@ -13,7 +13,8 @@
        · 헤더·푸터 글씨 시작선 = root padding 8 + 각 줄 paddingStart 4 = 12dp  → 12월 / 13(일) / 11:24 기준이 한 줄
        · 표 오른쪽 끝 = root paddingEnd 8 (wk·mm 이 끝까지 씀) → 헤더 글씨 오른쪽 끝도 8dp (paddingEnd 0)
        · ⚙️ 보이는 아이콘 오른쪽 끝 = (표 오른쪽 8dp + 푸터 marginEnd -5dp) - padding 5dp = 8dp (헤더와 같은 선)
-       · 2행 메모는 marginStart 4dp(시작선 12dp)로 왼쪽 끝까지 쓰고 gravity=center_horizontal 로 가운데 정렬 (v1.0.7) -->
+       · 2행 메모는 marginStart 4dp(시작선 12dp)로 왼쪽 끝까지 쓰고 gravity=center_horizontal 로 가운데 정렬 (v1.0.7)
+     v1.1.1: 모든 색을 @color 로 빼서 res/values(라이트) · res/values-night(다크) 를 따른다. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -46,7 +47,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="12월"
-            android:textColor="#E9EEF4"
+            android:textColor="@color/text"
             android:textSize="17.5sp"
             android:textStyle="bold" />
 
@@ -58,14 +59,14 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="잔여 연차 9일"
-            android:textColor="#8B98A8"
+            android:textColor="@color/muted"
             android:textSize="10.5sp" />
     </LinearLayout>
 
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#0EFFFFFF" />
+        android:background="@color/divider" />
 
     <!-- 오늘 기준 30일 전 ~ 30일 후(61일). 행은 item_widget_day.xml, 데이터는 ShiftWidgetService 가 채운다.
          기본 위치는 오늘(인덱스 30) — WidgetUpdater 가 setScrollPosition 으로 잡는다.
@@ -108,7 +109,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="10:08 기준"
-            android:textColor="#6E7B8B"
+            android:textColor="@color/footer_time"
             android:textSize="9.5sp" />
 
         <!-- 터치 영역 26dp · 보이는 아이콘 16dp(패딩 5dp) — 위젯 우측 하단에서도 손가락이 빗나가지 않도록 -->

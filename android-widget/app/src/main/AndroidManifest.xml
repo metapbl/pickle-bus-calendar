@@ -32,6 +32,8 @@
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.PROVIDER_CHANGED" />
+                <!-- 시스템 라이트/다크 모드 전환 (v1.1.1) -->
+                <action android:name="android.intent.action.CONFIGURATION_CHANGED" />
                 <action android:name="io.github.metapbl.shiftwidget.ACTION_REFRESH" />
                 <!-- 자정 00:00:05 · 00:01:15 에 걸어 두는 자동 갱신 알람 -->
                 <action android:name="io.github.metapbl.shiftwidget.ACTION_MIDNIGHT" />
