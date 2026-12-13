@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- 재부팅해도 자정 갱신 알람을 다시 걸기 위해 필요(권한은 일반 등급, 개인정보 접근 없음). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="true"
@@ -31,6 +33,9 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.PROVIDER_CHANGED" />
                 <action android:name="io.github.metapbl.shiftwidget.ACTION_REFRESH" />
+                <!-- 자정 00:00:05 · 00:01:15 에 걸어 두는 자동 갱신 알람 -->
+                <action android:name="io.github.metapbl.shiftwidget.ACTION_MIDNIGHT" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

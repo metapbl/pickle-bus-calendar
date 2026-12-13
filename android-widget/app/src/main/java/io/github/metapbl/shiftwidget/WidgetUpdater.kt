@@ -10,11 +10,14 @@ import android.graphics.Typeface
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.view.View
 import android.widget.RemoteViews
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 data class LeaveSummary(
     val hire: LocalDate,
@@ -67,6 +70,12 @@ object WidgetUpdater {
     private val COLOR_MEMO = Color.parseColor("#8B98A8")
     private val COLOR_LEAVE_NUM = Color.parseColor("#DCE4EC")
 
+    /** 푸터의 마지막 갱신 시각 ("HH:mm 기준"). */
+    private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+    /** hdrLeave 기본 글자(10.5sp)에 대한 숫자(13.5sp)의 배율. */
+    private const val LEAVE_NUM_SCALE = 13.5f / 10.5f
+
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, ShiftWidgetProvider::class.java))
@@ -97,7 +106,12 @@ object WidgetUpdater {
             }
         }
         views.setTextViewText(R.id.hdrLeave, header)
+        views.setTextViewText(
+            R.id.ftrUpdated,
+            context.getString(R.string.widget_updated_at, LocalTime.now().format(TIME_FORMAT))
+        )
         views.setOnClickPendingIntent(R.id.hdrRefresh, refreshIntent(context))
+        views.setOnClickPendingIntent(R.id.hdrSettings, openAppIntent(context))
         views.setOnClickPendingIntent(R.id.hdrLeave, openAppIntent(context))
 
         val data = if (hasPermission) {
@@ -165,15 +179,28 @@ object WidgetUpdater {
         return LeaveSummary(hire, range.first, range.second, total, used, total - used)
     }
 
+    /**
+     * "잔여 연차 9일" — 앞의 글자와 '일'은 hdrLeave 기본 크기(10.5sp) 그대로 두고
+     * 숫자만 13.5sp(기본의 13.5/10.5배)로 키워 굵고 밝게 보여 준다.
+     */
     private fun leaveHeader(remaining: Int): CharSequence {
-        val text = "잔여 연차 ${remaining}일"
-        val start = "잔여 연차 ".length
+        val label = "잔여 연차 "
+        val number = remaining.toString()
+        val text = "$label$number일"
+        val start = label.length
+        val end = start + number.length
         val span = SpannableString(text)
-        span.setSpan(StyleSpan(Typeface.BOLD), start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        span.setSpan(
+            RelativeSizeSpan(LEAVE_NUM_SCALE),
+            start,
+            end,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        span.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         span.setSpan(
             ForegroundColorSpan(COLOR_LEAVE_NUM),
             start,
-            text.length,
+            end,
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         )
         return span

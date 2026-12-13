@@ -39,6 +39,8 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), REQUEST_CALENDAR)
         }
 
+        // 위젯이 이미 있다면 자정 갱신 알람이 걸려 있도록 앱을 열 때마다 확인한다.
+        MidnightScheduler.schedule(this)
         render()
     }
 

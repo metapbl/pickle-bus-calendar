@@ -8,13 +8,14 @@
 
 - 크기 `2×3` — `minWidth 110dp`, `minHeight 180dp`, 가로·세로 리사이즈 지원
 - 토널 플랫 다크 — 카드 `#14181D`, 테두리 흰색 8%, 둥근 모서리 `22dp`
-- 헤더 — `{M}월`(`17.5sp`) · `잔여 연차 {N}일`(`13.5sp`, 입사일 미설정이면 `입사일 설정`) · `↻`(누르면 즉시 새로고침, 16dp)
+- 헤더 — `{M}월`(`17.5sp`, 왼쪽) · `잔여 연차 {N}일`(우측 정렬, 글자 `10.5sp` · 숫자만 `13.5sp` 굵게 `#DCE4EC`, 입사일 미설정이면 `입사일 설정`)
 - 7일이 모두 **같은 높이의 두 줄**
-  - 1행: 고정폭 날짜 `56dp`(`12(토)` `16sp` + `(토)` `12.5sp`, 1일만 `M.D`) + 원색 세로 막대 `2×14dp` + 근무명 `16sp`
+  - 1행: 고정폭 날짜 `54dp`(`12(토)` `16sp` + `(토)` `12.5sp`, 1일만 `M.D`) + 원색 세로 막대 `2×14dp` + 근무명 `16sp`
   - 2행: 메모 `11.5sp` `#8B98A8`, 한 줄 말줄임. 메모가 없는 날은 `일정 없음` 없이 빈 줄
+- 푸터(7일 아래 한 줄) — 마지막 갱신 시각 `{HH:mm} 기준`(`9.5sp`, `#6E7B8B`) · `↻`(`16dp`, 누르면 즉시 새로고침) · `⚙️`(`16dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
 - 날짜 색: 일요일·공휴일 `#FF6B78`, 토요일 `#4D8EFF`, 평일 `#E6EDF5`
 - 오늘 행: 은은한 파랑 바탕 + 왼쪽 `2dp` `#448AFF` 선
-- 갱신: `updatePeriodMillis` 30분 + 날짜 변경(`DATE_CHANGED`) · 시간/시간대 변경 · 캘린더 변경(`PROVIDER_CHANGED`) · `↻` 수동
+- 갱신: `updatePeriodMillis` 30분 + **자정 알람**(`00:00:05`·`00:01:15`, `setAndAllowWhileIdle` — 정확한 알람 권한 불필요) + 날짜 변경(`DATE_CHANGED`) · 시간/시간대 변경 · 재부팅 · 캘린더 변경(`PROVIDER_CHANGED`) · `↻` 수동
 
 ## 캘린더를 읽는 규칙
 
@@ -58,6 +59,11 @@ APK는 Android **debug keystore**로 서명된 테스트용 빌드입니다(스�
 글씨가 작다는 요청으로 v1.0.2에서 날짜·요일·근무명·메모·헤더 글자를 키우고(각 +1~+3sp) 새로고침 아이콘을
 굵은 원형 화살표(16dp, 2.4dp 선)로 바꿨습니다.
 
+**v1.0.3** — `단축휴일`·`무급휴일`이 `단축…`·`무급…`으로 잘리던 문제를 실제 화면 픽셀 실측으로 고쳤습니다
+(좌우 여백 `11dp→8dp`, 날짜칸 `56dp→54dp`, 막대 앞뒤 여백 `4+6dp→3+4dp` → 근무명 칸이 `46.5dp→57.5dp`로 넓어져
+4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
+`잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
+
 ## 직접 빌드
 
 ```bash
@@ -76,13 +82,17 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 
 - 캘린더 변경 알림(`PROVIDER_CHANGED`)은 안드로이드 버전에 따라 앱에 전달되지 않을 수 있습니다.
   그래서 30분 주기 갱신과 `↻` 수동 새로고침을 함께 둡니다.
-- 위젯 높이가 `180dp` 근처로 아주 낮게 줄이면 두 줄이 빠듯해집니다.
+- 위젯 높이가 `180dp` 근처로 아주 낮게 줄이면 두 줄이 빠듯해집니다. v1.0.3에서 푸터 한 줄(약 `19dp`)이 더해져
+  편하게 보이는 최소 높이는 `200dp` 정도입니다(기본 `2×3` 크기는 그보다 높습니다).
+- 자정 알람은 `setAndAllowWhileIdle`이라 초 단위 정밀도를 보장하지 않고, 기기가 절전 중이면 몇 분 늦을 수 있습니다.
+  그래도 하루가 바뀌는 즉시 다시 그려지고, 30분 주기 갱신이 뒤를 받칩니다.
 
 ## 파일
 
 | 경로 | 내용 |
 |---|---|
-| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetProvider.kt` | 위젯 리시버(갱신·새로고침) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetProvider.kt` | 위젯 리시버(갱신·새로고침·자정) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기, 연차 요약 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
