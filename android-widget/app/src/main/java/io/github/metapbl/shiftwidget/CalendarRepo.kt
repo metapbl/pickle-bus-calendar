@@ -119,6 +119,25 @@ object CalendarRepo {
         return owner.isEmpty() || owner == cal.accountName || !owner.contains("@group.")
     }
 
+    /**
+     * 설정 화면 캘린더 선택 목록에 쓸 한글 라벨 (v1.0.6 1안).
+     * - 구글 기본 캘린더: `구글 기본 캘린더 · {계정}`
+     * - 삼성 공휴일 계정: `{표시명} · 삼성 캘린더`
+     * - 그 밖: `{표시명} · {계정}` (표시명과 계정이 같으면 하나만)
+     *
+     * 계정 이름·종류는 기기 `CalendarContract` 에서 읽은 값만 쓰고 코드에 이메일을 넣지 않는다.
+     */
+    fun label(context: Context, cal: CalendarInfo): String = when {
+        isGoogleDefault(cal) ->
+            context.getString(R.string.cal_label_google_default, cal.accountName)
+        isSamsungHoliday(cal) ->
+            context.getString(R.string.cal_label_samsung, cal.displayName)
+        cal.accountName.isEmpty() || cal.accountName == cal.displayName ->
+            cal.displayName
+        else ->
+            context.getString(R.string.cal_label_account, cal.displayName, cal.accountName)
+    }
+
     /** 한 번도 고른 적이 없을 때의 기본값 — 보여 주는 캘린더(구글 기본 + 삼성 공휴일 3종) 전부. */
     fun defaultCalendarIds(context: Context): Set<Long> {
         val visible = visibleCalendars(context)

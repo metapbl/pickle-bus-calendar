@@ -55,11 +55,12 @@
                 android:visibility="gone" />
         </LinearLayout>
 
+        <!-- v1.0.6: 입사일 카드와 연차 카드를 하나로 합쳤다. 안쪽 ID(hireValue·btnHire·leaveSummary)는 그대로. -->
         <LinearLayout style="@style/Card">
 
             <TextView
                 style="@style/SectionTitle"
-                android:text="@string/section_hire" />
+                android:text="@string/section_hire_leave" />
 
             <TextView
                 style="@style/Hint"
@@ -88,19 +89,18 @@
                     style="@style/GhostButton"
                     android:text="@string/pick_date" />
             </LinearLayout>
-        </LinearLayout>
 
-        <LinearLayout style="@style/Card">
-
-            <TextView
-                style="@style/SectionTitle"
-                android:text="@string/section_leave" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:background="@color/line" />
 
             <TextView
                 android:id="@+id/leaveSummary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:lineSpacingExtra="3dp"
                 android:textColor="@color/text"
                 android:textSize="13sp" />

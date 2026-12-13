@@ -98,11 +98,8 @@ class MainActivity : Activity() {
 
         for (cal in calendars) {
             val box = CheckBox(this)
-            box.text = if (cal.accountName.isEmpty() || cal.accountName == cal.displayName) {
-                cal.displayName
-            } else {
-                "${cal.displayName} · ${cal.accountName}"
-            }
+            // v1.0.6 1안 — 구글 기본 / 삼성 공휴일 계정을 한글 이름으로 보여 준다.
+            box.text = CalendarRepo.label(this, cal)
             box.setTextColor(Color.parseColor("#E9EEF4"))
             box.textSize = 13f
             box.isChecked = selected.contains(cal.id)
@@ -148,24 +145,15 @@ class MainActivity : Activity() {
             view.text = getString(R.string.leave_no_hire)
             return
         }
-        view.text = buildString {
-            append(summary.periodStart.format(dateFormat))
-            append(" ~ ")
-            append(summary.periodEnd.format(dateFormat))
-            append("\n")
-            append(getString(R.string.leave_total))
-            append(" ")
-            append(summary.total)
-            append("일 · ")
-            append(getString(R.string.leave_used))
-            append(" ")
-            append(summary.used)
-            append("일 · ")
-            append(getString(R.string.leave_remaining))
-            append(" ")
-            append(summary.remaining)
-            append("일")
-        }
+        // v1.0.6: 입사일 카드와 합치면서 한 줄 요약으로 — `2026.09.10 ~ 2027.09.09 · 총 19일 중 10일 사용 · 잔여 9일`
+        view.text = getString(
+            R.string.leave_summary_one_line,
+            summary.periodStart.format(dateFormat),
+            summary.periodEnd.format(dateFormat),
+            summary.total,
+            summary.used,
+            summary.remaining
+        )
     }
 
     private fun pickHireDate() {
