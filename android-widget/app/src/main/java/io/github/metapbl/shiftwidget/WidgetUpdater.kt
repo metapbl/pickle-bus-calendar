@@ -186,7 +186,7 @@ object WidgetUpdater {
     private fun leaveHeader(remaining: Int): CharSequence {
         val label = "잔여 연차 "
         val number = remaining.toString()
-        val text = "$label$number일"
+        val text = "$label${number}일"
         val start = label.length
         val end = start + number.length
         val span = SpannableString(text)
