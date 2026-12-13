@@ -44,6 +44,12 @@ data class LeaveSummary(
  * `setRemoteAdapter` 가 들어간 `updateAppWidget` 을 목록 데이터를 읽는 쪽에서 다시 부르면 삼성 One UI 런처가
  * `onDataSetChanged()` 를 다시 실행해 **무한 새로고침 루프**가 돌았다(v1.1.1). 지금은 목록을 다시 만들지 않으므로
  * 몇 번을 다시 잡아도 루프가 생길 수 없다.
+ *
+ * v1.1.3 — v1.1.2 는 갱신 직후 고정 350ms 뒤에 위치를 잡았는데, 첫 로드에서 `CalendarContract` 조회가 그보다 늦게 끝나거나
+ * `ListView` 가 61행을 바인딩하기 전에 실행되면 **맨 위(30일 전, 인덱스 0)** 로 돌아갔다.
+ * 이제는 [markScrollToToday] 로 '오늘로 잡아야 한다'만 표시해 두고, 목록 데이터 로드가 **완전히 끝난 뒤**
+ * [ShiftWidgetFactory.onDataSetChanged] 가 [consumeScrollToToday] 로 한 번 소비해 [scheduleScrollOnly] 를 부른다.
+ * 부분 갱신에는 `setRemoteAdapter` 가 없으므로 `onDataSetChanged()` 가 다시 불리지 않는다 → 루프 불가.
  */
 object WidgetUpdater {
 
@@ -59,14 +65,23 @@ object WidgetUpdater {
     /** 위젯 높이를 알 수 없을 때(미리보기 등) 쓰는 행 높이. */
     private const val FALLBACK_ROW_DP = 35f
 
-    /** 목록 데이터를 새로 읽은 뒤, 위치를 다시 잡기까지 기다리는 시간(ms). */
-    private const val SCROLL_SETTLE_MS = 350L
+    /**
+     * 목록 데이터 로드가 끝난 뒤 위치를 잡는 지연 시간들(ms) — 1차는 곧바로, 2차는 행 바인딩이 늦는 기기를 위해.
+     * 두 번이 전부이고 스스로를 다시 예약하지 않는다.
+     */
+    private val SCROLL_DELAYS_MS = longArrayOf(150L, 500L)
 
-    /** 오늘 위치만 다시 잡는 일(부분 갱신)을 예약하는 핸들러 — 위젯마다 하나만 대기한다. */
+    /** 오늘 위치만 다시 잡는 일(부분 갱신)을 예약하는 핸들러 — 위젯마다 위 지연 시간만큼만 대기한다. */
     private val scrollHandler = Handler(Looper.getMainLooper())
 
-    /** 위젯 id → 아직 실행되지 않은 스크롤 예약. */
-    private val pendingScrolls = ConcurrentHashMap<Int, Runnable>()
+    /** 위젯 id → 아직 실행되지 않은 스크롤 예약들. */
+    private val pendingScrolls = ConcurrentHashMap<Int, List<Runnable>>()
+
+    /**
+     * 오늘 위치로 한 번 잡아야 하는 위젯 id — [updateAll] 이 표시하고, 목록 데이터 로드가 끝난 뒤
+     * [consumeScrollToToday] 가 **한 번만** 꺼낸다(v1.1.3).
+     */
+    private val pendingTodayScrollIds = ConcurrentHashMap.newKeySet<Int>()
 
     /** [ShiftWidgetService] 에 한 행 높이(dp)를 넘기는 키. */
     const val EXTRA_ROW_HEIGHT_DP = "row_height_dp"
@@ -81,8 +96,8 @@ object WidgetUpdater {
      * 위젯 전부를 다시 그린다.
      * - [spinning] 이 true 면 `↻` 회전 중이라 목록(어댑터·스크롤 위치)은 건드리지 않는다.
      * - 회전 중이 아니면 `setRemoteAdapter` + `setScrollPosition(오늘)` 을 한 번에 담아 그리고,
-     *   목록 데이터를 새로 읽게 한 다음([notifyAppWidgetViewDataChanged]), 데이터가 들어온 뒤
-     *   오늘 위치만 한 번 더 잡는다([scheduleScrollToToday]).
+     *   [markScrollToToday] 로 '오늘로 잡아야 한다'를 표시한 뒤 목록 데이터를 새로 읽게 한다([notifyAppWidgetViewDataChanged]).
+     *   실제 위치 이동은 데이터 로드가 끝난 뒤 [ShiftWidgetFactory.onDataSetChanged] 가 [scheduleScrollOnly] 로 예약한다(v1.1.3).
      * - 이 함수는 목록을 읽는 쪽([ShiftWidgetFactory.onDataSetChanged])에서 **불리지 않는다** — 그래서 무한 루프가 없다(v1.1.2).
      */
     fun updateAll(context: Context, spinning: Boolean = false) {
@@ -90,14 +105,15 @@ object WidgetUpdater {
         val ids = manager.getAppWidgetIds(ComponentName(context, ShiftWidgetProvider::class.java))
         for (id in ids) {
             try {
+                if (!spinning) {
+                    // 그리기 전에 표시해 둔다 — 런처가 그리는 즉시 목록을 요청해도 표시가 먼저 있다(v1.1.3).
+                    markScrollToToday(id)
+                }
                 manager.updateAppWidget(id, build(context, id, spinning))
                 if (!spinning) {
                     // 머리말·꼬리말·목록 연결을 그린 뒤 목록 데이터만 새로 읽게 한다(v1.1.0 과 같은 순서).
                     // 목록을 읽는 쪽은 이 알림을 받고 데이터만 다시 읽는다 → 여기서 또 그리지 않는다.
                     manager.notifyAppWidgetViewDataChanged(id, R.id.widgetList)
-                    // 어댑터가 비어 있으면(첫 로드·크기 변경) 위의 setScrollPosition 이 먹지 않으므로,
-                    // 데이터가 들어온 뒤 오늘 위치만 setRemoteAdapter 없이 한 번 더 잡는다.
-                    scheduleScrollToToday(context, id)
                 }
             } catch (e: Exception) {
                 // 위젯 하나가 실패해도 나머지는 그린다.
@@ -105,23 +121,37 @@ object WidgetUpdater {
         }
     }
 
+    /** 다음 목록 로드가 끝나면 오늘 위치로 한 번 잡아야 한다고 표시한다(v1.1.3). */
+    fun markScrollToToday(appWidgetId: Int) {
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        pendingTodayScrollIds.add(appWidgetId)
+    }
+
+    /** 표시를 **한 번만** 꺼낸다 — 먼저 꺼낸 쪽만 위치를 잡는다(v1.1.3). */
+    fun consumeScrollToToday(appWidgetId: Int): Boolean =
+        appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && pendingTodayScrollIds.remove(appWidgetId)
+
     /**
-     * 목록 데이터가 새로 읽힌 뒤 잠시 기다렸다가, 오늘(인덱스 [CalendarRepo.TODAY_INDEX])이 목록 1번에 오도록
-     * 스크롤 위치만 다시 잡는다(v1.1.2).
+     * 목록 데이터 로드가 **끝난 뒤**에만 부른다([ShiftWidgetFactory.onDataSetChanged] 가 [consumeScrollToToday] 로 확인한 뒤).
+     * 오늘(인덱스 [CalendarRepo.TODAY_INDEX])이 목록 1번에 오도록 스크롤 위치만 다시 잡는 부분 갱신을
+     * [SCROLL_DELAYS_MS] 만큼 예약한다(v1.1.3).
      *
-     * 예약은 위젯마다 하나만 두고(새 예약이 들어오면 이전 것을 취소) 스스로를 다시 예약하지 않으므로,
-     * 몇 번을 실행해도 호출이 이어지지 않는다. 게다가 이 갱신에는 `setRemoteAdapter` 가 없어서
-     * 런처가 `onDataSetChanged()` 를 다시 부를 일이 없다 → v1.1.1 같은 무한 루프가 날 수 없다.
+     * 이 갱신에는 `setRemoteAdapter` 가 없어서 런처가 `onDataSetChanged()` 를 다시 부를 일이 없고,
+     * 예약은 위젯마다 [SCROLL_DELAYS_MS] 의 횟수뿐이며 스스로를 다시 예약하지 않는다 → 무한 루프 불가.
      */
-    fun scheduleScrollToToday(context: Context, appWidgetId: Int) {
+    fun scheduleScrollOnly(context: Context, appWidgetId: Int) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
         val app = context.applicationContext
-        val runnable = Runnable {
-            pendingScrolls.remove(appWidgetId)
-            applyScrollToToday(app, appWidgetId)
+        // 같은 위젯에 남아 있는 예약은 걷어 내고 새로 건다.
+        pendingScrolls.remove(appWidgetId)?.forEach { scrollHandler.removeCallbacks(it) }
+        val runnables = ArrayList<Runnable>(SCROLL_DELAYS_MS.size)
+        for (delay in SCROLL_DELAYS_MS) {
+            val runnable = Runnable { applyScrollToToday(app, appWidgetId) }
+            runnables.add(runnable)
+            scrollHandler.postDelayed(runnable, delay)
         }
-        pendingScrolls.put(appWidgetId, runnable)?.let { scrollHandler.removeCallbacks(it) }
-        scrollHandler.postDelayed(runnable, SCROLL_SETTLE_MS)
+        pendingScrolls[appWidgetId] = runnables
     }
 
     /**
@@ -194,12 +224,14 @@ object WidgetUpdater {
      * 위젯 목록을 채우는 [ShiftWidgetService] 연결.
      * 행 높이가 바뀌면(위젯 크기 변경) 어댑터도 새로 만들어야 하므로, 높이를 data URI 에 넣어
      * 인텐트가 달라지게 한다(같은 인텐트면 기존 어댑터가 그대로 쓰인다).
+     * 위젯 id 도 함께 넣어, 크기가 같은 위젯 두 장이 같은 어댑터(공장)를 나눠 쓰지 않게 한다 —
+     * 그래야 오늘 위치 복귀 예약이 각 위젯에 제대로 걸린다(v1.1.3).
      */
     private fun listIntent(context: Context, appWidgetId: Int): Intent {
         val rowDp = rowHeightDp(context, appWidgetId)
         val key = String.format(Locale.US, "%.2f", rowDp)
         return Intent(context, ShiftWidgetService::class.java)
-            .setData(Uri.parse("shiftwidget://list/$key"))
+            .setData(Uri.parse("shiftwidget://list/$appWidgetId/$key"))
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
             .putExtra(EXTRA_ROW_HEIGHT_DP, rowDp)
     }
