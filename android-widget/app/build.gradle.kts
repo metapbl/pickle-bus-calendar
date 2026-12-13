@@ -1,7 +1,25 @@
+import java.io.File
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// ── 고정 서명 키(선택) ────────────────────────────────────────────────
+// KEYSTORE_PATH · KEYSTORE_PASS · KEY_ALIAS · KEY_PASS 네 환경변수가 모두 채워져 있고
+// KEYSTORE_PATH 파일이 실제로 있을 때만 그 키스토어로 서명합니다.
+// 하나라도 비어 있으면(Secret 미등록, 포크 빌드 등) 기존 Android 기본 debug 키로 그대로 빌드됩니다.
+// KEYSTORE_PATH 상대 경로는 android-widget/ 기준입니다. (예: app/release-key.jks)
+val fixedKeystorePath: String? = System.getenv("KEYSTORE_PATH")?.trim()?.takeIf { it.isNotEmpty() }
+val fixedKeystorePass: String? = System.getenv("KEYSTORE_PASS")?.takeIf { it.isNotEmpty() }
+val fixedKeyAlias: String? = System.getenv("KEY_ALIAS")?.trim()?.takeIf { it.isNotEmpty() }
+val fixedKeyPass: String? = System.getenv("KEY_PASS")?.takeIf { it.isNotEmpty() }
+
+val fixedKeystoreFile: File? = fixedKeystorePath?.let { rootProject.file(it) }
+
+val hasFixedSigning: Boolean =
+    fixedKeystoreFile != null && fixedKeystoreFile.exists() &&
+        fixedKeystorePass != null && fixedKeyAlias != null && fixedKeyPass != null
 
 android {
     namespace = "io.github.metapbl.shiftwidget"
@@ -15,9 +33,24 @@ android {
         versionName = "1.1.0"
     }
 
+    signingConfigs {
+        if (hasFixedSigning) {
+            create("fixed") {
+                storeFile = fixedKeystoreFile
+                storePassword = fixedKeystorePass
+                keyAlias = fixedKeyAlias
+                keyPassword = fixedKeyPass
+            }
+        }
+    }
+
     buildTypes {
         getByName("debug") {
             isMinifyEnabled = false
+            // 고정 키가 준비된 경우에만 교체 — 없으면 AGP 기본 debug 키가 그대로 쓰입니다.
+            if (hasFixedSigning) {
+                signingConfig = signingConfigs.getByName("fixed")
+            }
         }
         getByName("release") {
             isMinifyEnabled = false
@@ -32,6 +65,12 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+if (hasFixedSigning) {
+    logger.lifecycle("서명: 고정 키스토어 ${fixedKeystoreFile?.name} (alias ${fixedKeyAlias}) 사용")
+} else {
+    logger.lifecycle("서명: Android 기본 debug 키스토어 사용 (고정 서명 환경변수 4개가 모두 설정되지 않음)")
 }
 
 dependencies {
