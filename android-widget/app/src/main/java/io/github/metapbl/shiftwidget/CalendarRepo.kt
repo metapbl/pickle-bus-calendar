@@ -29,21 +29,24 @@ object CalendarRepo {
     )
 
     /**
-     * 위젯 목록의 범위 — 오늘 기준 과거 [PAST_DAYS]일 ~ 미래 [FUTURE_DAYS]일, 모두 [TOTAL_DAYS]일 (v1.1.0).
-     * 목록의 첫 행(인덱스 0)이 [PAST_DAYS]일 전이고 오늘이 인덱스 [TODAY_INDEX] 다.
+     * 위젯 목록의 범위 — **오늘 ~ 오늘의 [DAYS_AFTER]일 후**, 모두 [TOTAL_DAYS]일 (v1.1.4).
+     * 목록의 첫 행(인덱스 0)이 **오늘**이고 오늘이 인덱스 [TODAY_INDEX](= 0) 다.
+     *
+     * v1.1.4 — 지난 30일을 목록에서 빼고 오늘을 **인덱스 0** 에 두었다. 삼성 One UI 런처는 `ListView` 를
+     * 늘 인덱스 0 에서 열기 때문에, 오늘이 0번이면 지연 스크롤 보정 없이도 **항상 오늘이 목록 1번**에 온다.
      */
-    const val PAST_DAYS = 30
-    const val FUTURE_DAYS = 30
-    const val TOTAL_DAYS = PAST_DAYS + 1 + FUTURE_DAYS
-    const val TODAY_INDEX = PAST_DAYS
+    const val DAYS_BEFORE = 0
+    const val DAYS_AFTER = 30
+    const val TOTAL_DAYS = DAYS_BEFORE + 1 + DAYS_AFTER
+    const val TODAY_INDEX = DAYS_BEFORE
 
-    /** 목록의 첫날 — 오늘의 [PAST_DAYS]일 전. */
-    fun rangeStart(today: LocalDate): LocalDate = today.minusDays(PAST_DAYS.toLong())
+    /** 목록의 첫날 — 오늘의 [DAYS_BEFORE]일 전(= 오늘). */
+    fun rangeStart(today: LocalDate): LocalDate = today.minusDays(DAYS_BEFORE.toLong())
 
-    /** 목록의 마지막 날 — 오늘의 [FUTURE_DAYS]일 후. */
-    fun rangeEnd(today: LocalDate): LocalDate = today.plusDays(FUTURE_DAYS.toLong())
+    /** 목록의 마지막 날 — 오늘의 [DAYS_AFTER]일 후. */
+    fun rangeEnd(today: LocalDate): LocalDate = today.plusDays(DAYS_AFTER.toLong())
 
-    /** 목록의 [index] 번째 날 (0 = [PAST_DAYS]일 전, [TODAY_INDEX] = 오늘). */
+    /** 목록의 [index] 번째 날 (0 = 오늘, [TODAY_INDEX] = 오늘). */
     fun dayAt(today: LocalDate, index: Int): LocalDate = rangeStart(today).plusDays(index.toLong())
 
     /** 구글 계정의 캘린더 계정 종류. */
@@ -180,7 +183,7 @@ object CalendarRepo {
         return defaultCalendarIds(context)
     }
 
-    /** [from, to] 날짜를 날짜별로 묶어 돌려준다. (위젯 목록은 오늘 기준 61일치) */
+    /** [from, to] 날짜를 날짜별로 묶어 돌려준다. (위젯 목록은 오늘 ~ 30일 후 31일치) */
     fun dayData(context: Context, from: LocalDate, to: LocalDate): Map<LocalDate, DayData> {
         val result = LinkedHashMap<LocalDate, DayData>()
         var d = from

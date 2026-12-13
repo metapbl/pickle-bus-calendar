@@ -2,9 +2,9 @@
 <resources>
     <string name="app_name">근무표 위젯</string>
     <string name="widget_label">근무표 2×3</string>
-    <string name="widget_description">구글 캘린더의 근무·메모를 오늘 앞뒤 30일(61일)치로 보여 주고 위아래로 넘겨 볼 수 있는 2×3 위젯입니다.</string>
+    <string name="widget_description">구글 캘린더의 근무·메모를 오늘부터 30일 후(31일)까지 보여 주고 위아래로 넘겨 볼 수 있는 2×3 위젯입니다.</string>
 
-    <string name="app_subtitle">구글 캘린더에 적어 둔 근무(-오전, -오후 …)와 메모를 오늘 앞뒤 30일(61일)치로 보여 주는 2×3 위젯입니다. 근무 이름 앞에 - 를 붙인 일정은 근무로, 나머지 일정은 메모로 읽습니다.</string>
+    <string name="app_subtitle">구글 캘린더에 적어 둔 근무(-오전, -오후 …)와 메모를 오늘부터 30일 후(31일)까지 보여 주는 2×3 위젯입니다. 근무 이름 앞에 - 를 붙인 일정은 근무로, 나머지 일정은 메모로 읽습니다.</string>
 
     <string name="section_calendar">캘린더 선택</string>
     <string name="calendar_hint">위젯이 읽을 캘린더를 골라 주세요. 여러 개를 동시에 고를 수 있습니다.</string>

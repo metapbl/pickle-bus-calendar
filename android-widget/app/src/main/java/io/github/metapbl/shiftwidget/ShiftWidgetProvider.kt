@@ -75,6 +75,10 @@ class ShiftWidgetProvider : AppWidgetProvider() {
     /**
      * `↻` 를 누르면 ① 바로 회전 아이콘으로 바꾸고 ② [SPIN_MS] 뒤에 실제 데이터·시각으로 다시 그려
      * 정지 아이콘으로 되돌린다. `goAsync()` 로 브로드캐스트 수명을 늘려 두 번째 그리기를 마저 끝낸다.
+     *
+     * v1.1.4 — 두 번째 그리기는 `resetScroll = true` 로 부른다. 목록 인텐트의 data URI 에 새 nonce 가 붙어
+     * 런처가 기존 어댑터의 스크롤 위치를 물려받지 않고 **0번(오늘)에서 새로** 시작한다.
+     * 30분·자정 갱신은 `resetScroll` 없이 그리므로 목록이 다시 만들어지지 않는다(깜빡임 없음).
      */
     private fun refreshWithSpin(context: Context) {
         val pending = goAsync()
@@ -83,12 +87,12 @@ class ShiftWidgetProvider : AppWidgetProvider() {
         Thread {
             try {
                 Thread.sleep(SPIN_MS)
-                WidgetUpdater.updateAll(app, spinning = false)
+                WidgetUpdater.updateAll(app, spinning = false, resetScroll = true)
                 MidnightScheduler.schedule(app)
             } catch (e: Exception) {
                 // 회전 그림이 남지 않도록 한 번 더 정지 상태로 그린다.
                 try {
-                    WidgetUpdater.updateAll(app, spinning = false)
+                    WidgetUpdater.updateAll(app, spinning = false, resetScroll = true)
                 } catch (ignored: Exception) {
                 }
             } finally {
