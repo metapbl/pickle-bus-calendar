@@ -17,6 +17,10 @@ import java.time.format.DateTimeFormatter
 
 /**
  * 위젯 설정 화면 — 읽을 캘린더 선택, 입사일 설정, 연차 요약, 위젯 새로고침.
+ *
+ * v1.2.2 — 읽을 캘린더가 **하나뿐**이면 체크박스 대신 `✓ 캘린더 연결됨 · 근무·메모를 읽는 중` 상태 줄만 보여 주고
+ * 그 캘린더를 자동으로 저장한다(손가락으로 잘못 풀어 근무·메모가 사라지는 일을 없앨다).
+ * 둘 이상이면 지금처럼 체크박스로 고른다.
  */
 class MainActivity : Activity() {
 
@@ -80,6 +84,9 @@ class MainActivity : Activity() {
     private fun renderCalendars(hasPermission: Boolean) {
         val list = findViewById<LinearLayout>(R.id.calendarList)
         list.removeAllViews()
+        // v1.2.2 — 고를 것이 없을 때는 "골라 주세요" 안내를 감춘다(연결 상태 줄이 그 자리를 대신한다).
+        val hint = findViewById<TextView>(R.id.calendarHint)
+        hint.visibility = View.VISIBLE
 
         if (!hasPermission) {
             list.addView(infoText(getString(R.string.need_permission)))
@@ -88,6 +95,14 @@ class MainActivity : Activity() {
         val calendars = CalendarRepo.visibleCalendars(this)
         if (calendars.isEmpty()) {
             list.addView(infoText(getString(R.string.no_calendar)))
+            return
+        }
+
+        // v1.2.2 — 읽을 캘린더가 **하나뿐**이면 체크박스를 두지 않는다.
+        // 체크박스를 손가락으로 잘못 풀면 위젯에서 근무·메모가 통째로 사라지므로, 그 하나를 스스로 저장하고
+        // 연결 상태만 안내한다. 둘 이상 조회되면 지금처럼 체크박스로 골라 켜고 끌 수 있게 둔다.
+        if (calendars.size == 1) {
+            renderSingleCalendar(calendars.first(), hint)
             return
         }
 
@@ -122,6 +137,34 @@ class MainActivity : Activity() {
         if (CalendarRepo.isListFiltered(this)) {
             list.addView(infoText(getString(R.string.calendar_filter_hint)))
         }
+    }
+
+    /**
+     * 읽을 캘린더가 **하나뿐**일 때의 설정 화면 (v1.2.2).
+     *
+     * 체크박스를 두지 않고 그 하나를 [ShiftConfig] 에 **자동으로 저장**한 뒤, 읽고 있다는 사실만 알려 준다.
+     * 저장값이 비었거나 다른 캘린더를 가리키고 있으면 이 캘린더 하나로 바로잡고 위젯을 다시 그린다
+     * (예전에 체크를 풀어 둔 기기도 이 화면을 열면 그 캘린더로 다시 연결된다).
+     */
+    private fun renderSingleCalendar(cal: CalendarRepo.CalendarInfo, hint: TextView) {
+        val only = setOf(cal.id)
+        if (ShiftConfig.calendarIds(this) != only) {
+            ShiftConfig.setCalendarIds(this, only)
+            WidgetUpdater.updateAll(this)
+            renderLeave(CalendarRepo.hasPermission(this))
+        }
+        hint.visibility = View.GONE
+        findViewById<LinearLayout>(R.id.calendarList).addView(
+            TextView(this).apply {
+                text = getString(R.string.calendar_connected_single)
+                setTextColor(getColor(R.color.accent))
+                textSize = 13f
+                setPadding(0, dp(6f), 0, dp(2f))
+            }
+        )
+        findViewById<LinearLayout>(R.id.calendarList).addView(
+            infoText(CalendarRepo.label(this, cal))
+        )
     }
 
     private fun renderHire() {
