@@ -19,6 +19,7 @@
     - 왼쪽 칸 — **공휴일(빨강 `@color/date_sun`)** 과 **24절기·기념일·세시풍속(노랑 `@color/special_amber`)** 을 맨 앞 점 없이 ` · ` 로 이어 씁니다.
       겹기 날은 `현충일 · 망종` 처럼 이어지고 항목별 색만 나뉩니다(한 줄, 넘치면 `…`). 시작선은 날짜 글씨와 같은 `4dp`(위젯 왼쪽 끝 `12dp`)
     - 오른쪽 칸 — **개인 메모**를 맨 앞 점 `· ` 을 찍어 `@color/memo` 회색, **왼쪽 정렬**로. 시작선은 1행 색깔 구분자(`bar`) 바로 아래(`63dp`)
+      — 공휴일·절기가 없는 날도 왼쪽 칸(`63dp`)을 비워 둔 채로 보여 **메모 점의 시작선을 모든 행에서 같게** 맞춥니다(v1.2.0)
     - **폭(확정안)** — 메모가 없는 날은 왼쪽 칸이 오른쪽 끝까지 넓게 펴져 긴 이름(`성탄절 대체공휴일`)이 잘리지 않고,
       메모가 있는 날은 왼쪽 `63dp` + 오른쪽 메모(`weight 1`)로 나뉩니다. `RemoteViews.setViewLayoutWidth` 는 Android 12+ 전용이라
       XML 에 두 형태(`tvSpecialWide` / `tvSpecialNarrow`+`mm`)를 두고 `setViewVisibility` 로만 바꿔 모든 버전에서 같은 결과를 냅니다
@@ -124,6 +125,7 @@ APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secr
   `DayData` 가 `holidayNames`(빨강) · `specials`(노랑) · `memos`(회색)로 나뉘고, 한 날의 중복 키를 셋이 함께 씁니다.
   캘린더에 적어 둔 이름이 내장 표와 겹치면(`·성탄절`, `대체공휴일`) **내장 표 하나만** 남깁니다.
 - `WidgetRow` — 2행 왼쪽 칸은 `SpannableString` 으로 공휴일(빨강)·절기(노랑) 색을 항목별로 넣고, 메모 칸은 `· ` 로 시작합니다.
+  메모가 있는 날은 절기가 없어도 왼쪽 칸(`63dp`)을 비워 둔 채 보여 메모 점의 시작선을 모든 행에서 같게 맞춥니다.
 - `item_widget_day.xml` — 2행을 높이 `14dp` 수평 `LinearLayout` 으로: `tvSpecialWide`(weight 1) / `tvSpecialNarrow`(63dp) + `mm`(weight 1).
 - `values`·`values-night/colors.xml` — `special_amber` 추가(라이트 `#D97706`, 다크 `#F5C542`).
 
