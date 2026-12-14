@@ -79,6 +79,8 @@ internal object WidgetRow {
         // v1.2.0 — 2행은 좌우 두 칸. 메모 유무로 폭 배분만 바꾼다(높이는 늘 14dp).
         //   메모 없음 → 왼쪽 넓은 칸(tvSpecialWide)이 오른쪽 끝까지, mm·narrow 는 감춤
         //   메모 있음 → 왼쪽 63dp(tvSpecialNarrow, `bar` 아래 시작) + 오른쪽 mm(weight 1)
+        //     절기가 없는 날도 왼쪽 칸(63dp)은 **비워 둔 채로 보여** 메모 시작선(점)을 모든 행에서
+        //     색깔 구분자(`bar`) 아래로 맞춘다(확정안).
         // GONE 을 써도 2행 줄 높이가 14dp 로 고정돼 있어 행 높이·1행 세로 위치는 그대로다(v1.1.7).
         views.setTextViewText(R.id.tvSpecialWide, special ?: "")
         views.setTextViewText(R.id.tvSpecialNarrow, special ?: "")
@@ -88,7 +90,7 @@ internal object WidgetRow {
         )
         views.setViewVisibility(
             R.id.tvSpecialNarrow,
-            if (special != null && memos.isNotEmpty()) View.VISIBLE else View.GONE
+            if (memos.isNotEmpty()) View.VISIBLE else View.GONE
         )
         views.setViewVisibility(R.id.mm, if (memos.isEmpty()) View.GONE else View.VISIBLE)
         views.setTextViewText(
