@@ -15,10 +15,13 @@
   - 1행: 고정폭 날짜 `60dp`(`12(토)` `16sp` + `(토)` `12.5sp`) + 원색 세로 막대 `2×14dp` + 근무명 `16sp`
     - 날짜 표기(v1.1.5) — **1일**과 **목록 1번(오늘)** 은 `M.D`(`12.13(일)` · `1.1(금)`), 나머지 날은 `D`(`14(월)`). 달은 이 두 곳이 알려 줍니다
     - 날짜칸은 v1.1.5에서 `54dp → 60dp`(`12.13(일)` 여덟 글자가 1줄에서 잘리지 않게). `단축휴일`·`무급휴일`은 근무명 칸에 그대로 들어갑니다
-  - 2행: 메모 `11.5sp` `@color/memo`, 한 줄 말줄임(`maxLines="1"`·`ellipsize="end"`). 1행과의 사이는 `3dp` 띄웁니다(v1.1.9, v1.1.8은 `2dp`). `13(일)` 시작선부터 오른쪽 끝까지
-    한 줄 전체를 쓰되 `gravity="center_horizontal"` 로 가운데 정렬 — 짧은 메모는 가운데에 놓이고, 길면 왼쪽 끝까지 채웁니다.
-    **메모가 없는 날도 이 줄의 자리(`14dp`)를 비워 둡니다**(`INVISIBLE`, v1.1.7). 보이지 않을 뿐 높이는 늘 차지하므로
-    행의 내용 높이가 메모 유무와 상관없이 같고, 세로 가운데 정렬(`center_vertical`)에서 **모든 행의 `날짜 | 근무명` 세로 위치가 정확히 일치**합니다
+- 2행(v1.2.0): **좌우 두 칸** `11.5sp` · 높이 `14dp` · 1행과의 사이 `3dp`(v1.1.9) · 메모가 없는 날도 두 줄 자리를 그대로 둡니다(v1.1.7)
+    - 왼쪽 칸 — **공휴일(빨강 `@color/date_sun`)** 과 **24절기·기념일·세시풍속(노랑 `@color/special_amber`)** 을 맨 앞 점 없이 ` · ` 로 이어 씁니다.
+      겹기 날은 `현충일 · 망종` 처럼 이어지고 항목별 색만 나뉩니다(한 줄, 넘치면 `…`). 시작선은 날짜 글씨와 같은 `4dp`(위젯 왼쪽 끝 `12dp`)
+    - 오른쪽 칸 — **개인 메모**를 맨 앞 점 `· ` 을 찍어 `@color/memo` 회색, **왼쪽 정렬**로. 시작선은 1행 색깔 구분자(`bar`) 바로 아래(`63dp`)
+    - **폭(확정안)** — 메모가 없는 날은 왼쪽 칸이 오른쪽 끝까지 넓게 펴져 긴 이름(`성탄절 대체공휴일`)이 잘리지 않고,
+      메모가 있는 날은 왼쪽 `63dp` + 오른쪽 메모(`weight 1`)로 나뉩니다. `RemoteViews.setViewLayoutWidth` 는 Android 12+ 전용이라
+      XML 에 두 형태(`tvSpecialWide` / `tvSpecialNarrow`+`mm`)를 두고 `setViewVisibility` 로만 바꿔 모든 버전에서 같은 결과를 냅니다
   - **한 화면에 7일(7행)** (v1.1.1 · 높이 출처 v1.1.3) — 행 높이는 `(위젯 높이 − 69dp − 6dp) ÷ 7` 로 계산해 `RemoteViews.setViewLayoutHeight`(Android 12+)로 넣습니다.
     `6dp` 는 v1.1.9 에서 넣은 행 사이 구분선 `1dp` × 6개입니다. 위젯을 키우거나 줄여도 7행이 화면을 꼭 채우고, 나머지 24일은 위아래로 넘겨 봅니다.
     위젯이 아주 낮으면(7×`36dp` 가 안 나오면) `36dp` 로 고정됩니다(메모 위 `3dp` 여백까지 잘리지 않는 하한)
@@ -43,14 +46,17 @@
 | 캘린더 일정 제목 | 위젯에서 |
 |---|---|
 | `-오전`, `-오후`, `-시프트`, `-단축휴일`, `-무급휴일`, `-유급휴일`, `-주휴일`, `-연차휴가`, `-연차`, `-결근`, `-파업`, `-휴무` | 근무 (제목 앞 `-`를 뗀 이름으로 표시, 이름별 색) |
-| 그 밖의 일정 | 메모 (`· 내용`, 여러 건은 `· A · B`) |
+| 그 밖의 일정 | 개인 메모 (`· 내용`, 여러 건은 `· A · B`, 회색 · 2행 오른쪽 칸) |
+
+- **읽는 캘린더(v1.2.0)** — 삼성 캘린더의 `공휴일`·`법정기념일`·`절기와 세시풍속`(계정 `local.samsungholiday`) **3종은 읽지도, 설정 목록에 보여 주지도 않습니다.**
+  공휴일·절기·기념일·풍속은 앱에 내장한 표(`assets/holidays.json` · `assets/special_days.json`)로 그리고, 캘린더는 **구글 기본 캘린더 같은 메모용 캘린더**만 읽습니다.
 
 - **메모 중복(v1.0.9)** — 같은 날 여러 캘린더가 같은 기념일을 띄어쓰기만 다르게 넣으면(공휴일 캘린더 `어린이날` + 법정기념일 캘린더 `어린이 날`) **먼저 읽힌 표기 한 건만** 보여 줍니다. 비교는 줄바꿈·탭·줄바꿈 없는 공백을 모두 뺀 글자로 합니다. 글자가 실제로 다른 메모(`입하`, `시원이치과` 등)는 그대로 따로 표시합니다.
 
 - 이름별 색은 미니앱과 같습니다: 오전 `#4DD0E1` · 오후 `#448AFF` · 시프트 `#4ADE80` · 연차휴가 `#FF6D00` · 단축휴일 `#FF4D2E` · 무급휴일 `#EF4444` · 유급휴일 `#DC2626` · 주휴일 `#BE185D` · 결근 `#A21CAF` · 파업 `#7E22CE` · 휴무 `#D84315`.
   글자색은 원색에 흰색을 42% 섞어 어두운 배경에서 읽히게 합니다.
 - 여러 날에 걸친 일정은 그 날마다 표시합니다.
-- 공휴일 색은 이름에 `공휴일`·`휴일`·`Holiday`·`祝日`·`节假日` 가 들어간 캘린더의 일정이 있는 날을 공휴일로 봅니다(기기 캘린더 앱의 공휴일 캘린더 이름에 따릅니다).
+- 공휴일 색은 내장 표(`assets/holidays.json`)에 있는 날입니다. v1.1.9 까지 쓰던 "이름에 `공휴일`·`휴일` 이 들어간 캘린더" 규칙은 삼성 캘린더 3종을 빼면서 함께 걷어냈습니다(v1.2.0).
 
 ### 공휴일 표를 앱에 내장 (v1.1.1)
 
@@ -60,6 +66,17 @@
 - 구글 캘린더(`제헌절`)나 삼성 캘린더(`어린이 날`)에 같은 이름이 또 있으면 **1건만** 남깁니다 —
   비교 키는 `·`(앞에 붙은 것)와 모든 공백(`[\s\u00A0]`)을 뺀 글자라 `어린이 날` = `어린이날` 입니다.
 - 캘린더 권한이 없어도 이 표만으로 공휴일 색·이름은 그대로 보입니다.
+
+### 절기·기념일·세시풍속 표를 앱에 내장 (v1.2.0)
+
+- `assets/special_days.json` 에 **2000~2100년 24절기 · 기념일 8개 · 세시풍속 7개, 3,933건**을 넣었습니다(날짜 3,690일).
+  - 24절기 — 소한·대한·입춘·우수·경칩·춘분·청명·곡우·입하·소만·망종·하지·소서·대서·입추·처서·백로·추분·한로·상강·입동·소설·대설·동지
+  - 기념일 8개 — `식목일` · `4·19` · `어버이날` · `스승의 날` · `5·18` · `부부의 날` · `6·25` · `국군의 날`
+    (요청에 따라 `4·19`는 `4·19혁명`을 빼고 `4·19`만, `이순신 탄신일`은 넣지 않습니다)
+  - 세시풍속 7개 — `정월대보름` · `한식` · `단오` · `초복` · `중복` · `말복` · `칠석`
+- 이 표에 있는 날은 2행 왼쪽 칸에 **노란 글씨**로 나오고, 그날이 공휴일이면 공휴일(빨강)이 먼저 나옵니다.
+- 한 날에 두세 개가 겹치면(`식목일 · 청명 · 한식`, `현충일 · 단오 · 망종`) 모두 ` · ` 로 이어 보여 줍니다(101년 동안 2개 겹침 약 430일, 3개 겹침 15~18일, 4개 이상은 없음).
+  같은 이름이 공휴일과 절기에 함께 있으면 **공휴일 하나만** 남깁니다(예: 2024-10-01 `국군의날`).
 
 ## 연차 계산 (미니앱과 동일)
 
@@ -81,7 +98,7 @@ periodRange(py)     = [py 년 기념일, (py+1) 년 기념일 - 1일]
    <https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk>
    (또는 Actions 실행 화면의 `shift-widget-debug-apk` 아티팩트)
    Release 자산 이름은 워크플로가 올리는 `shift-widget-debug.apk` 그대로이고,
-   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.1.9.apk` 로 이름 붙였습니다(내용은 같은 빌드).
+   옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.2.0.apk` 로 이름 붙였습니다(내용은 같은 빌드).
 2. APK를 열어 설치 — "출처를 알 수 없는 앱 설치" 허용이 필요할 수 있습니다.
 3. 앱을 열어 **캘린더 권한 허용** → 읽을 캘린더 선택 → **입사일** 선택.
 4. 홈 화면을 길게 눌러 **위젯 → 근무표 2×3** 을 추가합니다.
@@ -99,6 +116,16 @@ APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secr
 (좌우 여백 `11dp→8dp`, 날짜칸 `56dp→54dp`, 막대 앞뒤 여백 `4+6dp→3+4dp` → 근무명 칸이 `46.5dp→57.5dp`로 넓어져
 4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
 `잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
+
+**v1.2.0** — **2행을 좌우로 나누고, 공휴일·절기·기념일·풍속을 앱에 내장했습니다.**
+
+- `assets/special_days.json`(3,933건) 신규 — 24절기·기념일 8개·세시풍속 7개 `CalendarRepo` 가 `holidays.json` 과 같이 읽습니다.
+- `CalendarRepo` — 삼성 캘린더 `local.samsungholiday` 3종을 **목록·조회에서 제외**(`isSamsungHoliday`), 기본 선택은 구글 기본 캘린더.
+  `DayData` 가 `holidayNames`(빨강) · `specials`(노랑) · `memos`(회색)로 나뉘고, 한 날의 중복 키를 셋이 함께 씁니다.
+  캘린더에 적어 둔 이름이 내장 표와 겹치면(`·성탄절`, `대체공휴일`) **내장 표 하나만** 남깁니다.
+- `WidgetRow` — 2행 왼쪽 칸은 `SpannableString` 으로 공휴일(빨강)·절기(노랑) 색을 항목별로 넣고, 메모 칸은 `· ` 로 시작합니다.
+- `item_widget_day.xml` — 2행을 높이 `14dp` 수평 `LinearLayout` 으로: `tvSpecialWide`(weight 1) / `tvSpecialNarrow`(63dp) + `mm`(weight 1).
+- `values`·`values-night/colors.xml` — `special_amber` 추가(라이트 `#D97706`, 다크 `#F5C542`).
 
 **v1.1.9** — **메모 위 여백을 `3dp` 로 1dp 더 띄우고, 날짜 사이에 구분선을 넣었습니다.**
 
@@ -279,15 +306,16 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 | `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), `setScrollPosition(0)`, `↻` nonce, 연차 요약 (v1.1.5) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 31일 목록 `RemoteViewsService`·`RemoteViewsFactory` — `onDataSetChanged()` 는 읽기만 (v1.1.4) |
-| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·메모 그리기 (v1.1.6 — 오늘은 둥근 바탕만) |
-| `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 · 내장 공휴일(`assets/holidays.json`) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·공휴일/절기(좌)·메모(우) 그리기 (v1.2.0) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 · 내장 공휴일·절기 표 · 삼성 캘린더 3종 제외 (v1.2.0) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftCatalog.kt` | 근무 이름·색 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MainActivity.kt` | 설정 화면(캘린더 선택·입사일) |
 | `app/src/main/res/layout/widget_shift.xml` | 위젯 레이아웃(머리말 · `ListView`(FrameLayout 로 감쌈) · 꼬리말) |
-| `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.1.0 · 상하 패딩 제거 v1.1.1 · 왼쪽 선 제거 v1.1.6) |
+| `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.2.0 — 2행 좌우 분리) |
 | `app/src/main/res/drawable/bg_row_today.xml` | 오늘 행 둥근 바탕 — `solid` + `corners 8dp`, 테두리 없음 (v1.1.6) |
 | `app/src/main/assets/holidays.json` | 내장 공휴일 표 — 2000~2100년 2,037건 (v1.1.1) |
+| `app/src/main/assets/special_days.json` | 내장 24절기·기념일·세시풍속 표 — 2000~2100년 3,933건 (v1.2.0) |
 | `app/src/main/res/values/colors.xml` · `values-night/colors.xml` | 라이트/다크 색 (v1.1.1) |
 | `app/src/main/res/values/styles.xml` · `values-night/styles.xml` | 라이트/다크 테마 (v1.1.1) |
 | `.github/workflows/build-widget-apk.yml` (저장소 루트) | APK 자동 빌드 |
