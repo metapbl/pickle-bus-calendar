@@ -44,7 +44,7 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
-        <!-- 위젯 가운데 목록(오늘 ~ 30일 후, 31일)을 채우는 RemoteViewsService (v1.1.0, 범위 v1.1.4).
+        <!-- 위젯 가운데 목록(오늘 ~ 60일 후, 61일)을 채우는 RemoteViewsService (v1.1.0, 범위 v1.2.1).
              위젯 호스트만 바인딩하며, 앱 밖에서는 열지 않는다. -->
         <service
             android:name=".ShiftWidgetService"

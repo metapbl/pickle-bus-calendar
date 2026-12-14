@@ -19,8 +19,8 @@ class ShiftWidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * 위젯 크기가 바뀌면(2×3 → 2×4 등) 한 행 높이를 다시 계산해야 7행이 꼭 찬다(v1.1.1).
-     * 높이가 바뀌면 어댑터 인텐트도 달라져 목록이 새 높이로 다시 만들어진다.
+     * 위젯 크기가 바뀌면(2×3 → 2×5 등) 목록 아래 여백을 다시 계산해 그린다(v1.2.1).
+     * 카드 높이는 36dp 로 고정이라 어댑터를 새로 만들 필요는 없고, 보이는 행 수만 달라진다.
      */
     override fun onAppWidgetOptionsChanged(
         context: Context,
