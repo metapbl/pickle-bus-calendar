@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 다크 모드 (v1.1.1) — v1.1.0 까지의 `#14181D` 톤 그대로. -->
+<!-- 다크 모드 (v1.1.1, v1.2.0 에 special_amber 추가) — v1.1.0 까지의 `#14181D` 톤 그대로. -->
 <resources>
     <!-- 설정 화면 -->
     <color name="bg">#0E1012</color>
@@ -23,6 +23,8 @@
     <color name="date_sat">#4D8EFF</color>
     <color name="date_today">#F2F6FA</color>
     <color name="memo">#8B98A8</color>
+    <!-- 24절기·기념일·세시풍속 글씨 (v1.2.0) — 다크에서는 밝은 노랑. 공휴일은 @color/date_sun(#FF6B78). -->
+    <color name="special_amber">#F5C542</color>
     <!-- 오늘 행 바탕 (v1.1.6) — rgba(68,138,255, 0.18) = #2E448AFF. v1.1.5 까지의 5%(#0D7BAAFF)보다 뚜렷하게 진하게. -->
     <color name="row_today_bg">#2E448AFF</color>
     <color name="leave_num">#DCE4EC</color>

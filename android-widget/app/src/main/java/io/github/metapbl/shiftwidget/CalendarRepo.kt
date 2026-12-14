@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -14,7 +15,13 @@ import java.time.ZoneOffset
 /**
  * 안드로이드 내장 CalendarContract 로 기기 캘린더(구글 캘린더 포함)를 읽는다.
  * - 제목이 "-" 로 시작하는 일정 → 근무 (예: "-오후")
- * - 그 밖의 일정 → 메모
+ * - 그 밖의 일정 → 개인 메모
+ *
+ * v1.2.0 — 공휴일·24절기·기념일·세시풍속은 **앱에 내장한 표**로만 그린다.
+ * - `assets/holidays.json` (2000~2100년 공휴일 2,037건) → [DayData.holidayNames] (빨강 · `@color/date_sun`)
+ * - `assets/special_days.json` (같은 기간 24절기·기념일 8개·세시풍속 7개 3,933건) → [DayData.specials] (노랑 · `@color/special_amber`)
+ * 그래서 삼성 캘린더의 `공휴일`·`법정기념일`·`절기와 세시풍속`(계정 `local.samsungholiday`) 3종을
+ * **읽지도, 설정 화면에 보여 주지도 않는다**. 위젯이 읽는 캘린더는 구글 기본 캘린더 같은 **메모용 캘린더**뿐이다.
  */
 object CalendarRepo {
 
@@ -52,16 +59,29 @@ object CalendarRepo {
     /** 구글 계정의 캘린더 계정 종류. */
     private const val ACCOUNT_TYPE_GOOGLE = "com.google"
 
-    /** 삼성 캘린더 앱이 공휴일·법정기념일·절기와 세시풍속을 넣는 기기 안 계정. */
+    /** 삼성 캘린더 앱이 공휴일·법정기념일·절기와 세시풍속을 넣는 기기 안 계정 (v1.2.0 부터 제외). */
     private const val ACCOUNT_NAME_SAMSUNG_HOLIDAY = "local.samsungholiday"
 
     class DayData {
         var shift: String? = null
+
+        /** 공휴일 이름 — 내장 `holidays.json`. 글씨는 빨강(`@color/date_sun`), 날짜도 빨강. */
+        val holidayNames: MutableList<String> = mutableListOf()
+
+        /** 24절기·기념일·세시풍속 — 내장 `special_days.json`. 글씨는 노랑(`@color/special_amber`). */
+        val specials: MutableList<String> = mutableListOf()
+
+        /** 개인 메모 — 캘린더 일정 중 제목이 `-` 로 시작하지 않는 것. 회색(`@color/memo`). */
         val memos: MutableList<String> = mutableListOf()
+
         var holiday: Boolean = false
 
-        /** 이미 담은 메모의 비교 키 — 띄어쓰기만 다른 같은 이름을 한 건으로 보기 위해(v1.0.9). */
-        internal val memoKeys: MutableSet<String> = mutableSetOf()
+        /**
+         * 이미 담은 이름의 비교 키 — 띄어쓰기만 다른 같은 이름을 한 건으로 보기 위해(v1.0.9).
+         * 공휴일·절기·기념일·메모가 모두 이 한 벌을 함께 쓴다. 같은 이름이 공휴일(빨강)과
+         * 절기(노랑)에 같이 있으면 **먼저 담긴 공휴일 하나만** 남는다(v1.2.0).
+         */
+        internal val titleKeys: MutableSet<String> = mutableSetOf()
     }
 
     private data class RawEvent(
@@ -114,22 +134,20 @@ object CalendarRepo {
     }
 
     /**
-     * 설정 화면에 보여 줄 캘린더 — ① 구글 계정의 기본 캘린더 1개와
-     * ② 삼성 공휴일 계정(`local.samsungholiday`)의 공휴일·법정기념일·절기와 세시풍속.
+     * 설정 화면에 보여 줄 캘린더 — **삼성 공휴일 계정(`local.samsungholiday`) 3종을 뺀** 나머지 중
+     * 구글 계정의 기본 캘린더. 공휴일·절기·기념일은 앱에 내장했으므로(v1.2.0) 삼성 캘린더는 읽지 않는다.
      *
      * 공개 저장소이므로 계정 이름(이메일 주소)을 코드에 넣지 않고, 기기의 `CalendarContract` 표준 속성만 본다.
-     * 조건에 맞는 캘린더가 하나도 없는 기기(비구글·비삼성)에서는 목록이 비지 않도록 전체를 그대로 보여 준다.
+     * 구글 기본 캘린더가 없는 기기(비구글·비삼성)에서는 목록이 비지 않도록 삼성을 뺀 전체를 그대로 보여 준다.
      */
     fun visibleCalendars(context: Context): List<CalendarInfo> {
-        val all = calendars(context)
-        val wanted = all.filter { isWanted(it) }
+        val all = calendars(context).filterNot { isSamsungHoliday(it) }
+        val wanted = all.filter { isGoogleDefault(it) }
         return if (wanted.isNotEmpty()) wanted else all
     }
 
-    private fun isWanted(cal: CalendarInfo): Boolean = isSamsungHoliday(cal) || isGoogleDefault(cal)
-
-    /** 기기에 조건에 맞는 캘린더가 있어 목록을 실제로 걸렀는지. (fallback 이면 false) */
-    fun isListFiltered(context: Context): Boolean = calendars(context).any { isWanted(it) }
+    /** 기기에 구글 기본 캘린더가 있어 목록을 실제로 걸렀는지. (fallback 이면 false) */
+    fun isListFiltered(context: Context): Boolean = calendars(context).any { isGoogleDefault(it) }
 
     private fun isSamsungHoliday(cal: CalendarInfo): Boolean =
         cal.accountName.equals(ACCOUNT_NAME_SAMSUNG_HOLIDAY, ignoreCase = true)
@@ -147,33 +165,26 @@ object CalendarRepo {
     /**
      * 설정 화면 캘린더 선택 목록에 쓸 한글 라벨 (v1.0.6 1안).
      * - 구글 기본 캘린더: `구글 기본 캘린더 · {계정}`
-     * - 삼성 공휴일 계정: `{표시명} · 삼성 캘린더`
      * - 그 밖: `{표시명} · {계정}` (표시명과 계정이 같으면 하나만)
      *
      * 계정 이름·종류는 기기 `CalendarContract` 에서 읽은 값만 쓰고 코드에 이메일을 넣지 않는다.
+     * v1.2.0 — 삼성 캘린더 3종을 목록에서 빼면서 `삼성 캘린더` 라벨은 없앴다.
      */
     fun label(context: Context, cal: CalendarInfo): String = when {
         isGoogleDefault(cal) ->
             context.getString(R.string.cal_label_google_default, cal.accountName)
-        isSamsungHoliday(cal) ->
-            context.getString(R.string.cal_label_samsung, cal.displayName)
         cal.accountName.isEmpty() || cal.accountName == cal.displayName ->
             cal.displayName
         else ->
             context.getString(R.string.cal_label_account, cal.displayName, cal.accountName)
     }
 
-    /** 한 번도 고른 적이 없을 때의 기본값 — 보여 주는 캘린더(구글 기본 + 삼성 공휴일 3종) 전부. */
-    fun defaultCalendarIds(context: Context): Set<Long> {
-        val visible = visibleCalendars(context)
-        val wanted = visible.filter { isWanted(it) }.map { it.id }.toSet()
-        if (wanted.isNotEmpty()) return wanted
-        return visible.map { it.id }.toSet()
-    }
+    /** 한 번도 고른 적이 없을 때의 기본값 — 보여 주는 캘린더(구글 기본 캘린더) 전부. */
+    fun defaultCalendarIds(context: Context): Set<Long> = visibleCalendars(context).map { it.id }.toSet()
 
     /**
      * 실제로 읽을 캘린더 id — 저장된 선택값에서 지금 보여 주지 않는 캘린더를 덜어 낸다.
-     * (v1.0.4 이전에 저장된 id 나 목록에 없는 id 가 조회에 남지 않도록)
+     * (v1.0.4 이전에 저장된 id 나, v1.2.0 에서 목록에서 빠진 삼성 캘린더 id 가 조회에 남지 않도록)
      */
     fun selectedCalendarIds(context: Context): Set<Long> {
         val visibleIds = visibleCalendars(context).map { it.id }.toSet()
@@ -191,34 +202,35 @@ object CalendarRepo {
             result[d] = DayData()
             d = d.plusDays(1)
         }
-        // 앱에 내장한 공휴일 표(2000~2100년) — 삼성 `공휴일` 캘린더를 켜지 않아도
-        // 빨간 날과 공휴일 이름이 나온다(v1.1.1). 권한이 없어도 이 표는 그대로 쓴다.
+        // 앱에 내장한 표 두 벌 — 권한이 없어도 이 표는 그대로 쓴다.
+        // ① 공휴일(빨강) 2000~2100년 2,037건 — 삼성 `공휴일` 캘린더를 켜지 않아도 빨간 날과 이름이 나온다(v1.1.1).
         applyBuiltInHolidays(context, result)
+        // ② 24절기·기념일·세시풍속(노랑) — 삼성 `법정기념일`·`절기와 세시풍속` 캘린더를 읽지 않는다(v1.2.0).
+        applyBuiltInSpecialDays(context, result)
 
         if (!hasPermission(context)) return result
 
         val ids = selectedCalendarIds(context)
         if (ids.isEmpty()) return result
 
-        val holidayIds = visibleCalendars(context)
-            .filter { isHolidayCalendar(it.displayName) }
-            .map { it.id }
-            .toSet()
-
         for (event in query(context, ids, from, to)) {
             var day = if (event.startDay.isBefore(from)) from else event.startDay
             val last = if (event.endDay.isAfter(to)) to else event.endDay
             while (!day.isAfter(last)) {
                 val cell = result[day] ?: DayData().also { result[day] = it }
-                if (holidayIds.contains(event.calendarId)) cell.holiday = true
                 val title = event.title.trim()
                 if (title.startsWith("-")) {
                     val name = title.substring(1).trim()
                     if (name.isNotEmpty() && cell.shift == null) cell.shift = name
-                } else if (title.isNotEmpty() && cell.memoKeys.add(memoKey(title))) {
+                } else if (title.isNotEmpty()) {
                     // 같은 날 여러 캘린더가 같은 기념일을 띄어쓰기만 다르게 넣는다
-                    // (예: 공휴일 `어린이날` + 법정기념일 `어린이 날`). 먼저 나온 표기 하나만 남긴다.
-                    cell.memos.add(title)
+                    // (예: 공휴일 `어린이날` + 법정기념일 `어린이 날`). 먼저 나온 표기 하나만 남긴다(v1.0.9).
+                    // v1.2.0 — 캘린더에 적어 둔 공휴일 이름이 내장 표와 겹치면(예: `대체공휴일`)
+                    // 내장 표의 빨간 이름 하나만 남기고 개인 메모로 또 적지 않는다.
+                    val key = memoKey(title)
+                    if (cell.titleKeys.add(key) && !isCoveredByBuiltIn(cell, key)) {
+                        cell.memos.add(title)
+                    }
                 }
                 day = day.plusDays(1)
             }
@@ -231,6 +243,20 @@ object CalendarRepo {
 
     private fun memoKey(text: String): String =
         text.replace(MEMO_SPACE, "").trimStart('·', '•', 'ㆍ')
+
+    /** 내장 표(공휴일·절기)의 이름 안에 이미 들어 있는 메모인지 — 두 글자 이상일 때만 본다. */
+    private fun isCoveredByBuiltIn(cell: DayData, key: String): Boolean {
+        if (key.length < 2) return false
+        for (name in cell.holidayNames) {
+            val k = memoKey(name)
+            if (k == key || k.contains(key) || key.contains(k)) return true
+        }
+        for (name in cell.specials) {
+            val k = memoKey(name)
+            if (k == key || k.contains(key) || key.contains(k)) return true
+        }
+        return false
+    }
 
     /**
      * 앱에 내장한 공휴일 표(`assets/holidays.json`, 2000~2100년 2,037건).
@@ -269,7 +295,48 @@ object CalendarRepo {
         builtInHolidays(context)[day.toString()]
 
     /**
-     * 내장 공휴일 표를 날짜별 결과에 채운다 — 공휴일 표시(빨간 날)와 공휴일 이름을 메모로 넣는다.
+     * 내장 24절기·기념일·세시풍속 표(`assets/special_days.json`, 2000~2100년).
+     * `days` 는 `"2026-12-22": ["동지"]` 처럼 날짜마다 이름 배열을 갖는다 — 하루에 두세 개가 겹치기도 한다.
+     */
+    @Volatile
+    private var specialTable: Map<String, List<String>>? = null
+
+    private fun builtInSpecialDays(context: Context): Map<String, List<String>> {
+        specialTable?.let { return it }
+        synchronized(this) {
+            specialTable?.let { return it }
+            val loaded = try {
+                context.assets.open("special_days.json").use { input ->
+                    val text = input.readBytes().toString(Charsets.UTF_8)
+                    val days = JSONObject(text).optJSONObject("days") ?: JSONObject()
+                    val map = HashMap<String, List<String>>(days.length() * 2)
+                    val keys = days.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val arr: JSONArray = days.optJSONArray(key) ?: continue
+                        val names = ArrayList<String>(arr.length())
+                        for (i in 0 until arr.length()) {
+                            val name = arr.optString(i, "").trim()
+                            if (name.isNotEmpty()) names.add(name)
+                        }
+                        if (names.isNotEmpty()) map[key] = names
+                    }
+                    map
+                }
+            } catch (e: Exception) {
+                emptyMap()
+            }
+            specialTable = loaded
+            return loaded
+        }
+    }
+
+    /** 내장 절기·기념일·풍속 이름 — 그날 것이 없으면 빈 목록. */
+    fun builtInSpecialDays(context: Context, day: LocalDate): List<String> =
+        builtInSpecialDays(context)[day.toString()] ?: emptyList()
+
+    /**
+     * 내장 공휴일 표를 날짜별 결과에 채운다 — 공휴일 표시(빨간 날)와 공휴일 이름을 넣는다.
      * 캘린더 일정은 이 뒤에 읽으므로, 같은 이름(공백·앞의 `·` 만 다른)은 [memoKey] 로 걸러 1건만 남는다.
      */
     private fun applyBuiltInHolidays(context: Context, result: Map<LocalDate, DayData>) {
@@ -279,16 +346,25 @@ object CalendarRepo {
             val name = table[day.toString()] ?: continue
             cell.holiday = true
             val title = name.trim()
-            if (title.isNotEmpty() && cell.memoKeys.add(memoKey(title))) {
-                cell.memos.add(title)
+            if (title.isNotEmpty() && cell.titleKeys.add(memoKey(title))) {
+                cell.holidayNames.add(title)
             }
         }
     }
 
-    private fun isHolidayCalendar(name: String): Boolean {
-        val n = name.lowercase()
-        return n.contains("공휴일") || n.contains("휴일") ||
-            n.contains("holiday") || n.contains("祝日") || n.contains("节假日")
+    /**
+     * 내장 절기·기념일·풍속 표를 채운다(v1.2.0) — 노란 글씨로 그릴 [DayData.specials].
+     * 공휴일과 같은 날에 겹치면 공휴일(빨강)이 먼저 담겨 있으므로, 같은 이름이면 여기서는 빠진다.
+     */
+    private fun applyBuiltInSpecialDays(context: Context, result: Map<LocalDate, DayData>) {
+        val table = builtInSpecialDays(context)
+        if (table.isEmpty()) return
+        for ((day, cell) in result) {
+            val names = table[day.toString()] ?: continue
+            for (name in names) {
+                if (cell.titleKeys.add(memoKey(name))) cell.specials.add(name)
+            }
+        }
     }
 
     private fun query(
