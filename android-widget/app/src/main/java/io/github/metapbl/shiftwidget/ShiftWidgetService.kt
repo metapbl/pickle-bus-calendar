@@ -10,14 +10,15 @@ import android.widget.RemoteViewsService
 import java.time.LocalDate
 
 /**
- * 위젯 가운데 목록(`widgetList`)을 채우는 서비스 (v1.1.0, 행 높이 고정 v1.2.1, 범위 v1.2.1).
+ * 위젯 가운데 목록(`widgetList`)을 채우는 서비스 (v1.1.0, 행 높이 균등 분할 v1.2.2, 범위 v1.2.1).
  *
  * 위젯 한 장은 61행짜리 `ListView` 다 — **인덱스 0 이 오늘**([CalendarRepo.TODAY_INDEX]),
  * 마지막 인덱스 [CalendarRepo.DAYS_AFTER] 가 오늘의 60일 후다(v1.2.1). 지난 날짜는 목록에 없다.
  * 오늘이 인덱스 0 이라 런처가 목록을 기본 위치(0번)에서 열면 그대로 **오늘이 1번**에 온다.
  *
- * 한 행 높이는 v1.2.1 부터 **모든 위젯 크기에서 36dp 로 고정**([WidgetUpdater.rowHeightDp])이고,
- * 여기서 `setViewLayoutHeight` 로 넣는다(Android 12+). 위젯이 커지면 같은 카드가 더 많이 보인다.
+ * 한 행 높이는 v1.2.2 부터 **위젯 크기에 따라 달라진다** — `WidgetUpdater.rowHeightDp` 가 목록 영역을
+ * 행 수로 균등 분할한 값(`2칸` 47dp · `3칸` 41dp · `7칸` 36dp)이고, 여기서 `setViewLayoutHeight` 로 넣는다(Android 12+).
+ * 위젯이 커지면 같은 카드가 더 많이 보이고, 카드는 늘 목록 영역을 꽉 채운다(반쯤 잘린 행이 없다).
  *
  * 데이터는 [ShiftWidgetFactory] 가 `onDataSetChanged()` 에서 한 번에 읽고, `getViewAt()` 은
  * 이미 읽은 값을 그리기만 한다(목록을 빠르게 넘겨도 캘린더를 다시 조회하지 않는다).
@@ -93,7 +94,7 @@ class ShiftWidgetFactory(
     override fun getViewAt(position: Int): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.item_widget_day)
         if (rowHeightDp > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // 카드 높이(36dp)를 고정한다 — 위젯 크기가 달라도 글씨·줄 높이는 그대로다(v1.2.1).
+            // 카드 높이를 위젯 크기에 맞춰 균등 분할한 값으로 고정한다 — 목록 영역을 꽉 채워 반쯤 걸친 행이 없다(v1.2.2).
             views.setViewLayoutHeight(
                 R.id.itemRoot,
                 rowHeightDp,

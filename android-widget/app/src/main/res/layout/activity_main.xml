@@ -37,6 +37,7 @@
                 android:text="@string/section_calendar" />
 
             <TextView
+                android:id="@+id/calendarHint"
                 style="@style/Hint"
                 android:text="@string/calendar_hint" />
 
