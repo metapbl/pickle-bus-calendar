@@ -27,6 +27,8 @@
     <color name="memo">#6B7280</color>
     <!-- 24절기·기념일·세시풍속 글씨 (v1.2.0) — 공휴일은 위의 @color/date_sun(빨강)을 쓴다. -->
     <color name="special_amber">#D97706</color>
+    <!-- 개인기념일(`[기념일] …`) 글씨 (v1.2.4) — 슬레이트 스카이. 다크 값은 res/values-night/colors.xml 의 #7DD3FC. -->
+    <color name="anniv">#0369A1</color>
     <!-- 오늘 행 바탕 (v1.1.6 — 시안 1안 그대로). 테두리·왼쪽 강조선은 쓰지 않는다. -->
     <color name="row_today_bg">#DCFCE7</color>
     <color name="leave_num">#111827</color>

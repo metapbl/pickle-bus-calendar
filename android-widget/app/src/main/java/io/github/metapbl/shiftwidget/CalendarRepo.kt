@@ -15,6 +15,7 @@ import java.time.ZoneOffset
 /**
  * 안드로이드 내장 CalendarContract 로 기기 캘린더(구글 캘린더 포함)를 읽는다.
  * - 제목이 "-" 로 시작하는 일정 → 근무 (예: "-오후")
+ * - 제목이 "[기념일]" 로 시작하는 일정 → 개인기념일 (예: "[기념일] 결혼기념일", v1.2.4)
  * - 그 밖의 일정 → 개인 메모
  *
  * v1.2.0 — 공휴일·24절기·기념일·세시풍속은 **앱에 내장한 표**로만 그린다.
@@ -61,6 +62,12 @@ object CalendarRepo {
     /** 구글 계정의 캘린더 계정 종류. */
     private const val ACCOUNT_TYPE_GOOGLE = "com.google"
 
+    /**
+     * 개인기념일 일정의 제목 접두사 (v1.2.4). 미니앱의 기념일 동기화가 구글 캘린더에
+     * `[기념일] 결혼기념일` 처럼 넣어 두면 위젯은 이 접두사를 떼고 개인기념일로 읽는다.
+     */
+    const val ANNIV_PREFIX = "[기념일]"
+
     /** 삼성 캘린더 앱이 공휴일·법정기념일·절기와 세시풍속을 넣는 기기 안 계정 (v1.2.0 부터 제외). */
     private const val ACCOUNT_NAME_SAMSUNG_HOLIDAY = "local.samsungholiday"
 
@@ -73,7 +80,14 @@ object CalendarRepo {
         /** 24절기·기념일·세시풍속 — 내장 `special_days.json`. 글씨는 노랑(`@color/special_amber`). */
         val specials: MutableList<String> = mutableListOf()
 
-        /** 개인 메모 — 캘린더 일정 중 제목이 `-` 로 시작하지 않는 것. 회색(`@color/memo`). */
+        /**
+         * 개인기념일 — 캘린더 일정 중 제목이 `[기념일] ` 로 시작하는 것(v1.2.4).
+         * 접두사는 떼고 이름만 담는다(예: `[기념일] 결혼기념일` → `결혼기념일`).
+         * 글씨는 슬레이트 스카이(`@color/anniv` — 다크 `#7DD3FC` · 라이트 `#0369A1`).
+         */
+        val annivs: MutableList<String> = mutableListOf()
+
+        /** 개인 메모 — 캘린더 일정 중 제목이 `-` 로 시작하지도, `[기념일] ` 로 시작하지도 않는 것. 회색(`@color/memo`). */
         val memos: MutableList<String> = mutableListOf()
 
         var holiday: Boolean = false
@@ -224,6 +238,15 @@ object CalendarRepo {
                 if (title.startsWith("-")) {
                     val name = title.substring(1).trim()
                     if (name.isNotEmpty() && cell.shift == null) cell.shift = name
+                } else if (title.startsWith(ANNIV_PREFIX)) {
+                    // v1.2.4 — `[기념일] 결혼기념일` 은 개인기념일(슬레이트 스카이)로 따로 담고 접두사는 뗀다.
+                    val name = title.removePrefix(ANNIV_PREFIX).trim()
+                    if (name.isNotEmpty()) {
+                        val key = memoKey(name)
+                        if (cell.titleKeys.add(key) && !isCoveredByBuiltIn(cell, key)) {
+                            cell.annivs.add(name)
+                        }
+                    }
                 } else if (title.isNotEmpty()) {
                     // 같은 날 여러 캘린더가 같은 기념일을 띄어쓰기만 다르게 넣는다
                     // (예: 공휴일 `어린이날` + 법정기념일 `어린이 날`). 먼저 나온 표기 하나만 남긴다(v1.0.9).
