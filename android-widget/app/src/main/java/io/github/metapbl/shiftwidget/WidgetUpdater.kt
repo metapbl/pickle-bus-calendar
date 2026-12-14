@@ -40,6 +40,12 @@ data class LeaveSummary(
  *   늘 인덱스 0 에서 열기 때문에, 오늘이 0번이면 **지연 스크롤 보정 없이도 항상 오늘이 1번**에 온다.
  * - 색은 모두 `@color`(res/values · res/values-night) 에서 읽어 시스템 라이트/다크 모드를 따른다.
  *
+ * v1.2.3 — [rowHeightDp] 가 소수점을 **버리지 않는다**. v1.2.2 는 `floor(...)` 로 행 높이를 `1dp` 단위로
+ * 내림했기 때문에, 버려진 소수점이 행 수만큼 쌓여 목록 아래에 빈틈이 생겼다. 긴 위젯(22행)에서는
+ * `22 × 0.4dp ≈ 8.8dp` 가 남아 맨 아래에 **다음 날(`5(화)`)의 윗부분이 삐져나왔다**.
+ * 이제 정확한 `Float`(예: `36.41dp`)을 그대로 넘기고, `setViewLayoutHeight` 가 화면 밀도로
+ * **픽셀로 반올림**해 행마다 같은 높이로 놓는다(`floor` 로 잃던 `1dp` 단위 오차가 사라진다).
+ *
  * v1.2.2 — **카드가 중간에 잘리지 않게 목록 영역을 행 수로 균등 분할**한다(v1.2.0 방식 복원).
  * 1) 목록 영역(`위젯 높이 − 72dp`)에 기준 높이 [CARD_ROW_DP](36dp)로 **들어갈 수 있는 행 수**를 세고,
  * 2) 그 행들이 영역을 꼭 채우도록 **한 행 높이를 다시 나눈다**([rowHeightDp]). 남는 자투리는 행 높이 안으로
@@ -206,17 +212,24 @@ object WidgetUpdater {
     /**
      * 한 행(카드) 높이(dp) — 목록 영역을 [visibleRows] 개 행으로 **균등 분할**한 값 (v1.2.2).
      *
-     * `floor((목록 영역 − (행 수 − 1) × 구분선 1dp) ÷ 행 수)` 이고, [CARD_ROW_DP](36dp) 아래로는 내려가지 않는다.
-     * 이렇게 하면 남는 자투리(0~4dp 남짓)가 행 높이 안으로 흡수되어 **맨 아래에 반쯤 걸친 카드가 생기지 않고**
+     * `(목록 영역 − (행 수 − 1) × 구분선 1dp) ÷ 행 수` 를 **소수점 그대로** 돌려주고, [CARD_ROW_DP](36dp) 아래로는
+     * 내려가지 않는다. 이렇게 하면 남는 자투리가 행 높이 안으로 흡수되어 **맨 아래에 반쯤 걸친 카드가 생기지 않고**
      * 첫 행의 윗선이 목록 영역 맨 위에 딱 맞는다. 위젯 높이를 모르면 [FALLBACK_ROW_DP].
      *
-     * 예) `2칸`(≈215dp) → 3행 × 47dp · `3칸`(≈327dp) → 6행 × 41dp · `7칸`(≈775dp) → 19행 × 36dp.
+     * v1.2.3 — v1.2.2 는 여기서 `floor(...)` 로 `1dp` 단위 내림을 했는데, 버려진 소수점이 행 수만큼 쌓여
+     * (22행에서 `≈ 8.8dp`) 목록 아래에 빈틈이 생기고 다음 날이 삐져나왔다. 지금은 소수점을 버리지 않는다 —
+     * `listIntent` 의 `key` 는 `%.2f` 이고, `RemoteViews.setViewLayoutHeight` 는 이 값을 화면 밀도로 곱해
+     * 픽셀 단위로 반올림해 넣는다. 행마다 같은 픽셀 높이가 되므로 `1dp` 단위로 버리던 오차는 사라지고,
+     * 남는 것은 픽셀 반올림 오차뿐이다(행 높이를 같은 값으로 반올림하므로 최악의 경우 `0.5px × 행 수`).
+     *
+     * 예) `2칸`(≈215dp) → 3행 × 47dp · `3칸`(≈327dp) → 6행 × 41.67dp · `7칸`(≈775dp) → 19행 × 36.05dp.
      */
     fun rowHeightDp(context: Context, appWidgetId: Int): Float {
         val area = listAreaDp(context, appWidgetId)
         val rows = visibleRows(context, appWidgetId)
         if (area <= 0f || rows <= 0) return FALLBACK_ROW_DP
-        return floor((area - (rows - 1) * DIVIDER_DP) / rows).coerceAtLeast(CARD_ROW_DP)
+        // v1.2.3 — 소수점을 버리지 않는다(v1.2.2 는 floor 로 1dp 단위 내림 → 행 수만큼 빈틈이 쌓였다).
+        return ((area - (rows - 1) * DIVIDER_DP) / rows).coerceAtLeast(CARD_ROW_DP)
     }
 
     /** 목록 영역의 높이(dp) — 위젯 높이에서 머리말·꼬리말·여백([CHROME_DP])을 뺀 값. 모르면 0. */
