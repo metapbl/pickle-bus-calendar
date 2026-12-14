@@ -17,7 +17,9 @@ import java.time.LocalDate
  * 오늘이 인덱스 0 이라 런처가 목록을 기본 위치(0번)에서 열면 그대로 **오늘이 1번**에 온다.
  *
  * 한 행 높이는 v1.2.2 부터 **위젯 크기에 따라 달라진다** — `WidgetUpdater.rowHeightDp` 가 목록 영역을
- * 행 수로 균등 분할한 값(`2칸` 47dp · `3칸` 41dp · `7칸` 36dp)이고, 여기서 `setViewLayoutHeight` 로 넣는다(Android 12+).
+ * 행 수로 균등 분할한 값(`2칸` 47dp · `3칸` 41.67dp · `7칸` 36.05dp, v1.2.3 부터 소수점 그대로)이고,
+ * 여기서 `setViewLayoutHeight` 로 넣는다(Android 12+). `setViewLayoutHeight` 는 이 dp 값을 화면 밀도로 곱해
+ * **픽셀로 반올림**해 넣으므로 행마다 높이가 같다.
  * 위젯이 커지면 같은 카드가 더 많이 보이고, 카드는 늘 목록 영역을 꽉 채운다(반쯤 잘린 행이 없다).
  *
  * 데이터는 [ShiftWidgetFactory] 가 `onDataSetChanged()` 에서 한 번에 읽고, `getViewAt()` 은
