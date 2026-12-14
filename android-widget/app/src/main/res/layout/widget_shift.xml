@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.1.0: 가운데 7행 고정 표를 ListView(widgetList) 로 바꿔, 오늘부터 30일 후(31일)를
-     위아래로 넘겨 볼 수 있게 했다 (v1.1.4 에서 범위를 오늘 ~ 30일 후로 바꿈). 한 행의 모양은 item_widget_day.xml 이고 v1.0.9 의 7일 표 한 줄과 같다.
+<!-- v1.1.0: 가운데 7행 고정 표를 ListView(widgetList) 로 바꿔, 오늘부터 60일 후(61일)를
+     위아래로 넘겨 볼 수 있게 했다 (v1.2.1 에서 범위를 오늘 ~ 60일 후로 넓힘). 한 행의 모양은 item_widget_day.xml(v1.2.1 A안 — 왼쪽 날짜·근무 / 오른쪽 공휴일·절기와 메모 두 줄)이다.
      머리말(근무표 · 잔여 연차)과 꼬리말(HH:mm 기준 · ↻ · ⚙️)은 목록 밖에 고정으로 남는다.
      v1.1.5: 머리말 왼쪽 글씨를 `{M}월` 에서 고정 제목 `근무표` 로 바꿨다(달은 목록 1번 `12.13(일)` 과
      1일 행 `1.1(금)` 이 보여 준다).
 
      v1.1.9: 날짜 사이 구분선 — 목록(`widgetList`)의 `divider="@color/divider"` · `dividerHeight="1dp"`
-     (라이트 #E5E7EB · 다크 #0EFFFFFF). 행이 6개 늘어난 6dp 만큼 `WidgetUpdater.rowHeightDp` 가
-     목록 영역에서 6dp 를 먼저 빼고 7로 나눠 7행이 그대로 다 들어간다.
+     (라이트 #E5E7EB · 다크 #0EFFFFFF).
+
+     v1.2.1: 위젯을 2×2 ~ 4×7 로 조절한다. 행 높이는 모든 크기에서 36dp 로 고정이고,
+     목록 영역에 정수로 들어가지 않는 자투리는 `WidgetUpdater` 가 `setViewPadding` 으로
+     이 목록의 **아래 여백**으로 비워 다음 행이 반쯤 걸쳐 잘려 보이지 않게 한다.
 
      v1.0.3: 4글자 근무명(단축휴일·무급휴일)과 10.1(토) 같은 달 바뀜 날짜가 잘리지 않도록
      좌우 여백 11dp→8dp, 날짜칸 56dp→54dp, 막대 앞뒤 여백 4+6dp→3+4dp로 줄이고 근무명 칸에 폭을 넘겼다.
@@ -74,7 +77,7 @@
         android:layout_height="1dp"
         android:background="@color/divider" />
 
-    <!-- 오늘 ~ 30일 후(31일). 행은 item_widget_day.xml, 데이터는 ShiftWidgetService 가 채운다.
+    <!-- 오늘 ~ 60일 후(61일). 행은 item_widget_day.xml, 데이터는 ShiftWidgetService 가 채운다.
          오늘이 인덱스 0 이라 기본 위치가 곧 오늘이다(v1.1.4) — WidgetUpdater 가 setScrollPosition(0) 을 함께 넣는다.
          행 사이 구분선은 v1.1.9 에서 다시 넣었다(`@color/divider` 1dp). 스크롤바는 감춰 표처럼 보이게 한다.
 

@@ -33,16 +33,21 @@ data class LeaveSummary(
 )
 
 /**
- * 2×3 위젯 한 장을 그린다 (v1.1.5).
- * - 머리말·꼬리말은 여기서 그리고, 가운데 목록(오늘 ~ 30일 후, 31일)은
+ * 위젯 한 장을 그린다 (v1.2.1).
+ * - 머리말·꼬리말은 여기서 그리고, 가운데 목록(오늘 ~ 60일 후, 61일)은
  *   `ListView` + [ShiftWidgetService] 가 채운다.
  * - 목록의 첫 행(인덱스 [CalendarRepo.TODAY_INDEX] = 0)이 **오늘**이다. 삼성 One UI 런처는 목록(`ListView`)을
  *   늘 인덱스 0 에서 열기 때문에, 오늘이 0번이면 **지연 스크롤 보정 없이도 항상 오늘이 1번**에 온다.
- * - 한 행 높이는 위젯 높이에서 7행이 꼭 차도록 계산해 [ShiftWidgetService] 에 넘긴다(v1.1.1).
  * - 색은 모두 `@color`(res/values · res/values-night) 에서 읽어 시스템 라이트/다크 모드를 따른다.
  *
- * v1.1.9 — 목록에 날짜 사이 구분선(`@color/divider` 1dp)을 넣었다. 구분선 6개분 6dp 를 행 높이 계산에서
- * 함께 빼([ROW_DIVIDERS_DP]) 7행이 그대로 한 화면에 차고, 메모 위 여백은 2dp → 3dp([R.layout.item_widget_day]).
+ * v1.2.1 — **위젯을 `2×2` ~ `4×7` 로 늘리고 줄여도 한 행(카드)의 높이는 `36dp` 로 고정**한다.
+ * 이 `36dp` 는 v1.2.0 의 `2×3` 실측 행 높이(`(327 − 69 − 6) ÷ 7 = 36`) 그대로라, 크기를 바꿔도 글씨와
+ * 줄 높이가 지금과 똑같고 **보이는 날 수만** 달라진다(2×3 은 지금처럼 7행).
+ * 목록 영역에 행이 정수로 떨어지지 않고 남는 자투리(0~36dp)는 [listBottomPadDp] 로 목록 **아래 여백**으로
+ * 비워, 다음 날짜가 반쯤 잘려 보이지 않고 온전한 행만 보인다.
+ *
+ * v1.1.9 — 목록에 날짜 사이 구분선(`@color/divider` 1dp)을 넣었다. 구분선은 행 사이에만 생기므로
+ * 행 수 계산에서 `행 × 36 + (행 − 1) × 1` 로 함께 센다([listBottomPadDp]).
  *
  * v1.1.5 — 머리말 제목을 `{M}월` 에서 고정 **`근무표`** 로 바꿨다. 달은 목록 1번(오늘)의
  * `12.13(일)` 과 달이 바뀌는 날의 `1.1(금)` 이 알려 준다(월 표기는 [WidgetRow] 담당).
@@ -56,27 +61,33 @@ data class LeaveSummary(
  */
 object WidgetUpdater {
 
-    /** 한 행 높이를 계산할 때 목록이 쓰지 않는 부분 — 머리말 24 + 구분선 1 + 목록 위 여백 1 + 꼬리말 29 + 위아래 여백 14. */
+    /** 목록이 쓰지 않는 높이 — 머리말 24 + 구분선 1 + 목록 위 여백 1 + 꼬리말 29 + 위아래 여백 14. */
     private const val CHROME_DP = 69f
 
-    /**
-     * 행 사이 구분선이 차지하는 높이(v1.1.9) — `ListView` 의 `dividerHeight` 1dp × (7행 − 1) = 6dp.
-     * 구분선은 행 사이라 7행에 모자라 6개다. 목록 영역에서 이 6dp 를 **먼저** 빼고 7로 나눠야
-     * 일곱 번째 행 아래로 여덟 번째 행이 반쯤 걸치거나 7행이 잘리지 않는다.
-     */
-    private const val ROW_DIVIDERS_DP = 6f
-
-    /** 한 화면에 보여 줄 날 수 — v1.0.9 의 7일 표와 같게 7행. */
-    private const val VISIBLE_ROWS = 7f
+    /** 행 사이 구분선 높이(v1.1.9) — `ListView` 의 `dividerHeight` 1dp. */
+    private const val DIVIDER_DP = 1f
 
     /**
-     * 행 높이 하한 — 1행(16sp) + 메모 위 3dp + 2행 14dp(≈35.75dp)가 잘리지 않고 들어가는 최소값.
-     * v1.1.9 — 메모 위 여백이 3dp 가 되면서 34dp → 36dp(35.75 의 올림)로 올렸다.
+     * 한 행(카드) 높이 — **모든 크기에서 고정**(v1.2.1).
+     * v1.2.0 의 `2×3` 실측 행 높이 `(327 − 69 − 6) ÷ 7 = 36dp` 그대로다.
+     * 행 내용 높이는 `16dp(날짜) + 3dp + 14dp(근무·메모)` = `33dp` 라 `36dp` 안에 위아래 `1.5dp` 씩 여유가 남고,
+     * `2칸` 높이(≈`215dp`)에서도 **4행을 그대로 강행**한다 — `(215 − 69 − 3) ÷ 4 = 35.75` 로 카드 높이를 깎지 않고
+     * `36dp` 를 쓴다(마지막 행이 아래에서 1dp 잘리지만 내용 여유 3dp 안이라 글씨는 잘리지 않는다).
      */
-    private const val MIN_ROW_DP = 36f
+    private const val CARD_ROW_DP = 36f
 
-    /** 위젯 높이를 알 수 없을 때(미리보기 등) 쓰는 행 높이. v1.1.9 — 메모 위 3dp 여백만큼 35dp → 36dp. */
+    /** 위젯 높이를 알 수 없을 때(미리보기 등) 쓰는 행 높이 — 카드 높이와 같다. */
     private const val FALLBACK_ROW_DP = 36f
+
+    /**
+     * `2칸`(세로 2줄)로 본 위젯 높이의 상한(v1.2.1).
+     * One UI 세로 홈 화면에서 한 칸이 약 `112dp` 라 2칸은 `215~230dp`, 3칸은 `327dp` 근처로 온다 —
+     * 이 값 이하면 2칸으로 보고 **4행 강행**([CARD_ROW_DP] 참고) 규칙을 쓴다.
+     */
+    private const val TWO_CELL_MAX_DP = 250
+
+    /** 2칸에서 보여 줄 행 수 — 카드 높이를 깎지 않고 4행을 그대로 넣는다(v1.2.1). */
+    private const val TWO_CELL_ROWS = 4
 
     /**
      * `↻` 로 목록을 새로 시작할 때만 올리는 값(v1.1.4).
@@ -164,6 +175,11 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.hdrRefreshSpin, if (spinning) View.VISIBLE else View.GONE)
 
         if (!spinning) {
+            // v1.2.1 — 카드 높이가 고정이라, 목록 영역에 정수로 들어가지 않는 자투리(0~35dp)는
+            // 목록 아래 여백으로 비운다. 다음 행이 반쯤 걸쳐 잘려 보이지 않고 온전한 행만 보인다.
+            val bottomPad = (listBottomPadDp(context, appWidgetId) * context.resources.displayMetrics.density)
+                .toInt()
+            views.setViewPadding(R.id.widgetList, 0, 0, 0, bottomPad)
             views.setRemoteAdapter(R.id.widgetList, listIntent(context, appWidgetId, nonce))
             // 오늘(인덱스 0)이 목록 1번이다. 인덱스 0 은 ListView 의 기본 위치라 보정이 필요 없지만,
             // 런처가 이전 스크롤 위치를 되살리는 경우에도 늘 오늘로 오도록 한 번 더 잡아 둔다(v1.1.4).
@@ -178,9 +194,9 @@ object WidgetUpdater {
 
     /**
      * 위젯 목록을 채우는 [ShiftWidgetService] 연결.
-     * 행 높이가 바뀌면(위젯 크기 변경) 어댑터도 새로 만들어야 하므로, 높이를 data URI 에 넣어
-     * 인텐트가 달라지게 한다(같은 인텐트면 기존 어댑터가 그대로 쓰인다).
-     * 위젯 id 도 함께 넣어, 크기가 같은 위젯 두 장이 같은 어댑터(공장)를 나눠 쓰지 않게 한다(v1.1.3).
+     * 인텐트(data URI)에 위젯 id · 행 높이 · [nonce] 를 넣어, 위젯마다 다른 어댑터(공장)를 쓰게 한다(v1.1.3).
+     * v1.2.1 부터 행 높이는 `36dp` 고정이라 크기를 바꿔도 이 값은 그대로다 —
+     * 크기 변경 때는 어댑터를 새로 만들지 않고 [build] 의 `setViewPadding` 만 다시 넣는다.
      * [nonce] 는 `↻` 때만 바뀐다 — 그때는 런처가 목록을 0번(오늘)에서 새로 시작한다(v1.1.4).
      */
     private fun listIntent(context: Context, appWidgetId: Int, nonce: Int): Intent {
@@ -193,18 +209,46 @@ object WidgetUpdater {
     }
 
     /**
-     * 한 행 높이(dp) — 위젯 높이에서 [CHROME_DP] 와 행 사이 구분선 6dp([ROW_DIVIDERS_DP])를 뺀 목록 영역을
-     * [VISIBLE_ROWS](7) 로 나눈다(v1.1.9).
-     * 위젯 높이는 런처가 알려 주는 값([widgetHeightDp])을 쓴다.
-     * 소수점 아래는 버린다 — 7 × 행 높이 + 구분선 6dp 가 목록 영역을 넘어 8번째 행이 반쯤 걸치는 일을 막는다(v1.1.3).
-     * v1.1.9 — 목록에 1dp 구분선이 생겨, 6dp 를 함께 빼지 않으면 7행이 다 들어가지 못한다.
+     * 한 행(카드) 높이(dp) — **위젯 크기와 상관없이 늘 [CARD_ROW_DP](36dp)** (v1.2.1).
+     *
+     * v1.2.0 까지는 `(위젯 높이 − 69 − 구분선) ÷ 7` 로 화면을 꼭 채우는 행 높이를 계산했는데,
+     * 그러면 세로 칸을 늘릴수록 카드가 두꺼워져 글씨가 커진 것처럼 보였다. v1.2.1 은 반대로
+     * **카드 높이를 고정**하고 보이는 날 수만 바꾼다 — 3칸이면 7행, 4칸이면 10행이 들어간다.
+     * 남는 자투리는 [listBottomPadDp] 가 목록 아래 여백으로 비운다.
      */
-    fun rowHeightDp(context: Context, appWidgetId: Int): Float {
+    @Suppress("UNUSED_PARAMETER")
+    fun rowHeightDp(context: Context, appWidgetId: Int): Float = FALLBACK_ROW_DP
+
+    /** 목록 영역의 높이(dp) — 위젯 높이에서 머리말·꼬리말·여백([CHROME_DP])을 뺀 값. 모르면 0. */
+    private fun listAreaDp(context: Context, appWidgetId: Int): Float {
         val heightDp = widgetHeightDp(context, appWidgetId)
-        if (heightDp <= 0) return FALLBACK_ROW_DP
-        val listDp = heightDp - CHROME_DP - ROW_DIVIDERS_DP
-        if (listDp < MIN_ROW_DP * VISIBLE_ROWS) return MIN_ROW_DP
-        return floor(listDp / VISIBLE_ROWS).coerceAtLeast(MIN_ROW_DP)
+        if (heightDp <= 0) return 0f
+        return heightDp - CHROME_DP
+    }
+
+    /**
+     * 목록 영역에 **온전히** 들어가는 행 수 (v1.2.1) — 행 높이 [CARD_ROW_DP] + 구분선 [DIVIDER_DP].
+     * `2칸`([TWO_CELL_MAX_DP] 이하)은 카드 높이를 깎지 않고 **4행 강행**([TWO_CELL_ROWS]).
+     */
+    private fun visibleRows(context: Context, appWidgetId: Int): Int {
+        val heightDp = widgetHeightDp(context, appWidgetId)
+        if (heightDp in 1..TWO_CELL_MAX_DP) return TWO_CELL_ROWS
+        val area = listAreaDp(context, appWidgetId)
+        if (area <= 0f) return 0
+        return floor((area + DIVIDER_DP) / (CARD_ROW_DP + DIVIDER_DP)).toInt().coerceAtLeast(1)
+    }
+
+    /**
+     * 목록 아래 여백(dp) — 온전한 행(`행 × 36 + (행 − 1) × 1`)이 차지하고 남는 자투리(0~35dp) (v1.2.1).
+     * 이만큼을 `ListView` 의 `paddingBottom` 으로 주면 다음 행이 반쯤 걸쳐 잘려 보이지 않는다.
+     * 위젯 높이를 모르면(미리보기 등) 0 — 레이아웃 그대로 그린다.
+     */
+    fun listBottomPadDp(context: Context, appWidgetId: Int): Int {
+        val rows = visibleRows(context, appWidgetId)
+        val area = listAreaDp(context, appWidgetId)
+        if (rows <= 0 || area <= 0f) return 0
+        val used = rows * CARD_ROW_DP + (rows - 1) * DIVIDER_DP
+        return floor(area - used).toInt().coerceAtLeast(0)
     }
 
     /**

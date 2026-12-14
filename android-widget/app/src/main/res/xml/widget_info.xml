@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 크기 정의 — v1.2.1: **2×2 ~ 4×7** 로 가로·세로를 모두 늘리고 줄인다.
+     카드 한 줄의 높이는 모든 크기에서 36dp 로 같고(WidgetUpdater.CARD_ROW_DP), 위젯이 커지면
+     더 많은 날이 보인다. 기본 배치는 지금과 같은 2×3(targetCellWidth 2 · targetCellHeight 3).
+     · minWidth/minResizeWidth 110dp  → 가장 좁은 2칸
+     · maxResizeWidth 500dp · maxResizeHeight 800dp → 4칸 · 7칸
+     · minHeight/minResizeHeight 110dp → 2칸(4행 강행)
+     · 110dp 는 "셀 수 = ceil(dp / 70) − 1" 규칙에서 2칸이 되는 가장 작은 값이다. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_shift"
-    android:maxResizeWidth="360dp"
-    android:maxResizeHeight="520dp"
-    android:minHeight="180dp"
-    android:minResizeHeight="180dp"
+    android:maxResizeWidth="500dp"
+    android:maxResizeHeight="800dp"
+    android:minHeight="110dp"
+    android:minResizeHeight="110dp"
     android:minResizeWidth="110dp"
     android:minWidth="110dp"
     android:resizeMode="horizontal|vertical"

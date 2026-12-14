@@ -1,36 +1,53 @@
-# 📱 근무표 2×3 위젯 (Android · Kotlin)
+# 📱 근무표 위젯 (Android · Kotlin)
 
 기기에 이미 들어 있는 캘린더(**구글 캘린더 포함**, 안드로이드 내장 `CalendarContract`)를 읽어,
-**오늘부터 30일 후(총 31일)** 의 근무와 메모를 `2×3` 홈 화면 위젯에 보여 주고, 위아래로 넘겨 볼 수 있습니다.
+**오늘부터 60일 후(총 61일)** 의 근무와 메모를 홈 화면 위젯에 보여 주고, 위아래로 넘겨 볼 수 있습니다.
+위젯은 **`2×2` ~ `4×7`** 로 늘리고 줄일 수 있고, 크기를 바꿔도 **카드 한 줄의 높이(`36dp`)와 글씨 크기는 그대로**입니다(v1.2.1).
 같은 저장소의 미니앱(`../index.html`, 교대 근무표)과 **같은 연차 계산식**과 **같은 근무 색**을 씁니다.
 
 ## 위젯
 
-- 크기 `2×3` — `minWidth 110dp`, `minHeight 180dp`, 가로·세로 리사이즈 지원
+- 크기 **`2×2` ~ `4×7`** (v1.2.1) — `minWidth`/`minResizeWidth` `110dp`, `minHeight`/`minResizeHeight` `110dp`,
+  `maxResizeWidth` `500dp`, `maxResizeHeight` `800dp`, `resizeMode="horizontal|vertical"`. 기본 배치는 지금과 같은 `2×3`(`targetCellWidth 2` · `targetCellHeight 3`)
 - **시스템 라이트/다크 모드 자동** (v1.1.1) — 다크는 `#14181D` 톤 그대로, 라이트는 미니앱 `토널 플랫` 라이트 톤(`#FFFFFF` 카드 · `#F3F5F7` 바탕 · `#111827` 먹색 글씨 · `#16A34A` 초록 포인트). 색은 모두 `res/values/colors.xml`(라이트) · `res/values-night/colors.xml`(다크)에 있고 레이아웃·drawable·Kotlin(`Context.getColor`)이 같은 이름을 씁니다
 - 둥근 모서리 `22dp`
 - 헤더 — `근무표`(고정 제목, `17.5sp`, 왼쪽 · v1.1.5) · `잔여 연차 {N}일`(우측 정렬, 글자 `10.5sp` · 숫자만 `13.5sp` 굵게 `@color/leave_num`, 입사일 미설정이면 `입사일 설정`)
-- 가운데 **31일 목록**(`ListView`, 세로 스크롤) — **오늘 ~ 오늘의 30일 후**, **오늘은 인덱스 `0`** (v1.1.4)
-  - 한 행은 **최대 두 줄**(`item_widget_day.xml`) — 메모가 없는 날도 두 줄 자리를 그대로 둡니다(v1.1.7)
-  - 1행: 고정폭 날짜 `60dp`(`12(토)` `16sp` + `(토)` `12.5sp`) + 원색 세로 막대 `2×14dp` + 근무명 `16sp`
-    - 날짜 표기(v1.1.5) — **1일**과 **목록 1번(오늘)** 은 `M.D`(`12.13(일)` · `1.1(금)`), 나머지 날은 `D`(`14(월)`). 달은 이 두 곳이 알려 줍니다
-    - 날짜칸은 v1.1.5에서 `54dp → 60dp`(`12.13(일)` 여덟 글자가 1줄에서 잘리지 않게). `단축휴일`·`무급휴일`은 근무명 칸에 그대로 들어갑니다
-- 2행(v1.2.0): **좌우 두 칸** `11.5sp` · 높이 `14dp` · 1행과의 사이 `3dp`(v1.1.9) · 메모가 없는 날도 두 줄 자리를 그대로 둡니다(v1.1.7)
-    - 왼쪽 칸 — **공휴일(빨강 `@color/date_sun`)** 과 **24절기·기념일·세시풍속(노랑 `@color/special_amber`)** 을 맨 앞 점 없이 ` · ` 로 이어 씁니다.
-      겹기 날은 `현충일 · 망종` 처럼 이어지고 항목별 색만 나뉩니다(한 줄, 넘치면 `…`). 시작선은 날짜 글씨와 같은 `4dp`(위젯 왼쪽 끝 `12dp`)
-    - 오른쪽 칸 — **개인 메모**를 맨 앞 점 `· ` 을 찍어 `@color/memo` 회색, **왼쪽 정렬**로. 시작선은 1행 색깔 구분자(`bar`) 바로 아래(`63dp`)
-      — 공휴일·절기가 없는 날도 왼쪽 칸(`63dp`)을 비워 둔 채로 보여 **메모 점의 시작선을 모든 행에서 같게** 맞춥니다(v1.2.0)
-    - **폭(확정안)** — 메모가 없는 날은 왼쪽 칸이 오른쪽 끝까지 넓게 펴져 긴 이름(`성탄절 대체공휴일`)이 잘리지 않고,
-      메모가 있는 날은 왼쪽 `63dp` + 오른쪽 메모(`weight 1`)로 나뉩니다. `RemoteViews.setViewLayoutWidth` 는 Android 12+ 전용이라
-      XML 에 두 형태(`tvSpecialWide` / `tvSpecialNarrow`+`mm`)를 두고 `setViewVisibility` 로만 바꿔 모든 버전에서 같은 결과를 냅니다
-  - **한 화면에 7일(7행)** (v1.1.1 · 높이 출처 v1.1.3) — 행 높이는 `(위젯 높이 − 69dp − 6dp) ÷ 7` 로 계산해 `RemoteViews.setViewLayoutHeight`(Android 12+)로 넣습니다.
-    `6dp` 는 v1.1.9 에서 넣은 행 사이 구분선 `1dp` × 6개입니다. 위젯을 키우거나 줄여도 7행이 화면을 꼭 채우고, 나머지 24일은 위아래로 넘겨 봅니다.
-    위젯이 아주 낮으면(7×`36dp` 가 안 나오면) `36dp` 로 고정됩니다(메모 위 `3dp` 여백까지 잘리지 않는 하한)
+- 가운데 **61일 목록**(`ListView`, 세로 스크롤) — **오늘 ~ 오늘의 60일 후**, **오늘은 인덱스 `0`** (v1.1.4 · 범위 v1.2.1)
+  - 한 행은 **왼쪽 칸(날짜·근무) + 오른쪽 칸(두 줄)** 두 칸(`item_widget_day.xml`) — **A안**(v1.2.1)
+    - 왼쪽 칸 `62dp`(`paddingStart 4dp`) — 세로 두 줄
+      1. 날짜 `12.14(일)` — 숫자 `15sp` 굵게 + 요일 `11.5sp` 굵게(높이 `16dp`)
+         - 날짜 표기(v1.1.5) — **1일**과 **목록 1번(오늘)** 은 `M.D`(`12.14(일)` · `1.1(금)`), 나머지 날은 `D`(`15(월)`). 달은 이 두 곳이 알려 줍니다
+      2. 근무 — 원색 세로 막대 `2×11dp` + 근무명 `12.5sp` 굵게(높이 `14dp`, 위 `3dp` 띄움). `단축휴일`·`무급휴일`도 이 칸에 그대로 들어갑니다
+      - 날짜와 근무가 한 칸에 묶여 `12.14(일)` 과 근무 막대가 같은 줄에서 자리를 다투지 않고, 좁은 `2칸`에서도 날짜가 잘리지 않습니다
+    - 오른쪽 칸(`weight 1`, `marginStart 4dp`) — 두 줄 모두 `11.5sp`
+      1. `tvRight1`(**공휴일** 빨강 `@color/date_sun` · **24절기·기념일·세시풍속** 노랑 `@color/special_amber`) — 맨 앞 점 없이 ` · ` 로 이어 씀
+      2. `tvRight2`(**개인 메모**) — 맨 앞 점 `· `, `@color/memo` 회색
+    - **A안 배치 규칙(확정)** — 짧은 메모가 날마다 위아래로 흔들리지 않게 **2행 자리를 기본**으로 씁니다
+      1. 공휴일·절기가 있는 날 → 1행: 공휴일·절기 / 2행: `· 메모`(여러 건은 ` · ` 로 이음). 메모가 없으면 2행은 `INVISIBLE`
+      2. 공휴일·절기 없음 + **짧은 메모 1건(12자 이하)** → 1행은 `INVISIBLE`(자리만 비움) / 2행: `· 메모`
+         → 공휴일이 있는 날의 메모와 **같은 높이(2행)** 에 놓입니다
+      3. 공휴일·절기 없음 + **메모 2건 이상이거나 1건이 긴 경우(12자 초과)** → 1행: `· 첫 메모` / 2행: `· 나머지` — 비어 있던 1행까지 써서 좁은 `2칸`에서도 메모가 더 보입니다.
+         긴 메모 1건은 가운데에서 가장 가까운 띄어쓰기에서 두 줄로 나눕니다(단어가 두 줄에 걸치지 않게)
+      4. 메모도 공휴일·절기도 없음 → 두 줄 모두 `INVISIBLE`(줄 높이는 그대로)
+    - 두 줄 높이(`16dp` · `14dp`)가 고정이라 안쪽 글자를 감춰도 **행 내용 높이(`16 + 3 + 14 = 33dp`)는 늘 같습니다** —
+      행 높이가 고정(`36dp`)이어도 모든 날의 날짜·근무 줄 위치가 정확히 같습니다(v1.1.7 규칙)
+  - **카드 높이 `36dp` 고정**(v1.2.1) — `RemoteViews.setViewLayoutHeight`(Android 12+)로 **모든 위젯 크기에서 같은 `36dp`** 를 넣습니다.
+    v1.2.0 의 `2×3` 실측 행 높이(`(327 − 69 − 6) ÷ 7 = 36dp`) 그대로라, 크기를 바꿔도 글씨·줄 높이가 지금과 똑같고 **보이는 날 수만** 달라집니다
+    | 세로 칸 | 위젯 높이(추정) | 보이는 행 |
+    | --- | --- | --- |
+    | 2칸 | 약 `215dp` | **4행 강행** |
+    | 3칸(지금) | 약 `327dp` | 7행 |
+    | 4칸 | 약 `439dp` | 10행 |
+    | 5칸 | 약 `551dp` | 13행 |
+    | 6칸 | 약 `663dp` | 16행 |
+    | 7칸 | 약 `775dp` | 19행 |
+    - `2칸`은 카드 높이를 깎지 않고 **4행을 그대로 넣습니다**(`(215 − 69 − 3) ÷ 4 = 35.75dp` → `36dp` 유지, 마지막 행이 아래에서 1dp 잘리지만 내용 여유 3dp 안이라 글씨는 그대로)
+    - 목록 영역에 행이 정수로 들어가지 않고 남는 자투리(0~35dp)는 목록 **아래 여백**(`setViewPadding`)으로 비워, 다음 날짜가 반쯤 걸쳐 잘려 보이지 않습니다
   - **날짜 사이 구분선**(v1.1.9) — 목록(`ListView`)에 `divider="@color/divider"` · `dividerHeight="1dp"`. 라이트 `#E5E7EB`, 다크 `#0EFFFFFF`
     - 높이 기준(v1.1.3): 삼성 One UI 세로 홈 화면은 `OPTION_APPWIDGET_MIN_HEIGHT` 가 실제 높이보다 작게 오기 때문에,
       **세로 모드에서는 `OPTION_APPWIDGET_MAX_HEIGHT`, 가로 모드에서는 `MIN_HEIGHT`** 를 씁니다. 소수점 아래는 버려 8번째 행이 반쯤 걸치지 않습니다.
     - 목록은 `clipChildren`·`clipToPadding` 이 `true` 인 `FrameLayout` 안에 있어 **푸터 영역을 절대 침범하지 않습니다**(v1.1.3).
-  - 기본 스크롤 위치는 **오늘**(`RemoteViews.setScrollPosition(0)`, Android 12+). 목록의 첫 행이 오늘이라 위로는 더 올라갈 것이 없고, 아래로 넘기면 앞으로 30일
+  - 기본 스크롤 위치는 **오늘**(`RemoteViews.setScrollPosition(0)`, Android 12+). 목록의 첫 행이 오늘이라 위로는 더 올라갈 것이 없고, 아래로 넘기면 앞으로 60일
   - **오늘 복귀 (v1.1.4)** — **오늘이 목록 인덱스 0** 이라, 런처가 목록(`ListView`)을 기본 위치(0번)에서 열면 그대로 **오늘이 1번**입니다.
     v1.1.2·v1.1.3 의 지연 스크롤 보정(`markScrollToToday`·`consumeScrollToToday`·`scheduleScrollOnly`·
     `partiallyUpdateAppWidget`)은 **모두 걷어 냈습니다** — 오늘이 0번이면 보정할 것이 없고, 삼성 One UI 런처가 어떤 타이밍에 목록을 열어도 결과가 같습니다.
@@ -102,7 +119,7 @@ periodRange(py)     = [py 년 기념일, (py+1) 년 기념일 - 1일]
    옆에서 건네드리는 파일은 버전을 붙여 `shift-widget-v1.2.0.apk` 로 이름 붙였습니다(내용은 같은 빌드).
 2. APK를 열어 설치 — "출처를 알 수 없는 앱 설치" 허용이 필요할 수 있습니다.
 3. 앱을 열어 **캘린더 권한 허용** → 읽을 캘린더 선택 → **입사일** 선택.
-4. 홈 화면을 길게 눌러 **위젯 → 근무표 2×3** 을 추가합니다.
+4. 홈 화면을 길게 눌러 **위젯 → 근무표** 를 추가하고, 필요하면 손가락으로 `2×2` ~ `4×7` 로 늘리고 줄입니다.
 
 APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secrets**(`KEYSTORE_BASE64`·`KEYSTORE_PASS`·`KEY_ALIAS`·`KEY_PASS`)가
 등록되어 있으면 그 키로 서명되어 **v1.1.1부터는 앱을 지우지 않고 덮어쓰기 업데이트**가 되고, 입사일·캘린더 설정도 그대로 남습니다
@@ -117,6 +134,16 @@ APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secr
 (좌우 여백 `11dp→8dp`, 날짜칸 `56dp→54dp`, 막대 앞뒤 여백 `4+6dp→3+4dp` → 근무명 칸이 `46.5dp→57.5dp`로 넓어져
 4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
 `잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
+
+**v1.2.1** — **A안 레이아웃 + `2×2`~`4×7` 크기 조절 + 오늘~+60일(61일) 목록.**
+카드 한 줄의 높이를 `36dp` 로 고정해, 위젯 크기를 바꿔도 글씨·줄 높이는 지금 그대로이고 **보이는 날 수만** 달라집니다.
+
+- `item_widget_day.xml` — 한 행을 **왼쪽 칸(`62dp`)** 과 **오른쪽 칸(`weight 1`)** 으로 나눴습니다. 왼쪽은 날짜(`15sp`+요일 `11.5sp`, 높이 `16dp`) 아래 근무(막대 `2×11dp`+근무명 `12.5sp`, 높이 `14dp`, 위 `3dp`), 오른쪽은 공휴일·절기(`tvRight1`, `16dp`)와 메모(`tvRight2`, `14dp`) 두 줄입니다. 루트 `minHeight` `36dp`·`padding 0dp`.
+- `WidgetRow` — **A안 배치**: 공휴일·절기가 있으면 1행=공휴일·절기 / 2행=`· 메모`, 없으면 **짧은 메모 1건(12자 이하)은 2행**에(1행은 비움) 적어 메모 높이가 날마다 흔들리지 않게 하고, 메모가 길거나 여러 건이면 1행·2행 두 줄로 나눠 적습니다(긴 메모 1건은 가운데 가까운 띄어쓰기에서 자름).
+- `WidgetUpdater` — `rowHeightDp` 가 **항상 `36dp`**(v1.2.0 의 `2×3` 실측값). `visibleRows`·`listBottomPadDp` 로 목록 영역에 온전히 들어가는 행 수를 세고, 남는 자투리를 `setViewPadding` 으로 목록 아래 여백에 비웁니다(다음 행이 반쯤 걸쳐 잘리지 않음). `2칸`(높이 `250dp` 이하)은 **4행 강행**.
+- `widget_info.xml` — `minWidth`/`minResizeWidth`/`minHeight`/`minResizeHeight` `110dp`, `maxResizeWidth` `500dp`, `maxResizeHeight` `800dp`, `resizeMode` 가로·세로, `targetCellWidth 2`·`targetCellHeight 3`(기본 `2×3`).
+- `CalendarRepo` — `DAYS_AFTER = 60` · `TOTAL_DAYS = 61`(오늘 ~ 60일 후).
+- 이름·설명 — 위젯 이름을 `근무표 2×3` → **`근무표`**, 설명·앱 부제를 `60일(61일)`·`2×2 ~ 4×7` 로 갱신.
 
 **v1.2.0** — **2행을 좌우로 나누고, 공휴일·절기·기념일·풍속을 앱에 내장했습니다.**
 
@@ -293,10 +320,11 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
   `CONFIGURATION_CHANGED` 를 받으면 다시 그리도록 해 두었습니다(안드로이드 8+ 는 이 방송을 매니페스트 리시버로 보내지 않을 수 있습니다).
 - 캘린더 변경 알림(`PROVIDER_CHANGED`)은 안드로이드 버전에 따라 앱에 전달되지 않을 수 있습니다.
   그래서 30분 주기 갱신과 `↻` 수동 새로고침을 함께 둡니다.
-- 위젯 높이가 `180dp` 근처로 아주 낮게 줄이면 두 줄이 빠듯해집니다. v1.0.3에서 푸터 한 줄(약 `19dp`)이 더해져
-  편하게 보이는 최소 높이는 `200dp` 정도입니다(기본 `2×3` 크기는 그보다 높습니다).
-  v1.1.1 부터는 위젯 높이에 맞춰 행 높이를 계산하므로, 위젯을 키우거나 줄여도 **언제나 7행**이 보입니다.
-  다만 위젯이 아주 낮아 7×`34dp` 가 안 나오면 행 높이를 `34dp` 로 두고 스크롤합니다(그때는 7행이 다 안 보일 수 있습니다).
+- **세로 `2칸`(가장 낮은 크기)은 4행까지** 보입니다(v1.2.1). 카드 높이를 `36dp` 로 유지한 채 4행을 넣기 때문에
+  마지막 행 아래 1dp 가 잘릴 수 있지만(내용 여유 3dp 안), 글씨가 잘리지는 않습니다.
+  위젯이 그보다 더 낮아지면 목록 아래 여백이 0 이 되고 마지막 행이 일부만 보입니다 — `2×2` 를 최소로 보시면 됩니다.
+- 카드 높이가 `36dp` 고정이라 **보이는 행 수는 위젯 높이로만** 정해집니다(2칸 4행 · 3칸 7행 · 4칸 10행 · 7칸 19행).
+  목록은 61일(오늘 ~ 60일 후)이라 7칸에서도 42일가량이 남아 위아래로 넘겨 봅니다.
 - 자정 알람은 `setAndAllowWhileIdle`이라 초 단위 정밀도를 보장하지 않고, 기기가 절전 중이면 몇 분 늦을 수 있습니다.
   그래도 하루가 바뀌는 즉시 다시 그려지고, 30분 주기 갱신이 뒤를 받칩니다.
 
@@ -306,15 +334,15 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 |---|---|
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetProvider.kt` | 위젯 리시버(갱신·새로고침·자정) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
-| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), `setScrollPosition(0)`, `↻` nonce, 연차 요약 (v1.1.5) |
-| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 31일 목록 `RemoteViewsService`·`RemoteViewsFactory` — `onDataSetChanged()` 는 읽기만 (v1.1.4) |
-| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·막대·근무명·공휴일/절기(좌)·메모(우) 그리기 (v1.2.0) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), 카드 높이 `36dp` 고정·목록 아래 여백, `setScrollPosition(0)`, `↻` nonce, 연차 요약 (v1.2.1) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 61일 목록 `RemoteViewsService`·`RemoteViewsFactory` — `onDataSetChanged()` 는 읽기만 (v1.2.1) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/WidgetRow.kt` | 목록 한 행의 날짜·근무(좌)·공휴일/절기와 메모 두 줄(우) 그리기 (v1.2.1 A안) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/CalendarRepo.kt` | `CalendarContract` 조회·파싱 · 내장 공휴일·절기 표 · 삼성 캘린더 3종 제외 (v1.2.0) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/LeaveCalc.kt` | 연차 계산식 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftCatalog.kt` | 근무 이름·색 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MainActivity.kt` | 설정 화면(캘린더 선택·입사일) |
 | `app/src/main/res/layout/widget_shift.xml` | 위젯 레이아웃(머리말 · `ListView`(FrameLayout 로 감쌈) · 꼬리말) |
-| `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.2.0 — 2행 좌우 분리) |
+| `app/src/main/res/layout/item_widget_day.xml` | 목록 한 행 레이아웃(v1.2.1 — A안: 왼쪽 날짜·근무 / 오른쪽 공휴일·절기와 메모 두 줄) |
 | `app/src/main/res/drawable/bg_row_today.xml` | 오늘 행 둥근 바탕 — `solid` + `corners 8dp`, 테두리 없음 (v1.1.6) |
 | `app/src/main/assets/holidays.json` | 내장 공휴일 표 — 2000~2100년 2,037건 (v1.1.1) |
 | `app/src/main/assets/special_days.json` | 내장 24절기·기념일·세시풍속 표 — 2000~2100년 3,933건 (v1.2.0) |
