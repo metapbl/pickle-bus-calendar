@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.39 (2026-12-15): 통계·연차 도넛의 호가 찌그러지던 버그 수정 — 절반을 살짝 넘는 묶음(184~186일)에서만 생겼다.
+     · 원인: `band()` 가 SVG 호의 large-arc 플래그를 **묶음 전체 각(span)** 으로 정했다(`span > Math.PI`).
+       이 밴드는 양끝 모서리를 둥글리느라 호의 시작·끝을 `aO`/`aI` 만큼 안으로 물린 뒤 그리므로,
+       span 이 π 를 살짝 넘는 해(184~186일 / 365일)에는 **실제로 그리는 호가 π 보다 짧은데도** 큰 호로 판정됐다.
+       그 결과 바깥·안쪽 호가 반대쪽으로 돌아 그려져 밴드 두께·끝단이 비뚤어지고, 이웃 묶음과 맞닿는 자리에
+       홈이 생겼다(예: 186일 / 365일 인 해의 6시 방향 경계).
+     · 수정: `lgO = (span - aO0 - aO1) > Math.PI`, `lgI = (span - aI0 - aI1) > Math.PI` 로 **실제 호의 각**으로 따로 판정하고,
+       바깥 호(`A Ro Ro`)에는 `lgO`, 안쪽 호(`A Ri Ri`)에는 `lgI` 를 쓴다. 통계·연차 두 탭 모두에 적용된다.
+     · 바꿔 그린 것은 이 판정 두 줄과 이 주석·APP_VER 뿐. 색·좌표·글자·계산 규칙·저장값은 v1.3.38 그대로. -->
 <!-- v1.3.38 (2026-12-15): 설정 탭 `변경 내역` 카드의 `대기 중인 변경 없음` 빈 상자만 살짝 키움
      · `.mxnone.big`(=`#chlist` 안 빈 상자) min-height 44px → 84px. 실측 높이 62.2 → 84.2px(+22px),
        v1.3.36 에서 44px 로 줄이며 납작해 보이던 것을 v1.3.35(88px)에 가까운 결로 되돌린다.
@@ -1749,7 +1758,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.38";
+  var APP_VER = "v1.3.39";
   /* v1.3.32: 나만의 기념일 · 생일 — localStorage `anniv_<id>` 한 항목에 하나.
      적용 연도(years)는 `일괄 적용`으로 더한 해만 담는다.
      v1.3.36: 50개 상한을 없앴다 — 개수 제한 없이 등록할 수 있다. */
@@ -3851,14 +3860,18 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       var aO0 = rs ? aO : 0, aI0 = rs ? aI : 0, aO1 = re ? aO : 0, aI1 = re ? aI : 0;
       var rO = Math.sqrt(Math.max(0,(Ro-rc)*(Ro-rc) - rc*rc));
       var rI = Math.sqrt(Math.max(0,(Ri+rc)*(Ri+rc) - rc*rc));
-      var lg = span > Math.PI ? 1 : 0;
+      /* v1.3.39: large-arc 플래그는 '묶음 전체 각(span)' 이 아니라 **실제로 그리는 호의 각**으로 정한다.
+         span 이 π 를 살짝 넘는 해(184~186일)에는 모서리 라운드 aO·aI 를 뺀 호가 π 보다 짧아지는데,
+         span 으로 판정하면 안쪽/바깥 호가 큰 호로 뒤집혀 그려져 끝단이 비뚤어졌다(찌그러짐). */
+      var lgO = (span - aO0 - aO1) > Math.PI ? 1 : 0;
+      var lgI = (span - aI0 - aI1) > Math.PI ? 1 : 0;
       var cO = ptr(Ro, th1), cI = ptr(Ri, th1), cOs = ptr(Ro, th0), cIs = ptr(Ri, th0);
       return 'M '+ptr(Ro, th0+aO0)
-        + ' A '+Ro+' '+Ro+' 0 '+lg+' 1 '+ptr(Ro, th1-aO1)
+        + ' A '+Ro+' '+Ro+' 0 '+lgO+' 1 '+ptr(Ro, th1-aO1)
         + ' Q '+cO+' '+ptr(rO, th1)
         + ' L '+ptr(rI, th1)
         + ' Q '+cI+' '+ptr(Ri, th1-aI1)
-        + ' A '+Ri+' '+Ri+' 0 '+lg+' 0 '+ptr(Ri, th0+aI0)
+        + ' A '+Ri+' '+Ri+' 0 '+lgI+' 0 '+ptr(Ri, th0+aI0)
         + ' Q '+cIs+' '+ptr(rI, th0)
         + ' L '+ptr(rO, th0)
         + ' Q '+cOs+' '+ptr(Ro, th0+aO0) + ' Z';
