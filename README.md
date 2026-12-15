@@ -42,6 +42,6 @@
 | `index.html` | 앱 화면 전체(HTML·CSS·JS 한 파일) |
 | `data.js` | 기본 달력·공휴일 데이터 (+ 24절기·기념일·세시풍속 표) |
 | `bus.png` | 아이콘 |
-| `app.py` · `requirements.txt` | (선택) 로컬 개발·테스트용 Python 서버 — 웹으로 쓰는 데는 필요 없습니다 |
+| `app.py` | (선택) 로컬 개발·테스트용 Python 서버(`requirements.txt` 는 `flask`) — 웹으로 쓰는 데는 필요 없습니다 |
 | `LICENSE` | MIT License |
 | `android-widget/` | 📱 안드로이드 홈 화면 위젯(Kotlin, `2×2`–`4×7` 크기 조절) — 기기 캘린더를 읽어 오늘부터 60일 뒤까지의 근무·메모를 보여 줍니다. [안내](android-widget/README.md) · [APK](https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk) |
