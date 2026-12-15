@@ -36,7 +36,10 @@ INDEX_HTML = os.path.join(BASE, "index.html")
 MEMBER = "shiftmanpro_backup.json"
 RESTORE_FILE = "restored_payload.json"          # 복원본 영구 캐시 (.gitignore 대상)
 MINICAL_KEYS = ("MINICAL_NAME", "MINICAL_HIREDATE", "MINICAL_ALARM_AM",
-                "MINICAL_ALARM_OTHER", "MINICAL_DAY_ALARMS")
+                "MINICAL_ALARM_OTHER", "MINICAL_DAY_ALARMS",
+                # 나만의 기념일·생일 [{id,seq,name,cal,leap,month,day,years:[…],frozen:{…}}]
+                "MINICAL_ANNIVERSARIES")
+ANNIV_NAME_MAX = 10
 ALARM_DEFAULTS = {"morning": "06:00", "other": "08:00"}
 ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
@@ -235,8 +238,98 @@ def _clean_text(v, limit):
     return s[:limit]
 
 
+def _anniv_clean(src):
+    """나만의 기념일 목록 → preferences.MINICAL_ANNIVERSARIES 에 넣을 값(형식 검증·정리).
+
+    미니앱 localStorage `anniv_<id>` 와 같은 모양을 쓴다. 개수 제한은 없다(v1.3.36 에서 상한 제거).
+    """
+    if isinstance(src, str):
+        try:
+            src = json.loads(src)
+        except Exception:
+            src = None
+    if not isinstance(src, list):
+        return []
+    out = []
+    for i, it in enumerate(src):
+        if not isinstance(it, dict):
+            continue
+        name = _clean_text(it.get("name"), ANNIV_NAME_MAX)
+        if not name:
+            continue
+        cal = "lunar" if str(it.get("cal") or "").strip() == "lunar" else "solar"
+        try:
+            month = int(it.get("month") or 1)
+        except Exception:
+            month = 1
+        try:
+            day = int(it.get("day") or 1)
+        except Exception:
+            day = 1
+        if not 1 <= month <= 12:
+            month = 1
+        if not 1 <= day <= 31:
+            day = 1
+        years = []
+        raw_years = it.get("years")
+        if isinstance(raw_years, list):
+            for y in raw_years:
+                try:
+                    yi = int(y)
+                except Exception:
+                    continue
+                if 2000 <= yi <= 2100 and yi not in years:
+                    years.append(yi)
+        years.sort()
+        # 그 해만 남긴 기록(frozen) — 설정에서 고쳐도 지난 해 기록이 바뀌지 않게 앱이 얼려 두는 값
+        frozen = {}
+        raw_frozen = it.get("frozen")
+        if isinstance(raw_frozen, str):
+            try:
+                raw_frozen = json.loads(raw_frozen)
+            except Exception:
+                raw_frozen = None
+        if isinstance(raw_frozen, dict):
+            for k, v in raw_frozen.items():
+                try:
+                    yi = int(k)
+                except Exception:
+                    continue
+                if not (2000 <= yi <= 2100) or not isinstance(v, dict):
+                    continue
+                fname = _clean_text(v.get("name"), ANNIV_NAME_MAX)
+                if not fname:
+                    continue
+                fcal = "lunar" if str(v.get("cal") or "").strip() == "lunar" else "solar"
+                try:
+                    fm = int(v.get("month") or 1)
+                except Exception:
+                    fm = 1
+                try:
+                    fd = int(v.get("day") or 1)
+                except Exception:
+                    fd = 1
+                if not 1 <= fm <= 12:
+                    fm = 1
+                if not 1 <= fd <= 31:
+                    fd = 1
+                frozen[str(yi)] = {"name": fname, "cal": fcal, "leap": bool(v.get("leap")),
+                                   "month": fm, "day": fd}
+        try:
+            seq = int(it.get("seq"))
+        except Exception:
+            seq = i + 1
+        out.append({
+            "id": re.sub(r"[^A-Za-z0-9_-]", "", str(it.get("id") or ""))[:40],
+            "seq": seq, "name": name, "cal": cal, "leap": bool(it.get("leap")),
+            "month": month, "day": day, "years": years,
+            "frozen": {k: frozen[k] for k in sorted(frozen)},
+        })
+    return out
+
+
 def _minical_from_prefs(prefs):
-    """복원 .zip 의 preferences → {이름·입사일·모닝콜, 포함 여부}. 없는 키는 None(순정 Pro 백업)."""
+    """복원 .zip 의 preferences → {이름·입사일·모닝콜·기념일, 포함 여부}. 없는 키는 None(순정 Pro 백업)."""
     prefs = prefs if isinstance(prefs, dict) else {}
     name = prefs.get("MINICAL_NAME")
     hire = prefs.get("MINICAL_HIREDATE")
@@ -265,15 +358,20 @@ def _minical_from_prefs(prefs):
     clean_other = str(other or "").strip()[:5] if other is not None else ""
     if not TIME_RE.match(clean_other):
         clean_other = ""
+    raw_an = prefs.get("MINICAL_ANNIVERSARIES")
+    clean_an = _anniv_clean(raw_an)
     vals = {"name": clean_name, "hireDate": clean_hire, "alarmAm": clean_am,
-            "alarmOther": clean_other, "dayAlarms": {k: days[k] for k in sorted(days)}}
+            "alarmOther": clean_other, "dayAlarms": {k: days[k] for k in sorted(days)},
+            "anniversaries": clean_an}
     has = {"name": bool(clean_name), "hireDate": bool(clean_hire), "alarmAm": bool(clean_am),
-           "alarmOther": bool(clean_other), "dayAlarms": bool(days)}
+           "alarmOther": bool(clean_other), "dayAlarms": bool(days),
+           # 빈 목록도 '기념일 정보가 있다'로 본다 — 백업 시점의 0건을 그대로 되돌린다
+           "anniversaries": raw_an is not None}
     return vals, has
 
 
 def _minical_prefs(src):
-    """export 요청의 minical(이름·입사일·기본/일일 모닝콜) → preferences 에 넣을 값(형식 검증)."""
+    """export 요청의 minical(이름·입사일·기본/일일 모닝콜·기념일) → preferences 에 넣을 값(형식 검증)."""
     name = _clean_text(src.get("name"), 8)
     hire = str(src.get("hireDate") or "").strip()
     if not DATE_RE.match(hire):
@@ -294,7 +392,8 @@ def _minical_prefs(src):
                 days[k2] = v2
     return {"MINICAL_NAME": name, "MINICAL_HIREDATE": hire,
             "MINICAL_ALARM_AM": am, "MINICAL_ALARM_OTHER": other,
-            "MINICAL_DAY_ALARMS": {k: days[k] for k in sorted(days)}}
+            "MINICAL_DAY_ALARMS": {k: days[k] for k in sorted(days)},
+            "MINICAL_ANNIVERSARIES": _anniv_clean(src.get("anniversaries"))}
 
 
 # ---------------------------------------------------------------- .zip 쓰기
@@ -388,7 +487,8 @@ def load():
     payload.update(alarm_keys())
     if doc:
         payload["prefs"] = doc.get("prefs") or {}
-        payload["has"] = _prefs_has(payload["prefs"])
+        # 복원할 때 판단한 '포함 여부'를 그대로 쓴다 — 빈 기념일 목록도 되돌리기 위해서
+        payload["has"] = doc.get("has") or _prefs_has(payload["prefs"])
     return jsonify(payload)
 
 
@@ -396,7 +496,8 @@ def _prefs_has(prefs):
     prefs = prefs if isinstance(prefs, dict) else {}
     return {"name": bool(prefs.get("name")), "hireDate": bool(prefs.get("hireDate")),
             "alarmAm": bool(prefs.get("alarmAm")), "alarmOther": bool(prefs.get("alarmOther")),
-            "dayAlarms": bool(prefs.get("dayAlarms"))}
+            "dayAlarms": bool(prefs.get("dayAlarms")),
+            "anniversaries": isinstance(prefs.get("anniversaries"), list)}
 
 
 @app.post("/api/import-zip")
@@ -429,7 +530,7 @@ def import_zip():
     vals, has = _minical_from_prefs(data.get("preferences"))
     doc = {"savedAt": _now_epoch(), "source": os.path.basename(str(f.filename or "backup.zip")),
            "days": payload["workDays"], "memoCount": payload["memoCount"],
-           "prefs": vals, "payload": payload}
+           "prefs": vals, "has": has, "payload": payload}
     try:
         restore_doc_write(doc)
     except Exception:
