@@ -6,10 +6,7 @@
 
 ### 1) 피클(Pickle)에서 바로 쓰기 — 가장 간단한 방법
 
-1. 피클에게 이 저장소 주소를 주고 이렇게 부탁합니다.
-
-   > https://github.com/metapbl/pickle-bus-calendar 이 코드로 내 근무표 미니앱 만들어 줘
-
+1. 피클에게 이 저장소 주소(`https://github.com/metapbl/pickle-bus-calendar`)를 주고 **"이 코드로 내 근무표 미니앱 만들어 줘"** 라고 부탁합니다.
 2. 열린 미니앱의 **설정** 탭 → `변경 내역` 카드에서 **복원하기(.zip)** 를 누르고, 쓰던 폰에서 받아 둔 백업 `.zip` 파일을 고릅니다. 근무·메모와 함께 이름·입사일·모닝콜·나만의 기념일 같은 설정(`MINICAL_*`)까지 그대로 돌아옵니다.
 3. 폰을 바꾸거나 앱을 다시 깔 때도 같습니다. 지금 쓰는 미니앱에서 **백업하기(.zip)** 로 받아 둔 파일을 새 폰의 미니앱에 **복원하기(.zip)** 로 넣으면 됩니다.
 
@@ -47,4 +44,4 @@
 | `bus.png` | 아이콘 |
 | `app.py` · `requirements.txt` | (선택) 로컬 개발·테스트용 Python 서버 — 웹으로 쓰는 데는 필요 없습니다 |
 | `LICENSE` | MIT License |
-| `android-widget/` | 📱 안드로이드 홈 화면 위젯(Kotlin, `2×2`~`4×7` 크기 조절) — 기기 캘린더를 읽어 오늘~60일 후의 근무·메모를 보여 줍니다. [안내](android-widget/README.md) · [APK](https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk) |
+| `android-widget/` | 📱 안드로이드 홈 화면 위젯(Kotlin, `2×2`–`4×7` 크기 조절) — 기기 캘린더를 읽어 오늘부터 60일 뒤까지의 근무·메모를 보여 줍니다. [안내](android-widget/README.md) · [APK](https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk) |
