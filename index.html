@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.42 (2026-12-17): `백업하기 .zip` 요청을 '구글 드라이브에 올려 주세요' → '채팅방으로 보내 주세요' 로 바꿨다
+     · 백업 `.zip` 을 구글 드라이브 업로드 대신 채팅방으로 직접 받도록 요청 문구가 바뀌었다.
+     · `#zipDl` 의 `href`(prompt: 문구)와 그 위 한 줄 주석만 바꿨다.
+       아이콘·`백업하기 .zip` 문구·클래스(`mxbtn sec`)·높이는 그대로다.
+     · 화면·배치·색·글씨 크기·계산 규칙·저장값은 v1.3.41 과 같다. -->
 <!-- v1.3.41 (2026-12-16): `백업하기 .zip` 을 피클에게 바로 넘긴다 — v1.3.40 의 blob 미리 만들기·원스톱을 걷어냈다
      · `#zipDl` 을 `download="shiftmanpro_updated.zip"`·`href="#"` 가 붙은 <a download> 에서 `<a href="prompt:...">` 로 바꿨다.
        아이콘·`백업하기 .zip` 문구·클래스(`mxbtn sec`)·높이는 그대로다.
@@ -1642,8 +1647,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
           </a>
         </div>
         <div class="mxbtnrow tight" style="--bh:48px">
-          <!-- v1.3.41: 백업 .zip 은 피클에게 요청한다 — 누르면 prompt: 메시지가 열려 피클이 .zip 을 만들어 구글 드라이브에 올린다. -->
-          <a class="mxbtn sec" id="zipDl" href="prompt:버스 근무표 미니앱의 현재 설정과 근무표를 .zip 파일로 백업해 구글 드라이브에 올려 주세요.">
+          <!-- v1.3.42: 백업 .zip 은 피클에게 요청한다 — 누르면 prompt: 메시지가 열려 피클이 .zip 을 만들어 채팅방으로 보낸다. -->
+          <a class="mxbtn sec" id="zipDl" href="prompt:버스 근무표 미니앱의 현재 설정과 근무표를 .zip 파일로 백업해 채팅방으로 보내 주세요.">
             <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.4v8.9m0 0 3.1-3.1M10 12.3 6.9 9.2M4.2 15.4h11.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="lb2">백업하기</span><i class="fz">.zip</i>
           </a>
@@ -1781,7 +1786,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.41";
+  var APP_VER = "v1.3.42";
   /* v1.3.32: 나만의 기념일 · 생일 — localStorage `anniv_<id>` 한 항목에 하나.
      적용 연도(years)는 `일괄 적용`으로 더한 해만 담는다.
      v1.3.36: 50개 상한을 없앴다 — 개수 제한 없이 등록할 수 있다. */
