@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.40 (2026-12-16): `백업하기 .zip` 한 번의 탭(원스톱) — 설정 탭을 열 때 .zip 을 미리 만들어 <a download> 링크에 넣어 둔다
+     · 원인: 예전에는 <button id="zipDl"> 클릭 → fetch("api/export-zip") 응답 뒤 .then() 안에서 a.click() 으로 blob: 다운로드를 불렀다.
+       앱 웹뷰는 비동기 응답 뒤의 스크립트 클릭을 사용자 탭으로 보지 않아 공유/저장 시트가 열리지 않았다.
+     · `#zipDl` 을 <button> → <a class="mxbtn sec" id="zipDl" download="shiftmanpro_updated.zip" href="#"> 로 바꿨다.
+       높이·너비·아이콘·`백업하기 .zip` 문구·CSS 는 그대로다(.mxbtn 은 원래 <a> 용 `.mxbtn.amber` 와 같은 스타일).
+     · 설정 탭을 열 때, 그리고 이름·입사일·모닝콜·기념일·근무/메모 변경으로 내보낼 내용이 바뀔 때
+       `prepareZipLink()` 가 .zip 을 미리 만들어(서버 모드: fetch("api/export-zip"), 정적 모드: 브라우저 안 생성)
+       blob: URL 과 download 파일명을 #zipDl 의 href·download 에 세팅한다. 입력 시그니처가 같으면 다시 만들지 않고,
+       이전 blob URL 은 URL.revokeObjectURL 로 정리한다.
+     · 이미 blob: URL 이 있으면 탭 시 ev.preventDefault() 없이 <a download> 기본 동작이 즉시 동기 실행된다(토스트만 표시).
+       아직 준비 중이거나 실패했을 때만 그 탭을 막고 `준비 중…` → 완료되면 `준비 완료 · 한 번 더 눌러 주세요` 로 안내한다.
+     · 그 밖의 화면·배치·색·계산 규칙·저장값은 v1.3.39 그대로. -->
 <!-- v1.3.39 (2026-12-15): 통계·연차 도넛의 호가 찌그러지던 버그 수정 — 절반을 살짝 넘는 묶음(184~186일)에서만 생겼다.
      · 원인: `band()` 가 SVG 호의 large-arc 플래그를 **묶음 전체 각(span)** 으로 정했다(`span > Math.PI`).
        이 밴드는 양끝 모서리를 둥글리느라 호의 시작·끝을 `aO`/`aI` 만큼 안으로 물린 뒤 그리므로,
@@ -1620,10 +1632,11 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
           </a>
         </div>
         <div class="mxbtnrow tight" style="--bh:48px">
-          <button class="mxbtn sec" id="zipDl" type="button">
+          <!-- v1.3.40: 한 번의 탭으로 저장/공유 시트가 열리도록 <button> → <a download>. 설정 탭을 열 때 blob: href 를 미리 채운다. -->
+          <a class="mxbtn sec" id="zipDl" download="shiftmanpro_updated.zip" href="#">
             <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.4v8.9m0 0 3.1-3.1M10 12.3 6.9 9.2M4.2 15.4h11.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="lb2">백업하기</span><i class="fz">.zip</i>
-          </button>
+          </a>
           <!-- v1.3.15: 복원하기 — label 이 숨은 파일 입력을 열고, 파일을 고르면 바로 복원한다(2안) -->
           <label class="mxbtn sec mxrestore" id="restoreBtn" for="restoreFile">
             <svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 13.2V4m0 0L6.9 7.1M10 4l3.1 3.1M4.2 16h11.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1758,7 +1771,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.39";
+  var APP_VER = "v1.3.40";
   /* v1.3.32: 나만의 기념일 · 생일 — localStorage `anniv_<id>` 한 항목에 하나.
      적용 연도(years)는 `일괄 적용`으로 더한 해만 담는다.
      v1.3.36: 50개 상한을 없앴다 — 개수 제한 없이 등록할 수 있다. */
@@ -2020,6 +2033,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       if (v) localStorage.setItem(NAME_KEY, v);
       else localStorage.removeItem(NAME_KEY);
     } catch(e){}
+    if (curView === "change") scheduleZipPrepare();   /* v1.3.40: 이름도 .zip preferences 에 들어간다 */
   }
   loadName();
 
@@ -4377,6 +4391,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     renderChange();
     renderAniv();
     renderHire();
+    if (curView==="change") scheduleZipPrepare();   /* v1.3.40: 설정 탭에서 내보낼 내용이 바뀌면 .zip 미리 만들기 */
     if (curView==="search") renderSearch(document.getElementById("q").value);
   }
   function setView(v){
@@ -4392,7 +4407,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       renderLeave();
     }
     if (v==="stats") renderStats();
-    if (v==="change"){ renderChange(); renderAniv(); renderHire(); fitDataNote(); }
+    if (v==="change"){ renderChange(); renderAniv(); renderHire(); fitDataNote(); prepareZipLink(false); }
     var wr = document.querySelector(".wrap");
     if (wr) wr.scrollTop = 0;
     window.scrollTo(0,0);
@@ -4849,18 +4864,151 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   window.addEventListener("orientationchange", function(){ setTimeout(fitCalendar, 250); });
   if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleFit);
 
-  /* ---------- 백업 .zip 바로 내려받기 ---------- */
-  function downloadBase64(b64, name){
+  /* ---------- 백업 .zip 원스톱 (v1.3.40) ----------
+     설정 탭을 열 때(그리고 내보낼 내용이 바뀔 때) .zip 을 미리 만들어
+     #zipDl(<a download>) 의 href 에 blob: URL, download 에 파일명을 채워 둔다.
+     서버 모드(API_OK)에서는 fetch("api/export-zip") 를, 정적 모드에서는 브라우저 안에서 staticZipBlob() 를 쓴다.
+     사용자가 탭하면 <a download> 의 기본 동작이 동기로 실행되고(ev.preventDefault 하지 않음),
+     미리 준비되지 않은 상태에서 탭한 경우에만 그 탭을 막고 "준비 중…" → 완료 후 한 번 더 눌러 달라고 안내한다. */
+  var zipPrep = { sig: "", failedSig: "", inflightSig: "", url: "", name: "", applied: 0, skipped: 0,
+                  busy: false, seq: 0, timer: 0, retryWaiting: false };
+  function zipOverrideMap(){
+    var ov = {}, ds = ovDates();
+    for (var i=0;i<ds.length;i++){
+      var o = ovGet(ds[i]);
+      if (!o) continue;
+      /* 임시공휴일(holi)은 Pro 백업 형식에 필드가 없어 보내지 않는다 */
+      ov[ds[i]] = { work: (o.work||""), memo: (o.memo||"") };
+    }
+    return ov;
+  }
+  function zipSignature(){
+    try { return JSON.stringify({ mode: API_OK ? "api" : "static", overrides: zipOverrideMap(), minical: minicalPayload() }); }
+    catch(e){ return ""; }
+  }
+  function zipSetLabel(txt){
+    var a = document.getElementById("zipDl");
+    if (!a) return;
+    var lb = a.querySelector(".lb2");
+    if (lb) lb.textContent = txt;
+  }
+  function zipReady(){
+    var a = document.getElementById("zipDl");
+    var h = a ? (a.getAttribute("href") || "") : "";
+    return h.indexOf("blob:") === 0 && !!a.getAttribute("data-ready");
+  }
+  function zipBase64Blob(b64){
     var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
     for (var i=0;i<n;i++) u8[i] = bin.charCodeAt(i);
-    var blob = new Blob([u8], { type: "application/zip" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url; a.download = name || "shiftmanpro_updated.zip"; a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();   /* 사용자의 탭 처리 중에 실행 → 공유 시트/저장 */
-    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} if (a.parentNode) a.parentNode.removeChild(a); }, 8000);
+    return new Blob([u8], { type: "application/zip" });
   }
+  function zipApply(a, blob, name, applied, skipped, sig){
+    var url = URL.createObjectURL(blob);
+    var old = zipPrep.url;
+    zipPrep.url = url;
+    zipPrep.name = name || "shiftmanpro_updated.zip";
+    zipPrep.applied = applied || 0;
+    zipPrep.skipped = skipped || 0;
+    zipPrep.sig = sig;
+    zipPrep.inflightSig = "";
+    zipPrep.busy = false;
+    a.setAttribute("href", url);
+    a.setAttribute("download", zipPrep.name);
+    a.setAttribute("data-ready", "1");
+    a.removeAttribute("data-busy");
+    if (old && old !== url){ try { URL.revokeObjectURL(old); } catch(e){} }
+    if (zipPrep.retryWaiting){
+      zipPrep.retryWaiting = false;
+      zipSetLabel("백업하기");
+      toast("준비 완료 · 한 번 더 눌러 주세요");
+    }
+  }
+  function zipFail(a, sig, msg){
+    zipPrep.inflightSig = "";
+    zipPrep.busy = false;
+    zipPrep.failedSig = sig;
+    if (zipPrep.retryWaiting){
+      zipPrep.retryWaiting = false;
+      zipSetLabel("백업하기");
+      a.removeAttribute("data-busy");
+      toast(msg || "백업 .zip을 만들지 못했습니다");
+    }
+  }
+  function prepareZipLink(force){
+    var a = document.getElementById("zipDl");
+    if (!a || typeof Blob === "undefined" || typeof URL === "undefined"
+        || typeof URL.createObjectURL !== "function") return;
+    var sig = zipSignature();
+    if (zipPrep.busy && zipPrep.inflightSig === sig) return;   /* 같은 내용으로 이미 만드는 중 */
+    if (zipPrep.sig === sig && zipReady()) return;              /* 같은 내용으로 이미 준비됨 — 중복 요청 안 함 */
+    if (!force && zipPrep.failedSig === sig) return;            /* 자동 재시도는 하지 않는다 — 탭하면 다시 시도 */
+    /* 내용이 바뀌었으면 묵은 링크를 먼저 끊는다 — 탭했을 때 옛 내용이 내려가지 않도록 */
+    if (zipPrep.sig !== sig){
+      if (zipPrep.url){ try { URL.revokeObjectURL(zipPrep.url); } catch(e){} }
+      zipPrep.url = "";
+      zipPrep.sig = "";
+      a.setAttribute("href", "#");
+      a.removeAttribute("data-ready");
+    }
+    var ov = zipOverrideMap(), n = 0, k;
+    for (k in ov){ if (Object.prototype.hasOwnProperty.call(ov, k)) n++; }
+    var seq = ++zipPrep.seq;
+    zipPrep.busy = true;
+    zipPrep.inflightSig = sig;
+    zipPrep.failedSig = "";
+    var doStatic = function(){
+      staticZipBlob(ov).then(function(r){
+        if (seq !== zipPrep.seq) return;
+        zipApply(a, r.blob, r.fileName, n, 0, sig);
+      }).catch(function(e){
+        if (seq !== zipPrep.seq) return;
+        zipFail(a, sig, (e && e.message) ? e.message : "");
+      });
+    };
+    if (!API_OK){ doStatic(); return; }
+    if (typeof fetch !== "function"){ doStatic(); return; }
+    fetch("api/export-zip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ overrides: ov, minical: minicalPayload() })
+    }).then(function(res){ return res.json(); }).then(function(j){
+      if (seq !== zipPrep.seq) return;            /* 그 사이 내용이 바뀌어 새 요청이 나갔다 */
+      if (!j || j.ok !== true || !j.base64) throw new Error((j && j.error) || "no-response");
+      var blob = zipBase64Blob(j.base64);
+      zipApply(a, blob, j.fileName, j.applied, (j.skipped && j.skipped.length) || 0, sig);
+    }).catch(function(){
+      if (seq !== zipPrep.seq) return;
+      /* 서버가 응답하지 않으면 브라우저 안에서 만들어 본다 */
+      doStatic();
+    });
+  }
+  function scheduleZipPrepare(){
+    if (zipPrep.timer) clearTimeout(zipPrep.timer);
+    zipPrep.timer = setTimeout(function(){
+      zipPrep.timer = 0;
+      if (curView === "change") prepareZipLink(false);
+    }, 320);
+  }
+  function exportZip(ev){
+    var a = document.getElementById("zipDl");
+    if (!a) return;
+    if (zipReady()){
+      /* 이미 blob: 링크가 준비됨 — preventDefault 하지 않아 <a download> 기본 동작이 그대로 실행된다 */
+      var msg = "백업 .zip을 내보냈습니다";
+      if (zipPrep.applied) msg += " · 수정 " + zipPrep.applied + "일 반영";
+      if (zipPrep.skipped) msg += " (범위 밖 " + zipPrep.skipped + "일 제외)";
+      toast(msg);
+      return;
+    }
+    /* 아직 준비 중이거나 실패한 경우에만 폴백 — 이 탭을 막고 준비가 끝나면 한 번 더 눌러 달라고 안내 */
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (zipPrep.busy && zipPrep.inflightSig === zipSignature() && zipPrep.retryWaiting) return;
+    zipPrep.retryWaiting = true;
+    zipSetLabel("준비 중…");
+    a.setAttribute("data-busy", "1");
+    prepareZipLink(true);
+  }
+  document.getElementById("zipDl").addEventListener("click", exportZip);
   function minicalPayload(){
     /* .zip preferences 에 함께 담는 미니앱 개인 설정 — 백업을 복원할 때 이름·입사일·모닝콜·기념일까지 돌아온다 */
     return { name: userName, hireDate: hireISO(),
@@ -5072,8 +5220,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
                workEnd: payload.workEnd, memoCount: payload.memoCount, prefs: pf.prefs, has: pf.has, payload: payload };
     });
   }
-  /* 정적 모드 백업 — 화면의 근무·메모 + 대기 중 변경을 Pro 백업 형식 .zip 으로 바로 내려받는다 */
-  function staticExport(ov){
+  /* 정적 모드 백업 — 화면의 근무·메모 + 대기 중 변경을 Pro 백업 형식 .zip Blob 으로 만든다(v1.3.40: 내려받지 않고 Blob 만 돌려준다) */
+  function staticZipBlob(ov){
     var dates = {}, s;
     for (s in WORK){ if (Object.prototype.hasOwnProperty.call(WORK, s)) dates[s] = 1; }
     for (s in ov){ if (Object.prototype.hasOwnProperty.call(ov, s)) dates[s] = 1; }
@@ -5105,64 +5253,9 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     return deflateRaw(dataU8).then(function(comp){
       var method = comp ? 8 : 0;
       var z = zipBuild(ZIP_MEMBER, dataU8, comp || dataU8, method);
-      var blob = new Blob([z], { type: "application/zip" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url; a.download = fileName; a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} if (a.parentNode) a.parentNode.removeChild(a); }, 8000);
-      return fileName;
+      return { blob: new Blob([z], { type: "application/zip" }), fileName: fileName };
     });
   }
-
-  function exportZip(){
-    var btn = document.getElementById("zipDl");
-    if (!btn || btn.getAttribute("data-busy") === "1") return;
-    var ov = {}, n = 0, ds = ovDates();
-    for (var i=0;i<ds.length;i++){
-      var o = ovGet(ds[i]);
-      if (!o) continue;
-      /* 임시공휴일(holi)은 Pro 백업 형식에 필드가 없어 보내지 않는다 */
-      ov[ds[i]] = { work: (o.work||""), memo: (o.memo||"") };
-      n++;
-    }
-    var label = btn.innerHTML;
-    btn.setAttribute("data-busy", "1");
-    btn.textContent = "만드는 중…";
-    var finish = function(){
-      btn.removeAttribute("data-busy");
-      btn.innerHTML = label;
-    };
-    if (!API_OK){
-      /* 정적 모드 — 서버 없이 브라우저에서 바로 .zip 을 만든다 */
-      staticExport(ov).then(function(fileName){
-        toast(n ? ("백업 .zip을 받았습니다 · 수정 "+n+"일 반영") : "백업 .zip을 받았습니다");
-      }).catch(function(e){
-        toast((e && e.message) ? e.message : "백업 .zip을 만들지 못했습니다");
-      }).then(finish);
-      return;
-    }
-    fetch("api/export-zip", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ overrides: ov, minical: minicalPayload() })
-    }).then(function(res){ return res.json(); }).then(function(j){
-      if (!j || j.ok !== true || !j.base64) throw new Error((j && j.error) || "no-response");
-      downloadBase64(j.base64, j.fileName);
-      var msg = n ? ("백업 .zip을 받았습니다 · 수정 "+j.applied+"일 반영") : "백업 .zip을 받았습니다";
-      if (j.skipped && j.skipped.length) msg += " (범위 밖 "+j.skipped.length+"일 제외)";
-      toast(msg);
-    }).catch(function(){
-      /* 서버가 응답하지 않으면 브라우저 안에서 만들어 본다 */
-      return staticExport(ov).then(function(){
-        toast(n ? ("백업 .zip을 받았습니다 · 수정 "+n+"일 반영") : "백업 .zip을 받았습니다");
-      }).catch(function(){
-        toast("백업 .zip을 만들지 못했습니다");
-      });
-    }).then(finish);
-  }
-  document.getElementById("zipDl").addEventListener("click", exportZip);
 
   /* ---------- v1.3.14: 백업 .zip 복원 ---------- */
   function renderDataNote(){
@@ -5426,7 +5519,10 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     setFocus:setFocus, goMonth:goMonth, fitMsumTop:fitMsumTop, fitDataNote:fitDataNote,
     fitFocusCard:fitFocusCard,
     userName:function(){ return userName; },
-    zip:function(){ return ZIPINFO; }, serverData:function(){ return SERVER_DATA; }, exportZip:exportZip };
+    zip:function(){ return ZIPINFO; }, serverData:function(){ return SERVER_DATA; }, exportZip:exportZip,
+    zipPrepare:prepareZipLink, zipState:function(){ return { sig:zipPrep.sig, name:zipPrep.name, busy:zipPrep.busy,
+      ready:zipReady(), retryWaiting:zipPrep.retryWaiting, href:(document.getElementById("zipDl")||{}).getAttribute
+      ? document.getElementById("zipDl").getAttribute("href") : "" }; } };
 })();
 </script>
 </body>
