@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.46 (2026-12-22): `시간 선택` 팝업(`#timeModal`)을 A안 — 시간대 위 → 시·분 원탭 그리드 → 하단 `적용` — 으로 개편
+     · 차례(위→아래): 헤더 → `시간대 선택`(1행 4열, 누르면 곧바로 시간대 적용·모달 닫힘 — v1.3.45 그대로) → 구분선(`.tpdiv`) →
+       `시 (00~23)` 6×4 그리드(`#tpHourGrid`, 00~23) → `분` 6×2 그리드(`#tpMinGrid`, 00·05·…·55) →
+       `HH : MM` 표시 박스(`.tpdisp`, `#tpDisp`) + `적용`(`#tpSet`) → `시간 미지정으로 되돌리기`(`#tpClear`).
+     · 시·분 버튼(`.tpcell`)을 누르면 앰버 테두리·배경·글자(`--amber`·`--amber-bg`)로 강조되고 표시 박스가 갱신된다.
+       시·분을 고르는 동안 모달은 닫히지 않고, `적용` 을 누르면 `HH:MM` 정확 시각(`kind:"exact"`)으로 저장된다(저장 형식·정렬은 v1.3.43 그대로).
+     · `HH : MM` 표시 박스 위에 투명 오버레이 `<input type="time" step="60">`(`#tpInput`)을 겹쳤다 — 누르면 `showPicker()` 로
+       모바일·데스크톱 모두 1분 단위 직접 입력이 열린다. 5분 단위가 아닌 값(예 `11:37`)이면 시 버튼 `11` 만 강조·분 버튼은 비강조,
+       표시 박스는 `11 : 37` 로 보인다. 팝업을 열 때 정확 시각은 그 시각, 시간대는 그 시간대 시작 시각(심야 00:00·오전 06:00·오후 12:00·저녁 18:00),
+       시간 없음은 09:00 에서 시작한다.
+     · 안내 문구(`시·분 탭 후 적용 …`)는 넣지 않았다. 다크·라이트 모두 기존 CSS 변수(`--panel2`·`--line`·`--text`·`--amber`·`--amber-bg`)를 쓴다.
+     · `data.js`·백엔드(app.py)·동기화(sync_miniapp.py)는 v1.3.45 그대로. -->
 <!-- v1.3.45 (2026-12-22): `시간 선택` 팝업(`#timeModal`)의 시간대 배지 `심야` 범위 표기를 24시 기준 표기에서 0시 기준 `0~6` 으로 바로잡았다
      · `#tpRow` 의 첫 버튼(`data-tp="심야"`)의 범위 `<span>` 글자를 `0~6` 으로 바꿨다.
      · 같은 표기가 들어 있던 v1.3.43 주석의 `심야(...)` 범위 표기도 `심야(0~6)` 으로 맞췄다.
@@ -1260,11 +1272,23 @@ body.anvdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .tpopt.on{border-color:var(--anv);background:var(--anv-bg);color:var(--anv)}
 .tpopt.on span{color:var(--anv)}
 .tpopt:active{background:var(--btn2)}
-.tptime{display:flex;gap:6px;align-items:center}
-.tptime input{flex:1 1 auto;min-width:0;height:42px;padding:0 10px;background:var(--panel2);border:1px solid var(--line);
-  border-radius:10px;color:var(--text);font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:-.3px;
-  outline:none;text-align:center;-webkit-appearance:none;appearance:none}
-.tptime input:focus{border-color:var(--muted)}
+.tpdiv{height:1px;background:var(--line);margin:12px 0 0}
+.tpgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.tpcell{display:flex;align-items:center;justify-content:center;min-width:0;height:34px;padding:0;
+  border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);
+  font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:-.3px;line-height:1;
+  -webkit-tap-highlight-color:transparent}
+.tpcell.mb{height:32px}
+.tpcell.on{border-color:var(--amber);background:var(--amber-bg);color:var(--amber);font-weight:800}
+.tpcell:active{background:var(--btn2)}
+.tptime{display:flex;gap:6px;align-items:center;margin-top:12px}
+.tpdisp{position:relative;flex:1 1 auto;min-width:0;height:42px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  color:var(--text);font-family:var(--mono);font-size:18px;font-weight:800;letter-spacing:.6px;
+  -webkit-tap-highlight-color:transparent}
+.tpdisp:focus-within{border-color:var(--amber)}
+.tpdisp input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;
+  opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none;background:transparent;color:var(--text)}
 .tpset{flex:0 0 76px;height:42px;border:0;border-radius:10px;background:var(--amber);color:var(--anv-ink);
   font-size:12.5px;font-weight:800;letter-spacing:-.3px;-webkit-tap-highlight-color:transparent}
 .tpset:active{opacity:.8}
@@ -1806,9 +1830,24 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       <button type="button" class="tpopt" data-tp="오후"><b>오후</b><span>12~18</span></button>
       <button type="button" class="tpopt" data-tp="저녁"><b>저녁</b><span>18~24</span></button>
     </div>
-    <div class="tplb">직접 시간 지정</div>
+    <div class="tpdiv"></div>
+    <div class="tplb">시 (00~23)</div>
+    <div class="tpgrid" id="tpHourGrid" role="group" aria-label="시">
+      <button type="button" class="tpcell" data-hour="00">00</button><button type="button" class="tpcell" data-hour="01">01</button><button type="button" class="tpcell" data-hour="02">02</button><button type="button" class="tpcell" data-hour="03">03</button><button type="button" class="tpcell" data-hour="04">04</button><button type="button" class="tpcell" data-hour="05">05</button>
+      <button type="button" class="tpcell" data-hour="06">06</button><button type="button" class="tpcell" data-hour="07">07</button><button type="button" class="tpcell" data-hour="08">08</button><button type="button" class="tpcell" data-hour="09">09</button><button type="button" class="tpcell" data-hour="10">10</button><button type="button" class="tpcell" data-hour="11">11</button>
+      <button type="button" class="tpcell" data-hour="12">12</button><button type="button" class="tpcell" data-hour="13">13</button><button type="button" class="tpcell" data-hour="14">14</button><button type="button" class="tpcell" data-hour="15">15</button><button type="button" class="tpcell" data-hour="16">16</button><button type="button" class="tpcell" data-hour="17">17</button>
+      <button type="button" class="tpcell" data-hour="18">18</button><button type="button" class="tpcell" data-hour="19">19</button><button type="button" class="tpcell" data-hour="20">20</button><button type="button" class="tpcell" data-hour="21">21</button><button type="button" class="tpcell" data-hour="22">22</button><button type="button" class="tpcell" data-hour="23">23</button>
+    </div>
+    <div class="tplb">분</div>
+    <div class="tpgrid" id="tpMinGrid" role="group" aria-label="분">
+      <button type="button" class="tpcell mb" data-min="00">00</button><button type="button" class="tpcell mb" data-min="05">05</button><button type="button" class="tpcell mb" data-min="10">10</button><button type="button" class="tpcell mb" data-min="15">15</button><button type="button" class="tpcell mb" data-min="20">20</button><button type="button" class="tpcell mb" data-min="25">25</button>
+      <button type="button" class="tpcell mb" data-min="30">30</button><button type="button" class="tpcell mb" data-min="35">35</button><button type="button" class="tpcell mb" data-min="40">40</button><button type="button" class="tpcell mb" data-min="45">45</button><button type="button" class="tpcell mb" data-min="50">50</button><button type="button" class="tpcell mb" data-min="55">55</button>
+    </div>
     <div class="tptime">
-      <input type="time" id="tpInput" step="60" value="09:00" aria-label="직접 시간 지정">
+      <div class="tpdisp">
+        <span id="tpDisp">09 : 00</span>
+        <input type="time" id="tpInput" step="60" value="09:00" aria-label="직접 시간 지정 (1분 단위)">
+      </div>
       <button type="button" class="tpset" id="tpSet">적용</button>
     </div>
     <button type="button" class="tpclear" id="tpClear">시간 미지정으로 되돌리기</button>
@@ -1885,7 +1924,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.45";
+  var APP_VER = "v1.3.46";
   /* v1.3.32: 나만의 기념일 · 생일 — localStorage `anniv_<id>` 한 항목에 하나.
      적용 연도(years)는 `일괄 적용`으로 더한 해만 담는다.
      v1.3.36: 50개 상한을 없앴다 — 개수 제한 없이 등록할 수 있다. */
@@ -4420,6 +4459,23 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* ---------- v1.3.43: 일정 및 메모 (한 줄 단위) · 시간 선택 ---------- */
   var TIME_BUCKETS = { "심야":0, "오전":360, "오후":720, "저녁":1080 };
   var tpIdx = -1;
+  var tpSelH = "09", tpSelM = "00";
+  function tpPad2(n){ return (n < 10 ? "0" : "") + n; }
+  function tpRender(){
+    var hg = document.getElementById("tpHourGrid"), mg = document.getElementById("tpMinGrid");
+    var hb = hg ? hg.querySelectorAll("[data-hour]") : [], mb = mg ? mg.querySelectorAll("[data-min]") : [], i;
+    for (i=0;i<hb.length;i++) hb[i].classList.toggle("on", hb[i].getAttribute("data-hour") === tpSelH);
+    for (i=0;i<mb.length;i++) mb[i].classList.toggle("on", mb[i].getAttribute("data-min") === tpSelM);
+    var disp = document.getElementById("tpDisp");
+    if (disp) disp.textContent = tpSelH + " : " + tpSelM;
+    var inp = document.getElementById("tpInput");
+    if (inp && inp.value !== tpSelH + ":" + tpSelM) inp.value = tpSelH + ":" + tpSelM;
+  }
+  function tpSetSel(h, m){
+    if (/^\d{2}$/.test(h) && +h < 24) tpSelH = h;
+    if (/^\d{2}$/.test(m) && +m < 60) tpSelM = m;
+    tpRender();
+  }
   function memoRowParse(line){
     var s = String(line||"").trim(), m;
     if ((m = /^(\d{2}):(\d{2})\s+(.+)$/.exec(s))){
@@ -4523,8 +4579,13 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     for (var i=0;i<opts.length;i++){
       opts[i].classList.toggle("on", r.kind === "bucket" && opts[i].getAttribute("data-tp") === r.time);
     }
-    var inp = document.getElementById("tpInput");
-    if (inp) inp.value = (r.kind === "exact") ? r.time : "09:00";
+    var h = "09", m = "00";
+    if (r.kind === "exact" && /^\d{2}:\d{2}$/.test(r.time)){ h = r.time.slice(0,2); m = r.time.slice(3,5); }
+    else if (r.kind === "bucket" && Object.prototype.hasOwnProperty.call(TIME_BUCKETS, r.time)){
+      var mins = TIME_BUCKETS[r.time]; h = tpPad2(Math.floor(mins / 60)); m = tpPad2(mins % 60);
+    }
+    tpSelH = h; tpSelM = m;
+    tpRender();
     document.getElementById("timeModal").classList.add("on");
   }
   function openSheet(date){
@@ -5019,7 +5080,12 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   });
   document.getElementById("timeModal").addEventListener("click", function(ev){
     if (ev.target === this){ closeTimeModal(); return; }
-    var b = ev.target.closest ? ev.target.closest("[data-tp]") : null;
+    var t = ev.target;
+    var hb = t.closest ? t.closest("[data-hour]") : null;
+    if (hb){ tpSetSel(hb.getAttribute("data-hour"), tpSelM); return; }
+    var mb = t.closest ? t.closest("[data-min]") : null;
+    if (mb){ tpSetSel(tpSelH, mb.getAttribute("data-min")); return; }
+    var b = t.closest ? t.closest("[data-tp]") : null;
     if (!b) return;
     if (tpIdx >= 0 && draft && draft.rows[tpIdx]){
       draft.rows[tpIdx].time = b.getAttribute("data-tp");
@@ -5029,8 +5095,24 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     renderSheetRows();
   });
   document.getElementById("tpClose").addEventListener("click", closeTimeModal);
+  (function(){
+    var inp = document.getElementById("tpInput");
+    if (!inp) return;
+    function tpTyped(){
+      var v = String(inp.value || "").slice(0,5), mm = /^(\d{2}):(\d{2})$/.exec(v);
+      if (!mm) return;
+      if (+mm[1] >= 24 || +mm[2] >= 60) return;
+      tpSelH = mm[1]; tpSelM = mm[2];
+      tpRender();
+    }
+    inp.addEventListener("input", tpTyped);
+    inp.addEventListener("change", tpTyped);
+    inp.addEventListener("click", function(){
+      try { if (typeof inp.showPicker === "function") inp.showPicker(); } catch(e){}
+    });
+  })();
   document.getElementById("tpSet").addEventListener("click", function(){
-    var v = (document.getElementById("tpInput").value || "").slice(0,5);
+    var v = tpSelH + ":" + tpSelM;
     if (!/^\d{2}:\d{2}$/.test(v)){ toast("시간을 골라 주세요"); return; }
     if (tpIdx >= 0 && draft && draft.rows[tpIdx]){
       draft.rows[tpIdx].time = v;
