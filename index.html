@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.43 (2026-12-21): 일일 팝업(`#sheet`)의 `메모` 입력칸을 한 줄 단위 `일정 및 메모` 목록으로 바꿨다
+     · 라벨 `일정 및 메모` + 우측 `+ 항목 추가` 버튼(앰버), 한 줄 행(`.mrow`) 목록(`#memoList`).
+       각 행: 왼쪽 동일 고정폭 66px 배지(시간 미지정 `시간설정` 회색 · 시간대 `심야`/`오전`/`오후`/`저녁` 스카이 `--anv` ·
+       직접 시각 `HH:MM` 앰버 `--amber`, 시간이 있으면 배지 안 `×`로 시간만 해제) + 가운데 한 줄 `<input>` + 오른쪽 삭제 `×`.
+     · 배지를 누르면 `시간 선택` 팝업(`#timeModal`) — 가로 1행 4열 `심야(24~6)`·`오전(6~12)`·`오후(12~18)`·`저녁(18~24)`,
+       직접 시간 `<input type="time">` + `적용`, 맨 아래 `시간 미지정으로 되돌리기`.
+     · 저장 형식은 기존 날짜당 `\n` 구분 문자열 그대로: `준비물 챙기기` / `오전 큰아버지댁` / `11:30 동아운수 변론기일` /
+       `오후 비데`. 저장·렌더 시 정렬: 시간 미지정 → 심야(00:00 자리) → 00:00~05:59 → 오전(06:00 자리) → 06:00~11:59 →
+       오후(12:00 자리) → 12:00~17:59 → 저녁(18:00 자리) → 18:00~23:59.
+     · `.zip` 백업·복원(app.py), 검색, 안드로이드 위젯과의 호환은 그대로. -->
 <!-- v1.3.42 (2026-12-17): `백업하기 .zip` 요청을 '구글 드라이브에 올려 주세요' → '채팅방으로 보내 주세요' 로 바꿨다
      · 백업 `.zip` 을 구글 드라이브 업로드 대신 채팅방으로 직접 받도록 요청 문구가 바뀌었다.
      · `#zipDl` 의 `href`(prompt: 문구)와 그 위 한 줄 주석만 바꿨다.
@@ -1197,6 +1207,59 @@ body.anvdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .field textarea{width:100%;min-height:76px;resize:vertical;background:var(--panel2);border:1px solid var(--line);
   border-radius:9px;padding:9px 10px;font-size:12.5px;line-height:1.5;outline:none}
 .field textarea:focus{border-color:var(--muted)}
+/* ---------- v1.3.43 일정 및 메모 · 시간 선택 ---------- */
+.field .lb .madd{border-color:var(--amber);background:var(--amber-bg);color:var(--amber)}
+.mlist{display:flex;flex-direction:column;gap:6px}
+.mrow{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 8px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:11px;min-width:0}
+.mtagwrap{flex:0 0 66px;width:66px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);background:var(--panel);color:var(--muted);min-width:0;overflow:hidden;
+  transition:background .12s,border-color .12s,color .12s}
+.mtagwrap.bucket{border-color:var(--anv-bg);background:var(--anv-bg);color:var(--anv)}
+.mtagwrap.exact{border-color:var(--amber-bg);background:var(--amber-bg);color:var(--amber)}
+.mtag{flex:1 1 auto;min-width:0;height:100%;padding:0;border:0;background:none;color:inherit;
+  font-size:11px;font-weight:800;letter-spacing:-.3px;line-height:1;white-space:nowrap;display:flex;
+  align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.mtagwrap.exact .mtag,.mtagwrap.bucket .mtag{padding-left:8px;font-family:var(--mono);letter-spacing:-.4px}
+.mtag:active{opacity:.7}
+.mtagx{flex:0 0 20px;width:20px;height:100%;padding:0;border:0;background:none;color:inherit;
+  font-size:11px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;
+  -webkit-tap-highlight-color:transparent}
+.mtagx:active{opacity:.6}
+.min{flex:1 1 auto;min-width:0;height:34px;padding:0;border:0;background:transparent;color:var(--text);
+  font-size:13px;font-weight:600;letter-spacing:-.3px;outline:none}
+.min::placeholder{color:var(--dim);font-weight:500}
+.mdel{flex:0 0 26px;width:26px;height:34px;padding:0;border:0;background:none;color:var(--muted);
+  font-size:17px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;
+  border-radius:8px;-webkit-tap-highlight-color:transparent}
+.mdel:active{background:var(--btn);color:var(--text)}
+.tpm{position:fixed;inset:0;z-index:58;display:none;background:rgba(0,0,0,.5);backdrop-filter:blur(2px);
+  padding:18px;align-items:center;justify-content:center}
+.tpm.on{display:flex}
+.tpmbox{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:14px;box-shadow:var(--shadow);max-height:88vh;overflow-y:auto}
+.tplb{margin:12px 0 6px;font-size:10.5px;font-weight:700;color:var(--dim);letter-spacing:.2px}
+.tprow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tpopt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;height:54px;
+  border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);
+  -webkit-tap-highlight-color:transparent}
+.tpopt b{font-size:12.5px;font-weight:800;letter-spacing:-.3px;line-height:1}
+.tpopt span{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:-.3px;color:var(--dim);line-height:1}
+.tpopt.on{border-color:var(--anv);background:var(--anv-bg);color:var(--anv)}
+.tpopt.on span{color:var(--anv)}
+.tpopt:active{background:var(--btn2)}
+.tptime{display:flex;gap:6px;align-items:center}
+.tptime input{flex:1 1 auto;min-width:0;height:42px;padding:0 10px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:10px;color:var(--text);font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:-.3px;
+  outline:none;text-align:center;-webkit-appearance:none;appearance:none}
+.tptime input:focus{border-color:var(--muted)}
+.tpset{flex:0 0 76px;height:42px;border:0;border-radius:10px;background:var(--amber);color:var(--anv-ink);
+  font-size:12.5px;font-weight:800;letter-spacing:-.3px;-webkit-tap-highlight-color:transparent}
+.tpset:active{opacity:.8}
+.tpclear{display:block;width:100%;height:36px;margin-top:10px;border:0;background:none;color:var(--muted);
+  font-size:11px;font-weight:700;letter-spacing:-.2px;-webkit-tap-highlight-color:transparent;border-radius:9px}
+.tpclear:active{background:var(--btn)}
+@media (max-width:374px){.mrow{gap:6px;padding:6px}.mdel{flex-basis:22px;width:22px}}
 /* ---------- 일자별 팝업: 모닝콜 (v1.3.0) ---------- */
 .alarmro{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line2);
   border-radius:9px;padding:9px 11px;font-size:11.5px;color:var(--muted)}
@@ -1697,8 +1760,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     <div class="wchips" id="workChips"></div>
   </div>
   <div class="field">
-    <div class="lb">메모 <em>여러 줄 가능</em></div>
-    <textarea id="memoInput" placeholder="메모가 없습니다"></textarea>
+    <div class="lb">일정 및 메모 <button type="button" class="anvadd madd" id="memoAdd">+ 항목 추가</button></div>
+    <div class="mlist" id="memoList"></div>
   </div>
   <!-- v1.3.34: 그 날짜에 표시된 기념일 — 수정·삭제·추가를 일일 팝업에서 바로 -->
   <div class="field" id="shAnvField">
@@ -1713,6 +1776,28 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   <div class="sact">
     <button class="ghost" id="shRevert">원래대로</button>
     <button class="primary" id="shSave">저장</button>
+  </div>
+</div>
+
+<div class="tpm" id="timeModal" role="dialog" aria-modal="true" aria-label="시간 선택">
+  <div class="tpmbox">
+    <div class="anvmhd">
+      <b>시간 선택</b>
+      <button class="sclose" id="tpClose" aria-label="닫기"><svg class="ic-x" width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M2.4 2.4 8.6 8.6M8.6 2.4 2.4 8.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="tplb">시간대 선택</div>
+    <div class="tprow" id="tpRow">
+      <button type="button" class="tpopt" data-tp="심야"><b>심야</b><span>24~6</span></button>
+      <button type="button" class="tpopt" data-tp="오전"><b>오전</b><span>6~12</span></button>
+      <button type="button" class="tpopt" data-tp="오후"><b>오후</b><span>12~18</span></button>
+      <button type="button" class="tpopt" data-tp="저녁"><b>저녁</b><span>18~24</span></button>
+    </div>
+    <div class="tplb">직접 시간 지정</div>
+    <div class="tptime">
+      <input type="time" id="tpInput" step="60" value="09:00" aria-label="직접 시간 지정">
+      <button type="button" class="tpset" id="tpSet">적용</button>
+    </div>
+    <button type="button" class="tpclear" id="tpClear">시간 미지정으로 되돌리기</button>
   </div>
 </div>
 
@@ -1786,7 +1871,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.42";
+  var APP_VER = "v1.3.43";
   /* v1.3.32: 나만의 기념일 · 생일 — localStorage `anniv_<id>` 한 항목에 하나.
      적용 연도(years)는 `일괄 적용`으로 더한 해만 담는다.
      v1.3.36: 50개 상한을 없앴다 — 개수 제한 없이 등록할 수 있다. */
@@ -4313,6 +4398,78 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       renderAlarmSection();
     });
   }
+  /* ---------- v1.3.43: 일정 및 메모 (한 줄 단위) · 시간 선택 ---------- */
+  var TIME_BUCKETS = { "심야":0, "오전":360, "오후":720, "저녁":1080 };
+  var tpIdx = -1;
+  function memoRowParse(line){
+    var s = String(line||"").trim(), m;
+    if ((m = /^(\d{2}):(\d{2})\s+(.+)$/.exec(s))){
+      var hh = +m[1], mm = +m[2];
+      if (hh < 24 && mm < 60) return { time: m[1]+":"+m[2], kind:"exact", text: m[3] };
+    }
+    if ((m = /^(심야|오전|오후|저녁)\s+(.+)$/.exec(s))) return { time: m[1], kind:"bucket", text: m[2] };
+    return { time:"", kind:"none", text:s };
+  }
+  function memoRowKey(r){
+    var t = String(r.text||"").trim();
+    if (!t) return [2, 0];
+    if (r.kind === "bucket" && Object.prototype.hasOwnProperty.call(TIME_BUCKETS, r.time)) return [1, TIME_BUCKETS[r.time]];
+    if (r.kind === "exact" && /^\d{2}:\d{2}$/.test(r.time)){
+      return [1, (+r.time.slice(0,2))*60 + (+r.time.slice(3,5)) + 0.5];
+    }
+    return [0, 0];
+  }
+  function sortMemoRows(rows){
+    var arr = rows.map(function(r, i){ return { r:r, i:i, k:memoRowKey(r) }; });
+    arr.sort(function(a, b){
+      if (a.k[0] !== b.k[0]) return a.k[0] - b.k[0];
+      if (a.k[1] !== b.k[1]) return a.k[1] - b.k[1];
+      return a.i - b.i;
+    });
+    return arr.map(function(x){ return x.r; });
+  }
+  function memoLineOf(r){
+    var t = String(r.text||"").replace(/^\s+|\s+$/g, "");
+    if (!t) return "";
+    if (r.kind === "exact" && /^\d{2}:\d{2}$/.test(r.time)) return r.time + " " + t;
+    if (r.kind === "bucket" && Object.prototype.hasOwnProperty.call(TIME_BUCKETS, r.time)) return r.time + " " + t;
+    return t;
+  }
+  function renderSheetRows(){
+    var box = document.getElementById("memoList");
+    if (!box || !draft) return;
+    draft.rows = sortMemoRows(draft.rows || []);
+    var h = "";
+    for (var i=0;i<draft.rows.length;i++){
+      var r = draft.rows[i], cls = (r.kind === "bucket") ? " bucket" : (r.kind === "exact" ? " exact" : "");
+      var label = (r.kind === "bucket" || r.kind === "exact") ? r.time : "시간설정";
+      h += '<div class="mrow">'
+        + '<div class="mtagwrap'+cls+'">'
+        + '<button type="button" class="mtag" data-mtag="'+i+'" aria-label="시간 설정">'+esc(label)+'</button>'
+        + ((r.kind === "bucket" || r.kind === "exact") ? '<button type="button" class="mtagx" data-mtagx="'+i+'" aria-label="시간 해제">×</button>' : '')
+        + '</div>'
+        + '<input type="text" class="min" data-min="'+i+'" placeholder="일정 또는 메모 입력..." value="'+esc(r.text||"")+'" autocomplete="off" spellcheck="false" enterkeyhint="done">'
+        + '<button type="button" class="mdel" data-mdel="'+i+'" aria-label="항목 삭제">×</button>'
+        + '</div>';
+    }
+    box.innerHTML = h;
+  }
+  function closeTimeModal(){
+    var m = document.getElementById("timeModal");
+    if (m) m.classList.remove("on");
+    tpIdx = -1;
+  }
+  function openTimeModal(idx){
+    if (!draft || !draft.rows || !draft.rows[idx]) return;
+    tpIdx = idx;
+    var r = draft.rows[idx], opts = document.querySelectorAll("#tpRow .tpopt");
+    for (var i=0;i<opts.length;i++){
+      opts[i].classList.toggle("on", r.kind === "bucket" && opts[i].getAttribute("data-tp") === r.time);
+    }
+    var inp = document.getElementById("tpInput");
+    if (inp) inp.value = (r.kind === "exact") ? r.time : "09:00";
+    document.getElementById("timeModal").classList.add("on");
+  }
   function openSheet(date){
     sheetDate = date;
     if (date !== FOCUS){ FOCUS = date; view.y = parseISO(date).getFullYear(); view.m = parseISO(date).getMonth()+1; }
@@ -4326,7 +4483,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     if (shS) shH += '<span class="hl spec">'+esc(specText(shS))+'</span>';
     if (shA) shH += '<span class="hl anv">'+esc(shA.join(" · "))+'</span>';
     document.getElementById("shHoli").innerHTML = shH;
-    draft = { work: d.work, holi: d.holi, memo: d.memo, alarm: alarmOvGet(date) };
+    draft = { work: d.work, holi: d.holi, memo: d.memo, alarm: alarmOvGet(date),
+      rows: String(d.memo||"").split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean).map(memoRowParse) };
 
     var chips = '', names = TYPES.map(function(x){ return x.name; })
       .filter(function(n){ return n !== "휴무"; }).concat(["없음"]);
@@ -4342,13 +4500,14 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
 
     var base = baseOf(date);
     document.getElementById("shWorkNote").textContent = d.ov ? ("원래 "+(base.work||"없음")) : "원래 기록";
-    document.getElementById("memoInput").value = draft.memo || "";
+    renderSheetRows();
     renderSheetAniv();
     renderAlarmSection();
     document.getElementById("sheet").classList.add("on");
     document.getElementById("scrim").classList.add("on");
   }
   function closeSheet(){
+    closeTimeModal();
     document.getElementById("sheet").classList.remove("on");
     document.getElementById("scrim").classList.remove("on");
     sheetDate = null; draft = null;
@@ -4367,7 +4526,10 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     var date = sheetDate;
     var work = draft.work || "";
     var holi = draft.holi || "";   /* 공휴일은 팝업에서 고치지 않는다(변경 탭의 요청 버튼으로) */
-    var memo = (document.getElementById("memoInput").value || "").replace(/[ \t]+$/gm,"");
+    var allRows = draft.rows || [], kept = [];
+    for (var mri=0; mri<allRows.length; mri++){ if (memoLineOf(allRows[mri])) kept.push(allRows[mri]); }
+    kept = sortMemoRows(kept);
+    var memo = kept.map(memoLineOf).join("\n");
     var b = baseOf(date);
     var next = null;
     if (work!==b.work || holi!==b.holi || memo!==b.memo) next = { work: work, holi: holi, memo: memo };
@@ -4750,6 +4912,73 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
 
   document.getElementById("scrim").addEventListener("click", closeSheet);
   document.getElementById("shClose").addEventListener("click", closeSheet);
+  /* v1.3.43: 일정 및 메모 행 편집 · 시간 선택 팝업 */
+  document.getElementById("memoAdd").addEventListener("click", function(){
+    if (!draft) return;
+    draft.rows = draft.rows || [];
+    draft.rows.push({ time:"", kind:"none", text:"" });
+    renderSheetRows();
+    var ins = document.querySelectorAll("#memoList .min");
+    var last = ins[ins.length-1];
+    if (last) setTimeout(function(){ try { last.focus(); } catch(e){} }, 40);
+  });
+  document.getElementById("memoList").addEventListener("input", function(ev){
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    var idx = t.getAttribute("data-min");
+    if (idx == null || !draft || !draft.rows) return;
+    var r = draft.rows[+idx];
+    if (r) r.text = t.value;
+  });
+  document.getElementById("memoList").addEventListener("click", function(ev){
+    if (!draft || !draft.rows) return;
+    var t = ev.target, b;
+    b = t.closest ? t.closest("[data-mtagx]") : null;
+    if (b){
+      var xi = +b.getAttribute("data-mtagx");
+      if (draft.rows[xi]){ draft.rows[xi].time = ""; draft.rows[xi].kind = "none"; }
+      renderSheetRows();
+      return;
+    }
+    b = t.closest ? t.closest("[data-mtag]") : null;
+    if (b){ openTimeModal(+b.getAttribute("data-mtag")); return; }
+    b = t.closest ? t.closest("[data-mdel]") : null;
+    if (b){
+      var di = +b.getAttribute("data-mdel");
+      draft.rows.splice(di, 1);
+      renderSheetRows();
+    }
+  });
+  document.getElementById("timeModal").addEventListener("click", function(ev){
+    if (ev.target === this){ closeTimeModal(); return; }
+    var b = ev.target.closest ? ev.target.closest("[data-tp]") : null;
+    if (!b) return;
+    if (tpIdx >= 0 && draft && draft.rows[tpIdx]){
+      draft.rows[tpIdx].time = b.getAttribute("data-tp");
+      draft.rows[tpIdx].kind = "bucket";
+    }
+    closeTimeModal();
+    renderSheetRows();
+  });
+  document.getElementById("tpClose").addEventListener("click", closeTimeModal);
+  document.getElementById("tpSet").addEventListener("click", function(){
+    var v = (document.getElementById("tpInput").value || "").slice(0,5);
+    if (!/^\d{2}:\d{2}$/.test(v)){ toast("시간을 골라 주세요"); return; }
+    if (tpIdx >= 0 && draft && draft.rows[tpIdx]){
+      draft.rows[tpIdx].time = v;
+      draft.rows[tpIdx].kind = "exact";
+    }
+    closeTimeModal();
+    renderSheetRows();
+  });
+  document.getElementById("tpClear").addEventListener("click", function(){
+    if (tpIdx >= 0 && draft && draft.rows[tpIdx]){
+      draft.rows[tpIdx].time = "";
+      draft.rows[tpIdx].kind = "none";
+    }
+    closeTimeModal();
+    renderSheetRows();
+  });
   document.getElementById("workChips").addEventListener("click", function(ev){
     var b = ev.target.closest ? ev.target.closest("button[data-w]") : null;
     if (!b) return;
@@ -4869,7 +5098,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
 
   document.addEventListener("keydown", function(ev){
     if (ev.key==="Escape"){
-      if (sheetDate) closeSheet();
+      if (tpIdx >= 0) closeTimeModal();
+      else if (sheetDate) closeSheet();
       else if (document.getElementById("pick").classList.contains("on")) closePicker();
     }
   });
