@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.44 (2026-12-22): 일일 팝업(`#sheet`)의 `저장` 버튼은 변동이 없으면 비활성·흐린 스타일, 메모가 없는 날은 빈 입력칸 1줄을 기본으로 보여 준다
+     · 팝업을 열 때의 초기 상태(근무 `work` · 시간 미지정까지 정규화한 메모 문자열 `memo` · 그날 기념일 목록 · 모닝콜 시각 `alarm`)를
+       스냅샷(`sheetSnap`)으로 기억해 두고, 입력·선택·삭제·시간 변경·기념일 추가/수정/삭제·모닝콜 변경 뒤 `updateSaveState()` 로 비교한다.
+       변동이 없으면 `#shSave.disabled = true`(흐린 비활성 스타일 + 클릭 차단), 하나라도 다르면 활성화.
+     · 빈 메모 행(글자 없는 행)은 기존 빈 메모와 같으므로 변동 없음으로 취급한다(정규화 시 빈 행 제외).
+     · 메모가 0줄인 날은 팝업을 열 때 빈 행 1개(`[시간설정] [일정 또는 메모 입력...] [×]`)를 기본으로 넣는다.
+       사용자가 그 행까지 `×`로 지우면 목록이 0줄이 되며, 그대로 저장하면 메모 없음으로 저장된다.
+     · 화면·배치·색·글씨 크기·계산 규칙·저장 형식은 v1.3.43 그대로. -->
 <!-- v1.3.43 (2026-12-21): 일일 팝업(`#sheet`)의 `메모` 입력칸을 한 줄 단위 `일정 및 메모` 목록으로 바꿨다
      · 라벨 `일정 및 메모` + 우측 `+ 항목 추가` 버튼(앰버), 한 줄 행(`.mrow`) 목록(`#memoList`).
        각 행: 왼쪽 동일 고정폭 66px 배지(시간 미지정 `시간설정` 회색 · 시간대 `심야`/`오전`/`오후`/`저녁` 스카이 `--anv` ·
@@ -1275,6 +1283,8 @@ body.anvdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .sact{display:flex;gap:8px;margin-top:14px}
 .sact button{flex:1;border-radius:11px;padding:12px 0;font-size:13px;font-weight:700}
 .sact .primary{background:var(--text);color:var(--bg)}
+/* v1.3.44: 변동이 없을 때의 `저장` — 흐린 비활성 스타일(크기·자리 그대로, inset 선으로 테두리만 표시) */
+.sact .primary:disabled{background:var(--btn);color:var(--muted);opacity:.5;box-shadow:inset 0 0 0 1px var(--line);cursor:default}
 .sact .ghost{flex:0 0 auto;padding-left:14px;padding-right:14px;font-size:12px;font-weight:600}
 
 /* ---------- picker (연도·월 선택) ---------- */
@@ -1871,7 +1881,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.43";
+  var APP_VER = "v1.3.44";
   /* v1.3.32: 나만의 기념일 · 생일 — localStorage `anniv_<id>` 한 항목에 하나.
      적용 연도(years)는 `일괄 적용`으로 더한 해만 담는다.
      v1.3.36: 50개 상한을 없앴다 — 개수 제한 없이 등록할 수 있다. */
@@ -2180,6 +2190,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   var leaveYear = null;
   var curView = "cal";
   var sheetDate = null, draft = null;
+  /* v1.3.44: 팝업을 열 때의 초기 상태 스냅샷 — 변동이 없으면 `저장` 을 비활성화한다 */
+  var sheetSnap = null;
 
   /* ---------- 날짜 관계·알람 ---------- */
   function relText(iso){
@@ -2930,6 +2942,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     }
     h += '<p class="anvhint">※ 이 날짜의 기념일만 고치고, 다른 해 기록은 그대로 둡니다.</p></div>';
     box.innerHTML = h;
+    updateSaveState();
   }
   /* ---------- 추가·수정·삭제 팝업 ---------- */
   var anivMode = "add", anivEditId = null, anivCtx = null;
@@ -4391,11 +4404,13 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       if (!/^\d{2}:\d{2}$/.test(v)) return;
       draft.alarm = (v === base) ? null : v;
       paintAlarmState();
+      updateSaveState();
     });
     var rst = document.getElementById("alarmReset");
     if (rst) rst.addEventListener("click", function(){
       draft.alarm = null;
       renderAlarmSection();
+      updateSaveState();
     });
   }
   /* ---------- v1.3.43: 일정 및 메모 (한 줄 단위) · 시간 선택 ---------- */
@@ -4435,6 +4450,43 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     if (r.kind === "bucket" && Object.prototype.hasOwnProperty.call(TIME_BUCKETS, r.time)) return r.time + " " + t;
     return t;
   }
+  /* ---------- v1.3.44: 저장 버튼 활성 판정 · 메모 정규화 ---------- */
+  /* 빈 행(글자 없음)은 제외하고 정렬한 뒤 저장 형식(줄 구분 문자열)으로 — 저장 결과와 같은 규칙 */
+  function memoRowsNorm(rows){
+    var all = rows || [], kept = [], i;
+    for (i=0;i<all.length;i++){ if (memoLineOf(all[i])) kept.push(all[i]); }
+    kept = sortMemoRows(kept);
+    return kept.map(memoLineOf).join("\n");
+  }
+  /* 그날 표시되는 기념일 목록을 비교용 문자열로 — 추가·수정·삭제하면 값이 달라진다 */
+  function sheetAnivKey(){
+    if (!sheetDate) return "";
+    var list = anivOnDate(sheetDate), out = [], i, y = parseInt(String(sheetDate).slice(0,4), 10);
+    for (i=0;i<list.length;i++){
+      var v = anivAt(list[i].item, y);
+      out.push(list[i].id + ":" + v.name + ":" + v.cal + ":" + (v.leap ? 1 : 0) + ":" + v.month + ":" + v.day);
+    }
+    return out.join("|");
+  }
+  /* 지금 팝업의 상태 — 근무 · 정규화 메모 · 그날 기념일 · 모닝콜 시각 */
+  function sheetStateNow(){
+    if (!draft || !sheetDate) return null;
+    var al = (alarmMode(sheetDate) === "edit")
+      ? (draft.alarm || alarmRuleBase(sheetDate, draft.work || ""))
+      : (draft.alarm || "");
+    return { work: draft.work || "", memo: memoRowsNorm(draft.rows), aniv: sheetAnivKey(), alarm: al };
+  }
+  function sheetDirty(){
+    if (!sheetSnap || !draft || !sheetDate) return false;
+    var c = sheetStateNow();
+    return !(c.work === sheetSnap.work && c.memo === sheetSnap.memo
+      && c.aniv === sheetSnap.aniv && c.alarm === sheetSnap.alarm);
+  }
+  function updateSaveState(){
+    var btn = document.getElementById("shSave");
+    if (!btn) return;
+    btn.disabled = !sheetDirty();
+  }
   function renderSheetRows(){
     var box = document.getElementById("memoList");
     if (!box || !draft) return;
@@ -4453,6 +4505,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
         + '</div>';
     }
     box.innerHTML = h;
+    updateSaveState();
   }
   function closeTimeModal(){
     var m = document.getElementById("timeModal");
@@ -4485,6 +4538,9 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     document.getElementById("shHoli").innerHTML = shH;
     draft = { work: d.work, holi: d.holi, memo: d.memo, alarm: alarmOvGet(date),
       rows: String(d.memo||"").split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean).map(memoRowParse) };
+    /* v1.3.44: 메모가 없는 날은 빈 입력칸 1줄을 기본으로 보여 준다 */
+    if (!draft.rows.length) draft.rows = [{ time:"", kind:"none", text:"" }];
+    sheetSnap = sheetStateNow();
 
     var chips = '', names = TYPES.map(function(x){ return x.name; })
       .filter(function(n){ return n !== "휴무"; }).concat(["없음"]);
@@ -4503,6 +4559,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     renderSheetRows();
     renderSheetAniv();
     renderAlarmSection();
+    updateSaveState();
     document.getElementById("sheet").classList.add("on");
     document.getElementById("scrim").classList.add("on");
   }
@@ -4510,7 +4567,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     closeTimeModal();
     document.getElementById("sheet").classList.remove("on");
     document.getElementById("scrim").classList.remove("on");
-    sheetDate = null; draft = null;
+    sheetDate = null; draft = null; sheetSnap = null;
   }
   function refreshSheetChips(){
     var chips = document.querySelectorAll("#workChips .wchip");
@@ -4520,9 +4577,12 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       chips[i].classList.toggle("on", on);
     }
     renderAlarmSection();
+    updateSaveState();
   }
   function saveSheet(){
     if (!sheetDate) return;
+    var sbtn = document.getElementById("shSave");
+    if (sbtn && sbtn.disabled) return;
     var date = sheetDate;
     var work = draft.work || "";
     var holi = draft.holi || "";   /* 공휴일은 팝업에서 고치지 않는다(변경 탭의 요청 버튼으로) */
@@ -4542,12 +4602,15 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       if (want && want === abase) want = null;
       if (want !== alarmOvGet(date)){ alarmOvSet(date, want); alarmSaved = true; }
     }
+    var anivChanged = !!(sheetSnap && sheetAnivKey() !== sheetSnap.aniv);
     closeSheet();
     IDX = null;
     renderAll();
     if (alarmSaved && next) toast("저장했습니다 · 모닝콜 시간도 저장");
     else if (alarmSaved) toast("모닝콜 시간을 저장했습니다");
-    else toast(next ? "저장했습니다" : "원래 기록으로 돌렸습니다");
+    else if (next) toast("저장했습니다");
+    else if (anivChanged) toast("기념일 변경을 저장했습니다");
+    else toast("원래 기록으로 돌렸습니다");
   }
   function revertDate(date){
     ovSet(date, null);
@@ -4929,6 +4992,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     if (idx == null || !draft || !draft.rows) return;
     var r = draft.rows[+idx];
     if (r) r.text = t.value;
+    updateSaveState();
   });
   document.getElementById("memoList").addEventListener("click", function(ev){
     if (!draft || !draft.rows) return;
