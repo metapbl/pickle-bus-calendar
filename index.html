@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.49 (2026-12-22): `시간 선택` 팝업(`#timeModal`) `시간대` 탭의 4버튼을 1행 4열 → 2×2 큰 카드형 그리드로 개편
+     · `#tpPanelBucket` 에 `display:flex;flex-direction:column;height:100%;align-self:stretch` 를 적용해 `.tppanels` 격자 높이(`시·분 지정` 패널과 100% 동일한 높이)를 채우게 하고,
+       `#tpRow` 를 `flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px` 로 남은 세로 공간을 4개 버튼이 균등하게 꽉 채운다.
+     · 버튼(`.tpopt`)은 `border-radius:14px` 카드형(가운데 정렬·`gap:6px`, 고정 높이 54px 제거), 제목 `<b>` 20px/800/`letter-spacing:-.4px`(`--anv`), 범위 `<span>` 12.5px 모노(`--mono`).
+     · 범위 표기를 `0 ~ 6시` · `6 ~ 12시` · `12 ~ 18시` · `18 ~ 24시` 로 바꿨다.
+     · 스카이 톤(`--anv`·`--anv-bg`)·선택 강조(`color-mix` 24%, `--anv` 테두리)·다크/라이트 변수·팝업 고정 높이(0px) 구조는 v1.3.48 그대로.
+     · 바뀐 것은 이 주석·CSS(`#tpPanelBucket`·`.tprow`·`.tpopt`·`.tpopt b`·`.tpopt span`)·버튼 4개의 범위 글자·APP_VER 뿐. 저장 형식·기능·데이터·백엔드는 v1.3.48 그대로. -->
 <!-- v1.3.48 (2026-12-22): `시간 선택` 팝업(`#timeModal`) 탭 전환 때 팝업 높이 출렁임 0px 고정 + 탭 버튼 문구를 `시·분 지정` · `시간대` 로 축약
      · 두 패널(`#tpPanelExact` · `#tpPanelBucket`)을 `.tppanels`(display:grid) 컨테이너 안에 `grid-area:1 / 1` 로 겹치고,
        비활성 패널은 `hidden`(display:none) 대신 `visibility:hidden;pointer-events:none` + `aria-hidden="true"` + `inert` 로 숨긴다.
@@ -1293,6 +1300,7 @@ body.anvdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .tptab.on-sky{border-color:var(--anv);background:var(--anv-bg);color:var(--anv);font-weight:800}
 .tppanels{display:grid;grid-template-columns:minmax(0,1fr)}
 .tppanels > .tppanel{grid-area:1 / 1;align-self:start;min-width:0}
+#tpPanelBucket{display:flex;flex-direction:column;height:100%;align-self:stretch}
 .tppanel[aria-hidden="true"]{visibility:hidden;pointer-events:none}
 .tppanel > .tplb:first-child{margin-top:0}
 .tplb.sky{color:var(--anv)}
@@ -1300,12 +1308,12 @@ body.anvdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .tpchip{flex:0 0 auto;padding:2px 7px;border-radius:999px;line-height:1.25;
   border:1px solid color-mix(in srgb,var(--anv) 34%,transparent);background:var(--anv-bg);color:var(--anv);
   font-size:10px;font-weight:700;letter-spacing:-.1px}
-.tprow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.tpopt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;height:54px;
-  border:1px solid color-mix(in srgb,var(--anv) 34%,transparent);border-radius:11px;background:var(--anv-bg);color:var(--anv);
+.tprow{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
+.tpopt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:0;
+  border:1px solid color-mix(in srgb,var(--anv) 34%,transparent);border-radius:14px;background:var(--anv-bg);color:var(--anv);
   -webkit-tap-highlight-color:transparent}
-.tpopt b{font-size:12.5px;font-weight:800;letter-spacing:-.3px;line-height:1;color:var(--anv)}
-.tpopt span{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:-.3px;color:var(--muted);line-height:1}
+.tpopt b{font-size:20px;font-weight:800;letter-spacing:-.4px;line-height:1;color:var(--anv)}
+.tpopt span{font-family:var(--mono);font-size:12.5px;font-weight:600;letter-spacing:-.3px;color:var(--muted);line-height:1}
 .tpopt.on{border-color:var(--anv);background:color-mix(in srgb,var(--anv) 24%,transparent)}
 .tpopt.on span{color:var(--anv)}
 .tpopt:active{background:var(--btn2)}
@@ -1893,10 +1901,10 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
         <div class="tpchip">누르면 바로 적용</div>
       </div>
       <div class="tprow" id="tpRow">
-        <button type="button" class="tpopt" data-tp="심야"><b>심야</b><span>0~6</span></button>
-        <button type="button" class="tpopt" data-tp="오전"><b>오전</b><span>6~12</span></button>
-        <button type="button" class="tpopt" data-tp="오후"><b>오후</b><span>12~18</span></button>
-        <button type="button" class="tpopt" data-tp="저녁"><b>저녁</b><span>18~24</span></button>
+        <button type="button" class="tpopt" data-tp="심야"><b>심야</b><span>0 ~ 6시</span></button>
+        <button type="button" class="tpopt" data-tp="오전"><b>오전</b><span>6 ~ 12시</span></button>
+        <button type="button" class="tpopt" data-tp="오후"><b>오후</b><span>12 ~ 18시</span></button>
+        <button type="button" class="tpopt" data-tp="저녁"><b>저녁</b><span>18 ~ 24시</span></button>
       </div>
     </div>
     </div>
@@ -1974,7 +1982,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.48";
+  var APP_VER = "v1.3.49";
   /* v1.3.32: 나만의 기념일 · 생일 — localStorage `anniv_<id>` 한 항목에 하나.
      적용 연도(years)는 `일괄 적용`으로 더한 해만 담는다.
      v1.3.36: 50개 상한을 없앴다 — 개수 제한 없이 등록할 수 있다. */
