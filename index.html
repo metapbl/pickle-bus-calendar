@@ -5,16 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1012">
 <title>버스 근무표</title>
+<!-- v1.3.48 (2026-12-22): `시간 선택` 팝업(`#timeModal`) 탭 전환 때 팝업 높이 출렁임 0px 고정 + 탭 버튼 문구를 `시·분 지정` · `시간대` 로 축약
+     · 두 패널(`#tpPanelExact` · `#tpPanelBucket`)을 `.tppanels`(display:grid) 컨테이너 안에 `grid-area:1 / 1` 로 겹치고,
+       비활성 패널은 `hidden`(display:none) 대신 `visibility:hidden;pointer-events:none` + `aria-hidden="true"` + `inert` 로 숨긴다.
+       → `.tpmbox` 높이가 항상 `시·분 지정` 패널의 자연 높이로 고정되어 [시·분 지정] ↔ [시간대] 전환 때 제목·탭 바·`#tpClear` 위치가 0px 변동.
+     · `#tpPanelBucket` 내용은 상단 정렬(`align-self:start`)로 탭 바 아래에 두고, `#tpClear` 는 두 탭 공통으로 맨 아래 고정.
+       그리드 안에서는 첫 `.tplb` 의 margin-top 이 부모와 합쳐지지 않아 `.tppanel > .tplb:first-child{margin-top:0}` 으로 탭 바 아래 간격을 v1.3.47 과 같은 12px 로 맞췄다.
+     · 탭 버튼 문구는 `시·분 지정` · `시간대` (동작·id·`data-tptab` 값은 v1.3.47 그대로).
+     · 바뀐 것은 이 주석·CSS·`.tppanels` 감싸개·`tpSetTab()` 숨김 처리·탭 문구 2개·APP_VER 뿐. 저장 형식·색·기능·데이터·백엔드는 v1.3.47 그대로. -->
 <!-- v1.3.47 (2026-12-22): `시간 선택` 팝업(`#timeModal`)을 1안 — 탭으로 완전 분리 — 으로 개편
-     · 헤더 아래 세그먼트 탭 바 `[ 정확한 시각 | 대략적 시간대 ]` 를 두었다. 활성 탭은 `정확한 시각` 이면 앰버(`--amber`·`--amber-bg`),
-       `대략적 시간대` 면 스카이(`--anv`·`--anv-bg`)로 강조한다. 탭을 누르면 해당 패널만 보이고 모달은 닫히지 않는다.
-     · `정확한 시각` 패널: `시 (00~23)` 6×4 그리드(`#tpHourGrid`, 00~23) → `분` 6×2 그리드(`#tpMinGrid`, 00·05·…·55) →
+     · 헤더 아래 세그먼트 탭 바 `[ 시·분 지정 | 시간대 ]` 를 두었다. 활성 탭은 `시·분 지정` 이면 앰버(`--amber`·`--amber-bg`),
+       `시간대` 면 스카이(`--anv`·`--anv-bg`)로 강조한다. 탭을 누르면 해당 패널만 보이고 모달은 닫히지 않는다.
+     · `시·분 지정` 패널: `시 (00~23)` 6×4 그리드(`#tpHourGrid`, 00~23) → `분` 6×2 그리드(`#tpMinGrid`, 00·05·…·55) →
        `HH : MM` 표시 박스(`.tpdisp`, `#tpDisp`, 작은 연필 편집 아이콘으로 1분 직접 입력임을 암시, 투명 오버레이 `#tpInput` 유지) + `적용`(`#tpSet`, 앰버).
        고른 시각은 v1.3.46 과 같이 `HH:MM` 정확 시각(`kind:"exact"`)으로 저장된다.
-     · `대략적 시간대` 패널: 라벨 행(`시각 미정일 때` + `누르면 바로 적용` 칩) → 1행 4열 `#tpRow`
+     · `시간대` 패널: 라벨 행(`시각 미정일 때` + `누르면 바로 적용` 칩) → 1행 4열 `#tpRow`
        `심야(0~6)`·`오전(6~12)`·`오후(12~18)`·`저녁(18~24)` 버튼을 스카이 톤으로, 선택된 시간대는 더 진한 배경·테두리로 강조.
        누르면 v1.3.46 과 같이 곧바로 시간대(`kind:"bucket"`) 적용·모달 닫힘.
-     · 모달을 열 때 `kind === "bucket"` 이면 `대략적 시간대` 탭, 그 외(`exact`·미지정)이면 `정확한 시각` 탭이 기본이다.
+     · 모달을 열 때 `kind === "bucket"` 이면 `시간대` 탭, 그 외(`exact`·미지정)이면 `시·분 지정` 탭이 기본이다.
        하단 `#tpClear` `시간 미지정으로 되돌리기` 는 두 탭 모두에 노출. 저장 형식·정렬 규칙은 v1.3.43 그대로,
        `data.js`·백엔드(app.py)·동기화(sync_miniapp.py)는 v1.3.46 그대로. -->
 <!-- v1.3.46 (2026-12-22): `시간 선택` 팝업(`#timeModal`)을 A안 — 시간대 위 → 시·분 원탭 그리드 → 하단 `적용` — 으로 개편
@@ -1283,8 +1291,10 @@ body.anvdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .tptab:active{background:var(--btn2)}
 .tptab.on-amber{border-color:var(--amber);background:var(--amber-bg);color:var(--amber);font-weight:800}
 .tptab.on-sky{border-color:var(--anv);background:var(--anv-bg);color:var(--anv);font-weight:800}
-.tppanel[hidden]{display:none}
-.tppanel > .tplb:first-child{margin-top:2px}
+.tppanels{display:grid;grid-template-columns:minmax(0,1fr)}
+.tppanels > .tppanel{grid-area:1 / 1;align-self:start;min-width:0}
+.tppanel[aria-hidden="true"]{visibility:hidden;pointer-events:none}
+.tppanel > .tplb:first-child{margin-top:0}
 .tplb.sky{color:var(--anv)}
 .tplbrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px}
 .tpchip{flex:0 0 auto;padding:2px 7px;border-radius:999px;line-height:1.25;
@@ -1851,10 +1861,11 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       <button class="sclose" id="tpClose" aria-label="닫기"><svg class="ic-x" width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M2.4 2.4 8.6 8.6M8.6 2.4 2.4 8.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
     </div>
     <div class="tptabs" role="tablist" aria-label="시간 선택 방식">
-      <button type="button" class="tptab on-amber" id="tpTabExact" role="tab" aria-selected="true" aria-controls="tpPanelExact" data-tptab="exact">정확한 시각</button>
-      <button type="button" class="tptab" id="tpTabBucket" role="tab" aria-selected="false" aria-controls="tpPanelBucket" data-tptab="bucket">대략적 시간대</button>
+      <button type="button" class="tptab on-amber" id="tpTabExact" role="tab" aria-selected="true" aria-controls="tpPanelExact" data-tptab="exact">시·분 지정</button>
+      <button type="button" class="tptab" id="tpTabBucket" role="tab" aria-selected="false" aria-controls="tpPanelBucket" data-tptab="bucket">시간대</button>
     </div>
-    <div class="tppanel" id="tpPanelExact" role="tabpanel" aria-labelledby="tpTabExact">
+    <div class="tppanels">
+    <div class="tppanel" id="tpPanelExact" role="tabpanel" aria-labelledby="tpTabExact" aria-hidden="false">
       <div class="tplb">시 (00~23)</div>
       <div class="tpgrid" id="tpHourGrid" role="group" aria-label="시">
         <button type="button" class="tpcell" data-hour="00">00</button><button type="button" class="tpcell" data-hour="01">01</button><button type="button" class="tpcell" data-hour="02">02</button><button type="button" class="tpcell" data-hour="03">03</button><button type="button" class="tpcell" data-hour="04">04</button><button type="button" class="tpcell" data-hour="05">05</button>
@@ -1876,7 +1887,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
         <button type="button" class="tpset" id="tpSet">적용</button>
       </div>
     </div>
-    <div class="tppanel" id="tpPanelBucket" role="tabpanel" aria-labelledby="tpTabBucket" hidden>
+    <div class="tppanel" id="tpPanelBucket" role="tabpanel" aria-labelledby="tpTabBucket" aria-hidden="true" inert>
       <div class="tplbrow">
         <div class="tplb sky">시각 미정일 때</div>
         <div class="tpchip">누르면 바로 적용</div>
@@ -1887,6 +1898,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
         <button type="button" class="tpopt" data-tp="오후"><b>오후</b><span>12~18</span></button>
         <button type="button" class="tpopt" data-tp="저녁"><b>저녁</b><span>18~24</span></button>
       </div>
+    </div>
     </div>
     <button type="button" class="tpclear" id="tpClear">시간 미지정으로 되돌리기</button>
   </div>
@@ -1962,7 +1974,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.3.47";
+  var APP_VER = "v1.3.48";
   /* v1.3.32: 나만의 기념일 · 생일 — localStorage `anniv_<id>` 한 항목에 하나.
      적용 연도(years)는 `일괄 적용`으로 더한 해만 담는다.
      v1.3.36: 50개 상한을 없앴다 — 개수 제한 없이 등록할 수 있다. */
@@ -4509,8 +4521,14 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       bs[i].setAttribute("aria-selected", on ? "true" : "false");
     }
     var pe = document.getElementById("tpPanelExact"), pb = document.getElementById("tpPanelBucket");
-    if (pe) pe.hidden = (tpTab !== "exact");
-    if (pb) pb.hidden = (tpTab !== "bucket");
+    if (pe){
+      pe.setAttribute("aria-hidden", tpTab === "exact" ? "false" : "true");
+      if (tpTab === "exact") pe.removeAttribute("inert"); else pe.setAttribute("inert", "");
+    }
+    if (pb){
+      pb.setAttribute("aria-hidden", tpTab === "bucket" ? "false" : "true");
+      if (tpTab === "bucket") pb.removeAttribute("inert"); else pb.setAttribute("inert", "");
+    }
   }
   function tpPad2(n){ return (n < 10 ? "0" : "") + n; }
   function tpRender(){
