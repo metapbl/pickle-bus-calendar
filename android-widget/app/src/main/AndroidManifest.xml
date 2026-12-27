@@ -5,6 +5,9 @@
     <!-- 재부팅해도 자정 갱신 알람을 다시 걸기 위해 필요(권한은 일반 등급, 개인정보 접근 없음). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- 절전 예외 허용 창을 띄우기 위해 필요(v1.2.5) — 절전 대상이면 15분 새로고침이 밀린다. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_launcher"

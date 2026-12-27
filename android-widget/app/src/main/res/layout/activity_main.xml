@@ -107,6 +107,25 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- v1.2.5: 자동 새로고침 상태. 절전 예외가 허용되면 버튼을 감춘다. -->
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/SectionTitle"
+                android:text="@string/section_auto_refresh" />
+
+            <TextView
+                android:id="@+id/batteryState"
+                style="@style/Hint" />
+
+            <Button
+                android:id="@+id/btnBattery"
+                style="@style/GhostButton"
+                android:layout_marginTop="10dp"
+                android:text="@string/battery_allow"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/btnRefresh"
             android:layout_width="match_parent"

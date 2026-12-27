@@ -29,8 +29,8 @@ android {
         applicationId = "io.github.metapbl.shiftwidget"
         minSdk = 26
         targetSdk = 34
-        versionCode = 25
-        versionName = "1.2.4"
+        versionCode = 26
+        versionName = "1.2.5"
     }
 
     signingConfigs {
@@ -74,4 +74,6 @@ if (hasFixedSigning) {
 }
 
 dependencies {
+    // 위젯 자동 새로고침(v1.2.5). 2.10 부터는 compileSdk 35 가 필요하다.
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

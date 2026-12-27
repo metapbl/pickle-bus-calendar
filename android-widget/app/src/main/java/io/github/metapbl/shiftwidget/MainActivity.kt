@@ -1,11 +1,16 @@
 package io.github.metapbl.shiftwidget
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.DatePickerDialog
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
@@ -49,8 +54,11 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), REQUEST_CALENDAR)
         }
 
+        findViewById<Button>(R.id.btnBattery).setOnClickListener { askBatteryExemption() }
+
         // 위젯이 이미 있다면 자정 갱신 알람이 걸려 있도록 앱을 열 때마다 확인한다.
         MidnightScheduler.schedule(this)
+        RefreshWorker.schedule(this)
         render()
     }
 
@@ -79,6 +87,26 @@ class MainActivity : Activity() {
         renderCalendars(hasPermission)
         renderHire()
         renderLeave(hasPermission)
+        renderBattery()
+    }
+
+    /** 절전 예외 상태(v1.2.5) — 허용 창에서 돌아오면 [onResume] 이 다시 읽는다. */
+    private fun renderBattery() {
+        val exempt = getSystemService(PowerManager::class.java)
+            .isIgnoringBatteryOptimizations(packageName)
+        findViewById<TextView>(R.id.batteryState)
+            .setText(if (exempt) R.string.battery_ok else R.string.battery_needed)
+        findViewById<Button>(R.id.btnBattery).visibility = if (exempt) View.GONE else View.VISIBLE
+    }
+
+    @SuppressLint("BatteryLife") // 스토어에 올리지 않고 직접 설치하는 앱이다.
+    private fun askBatteryExemption() {
+        startActivity(
+            Intent(
+                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:$packageName")
+            )
+        )
     }
 
     private fun renderCalendars(hasPermission: Boolean) {

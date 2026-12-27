@@ -27,6 +27,12 @@
     <string name="leave_no_hire">입사일을 설정하면 잔여 연차가 계산됩니다.</string>
     <string name="leave_no_permission">캘린더 권한을 허용하면 사용한 연차까지 계산됩니다.</string>
 
+    <!-- v1.2.5 — 자동 새로고침 · 절전 예외 -->
+    <string name="section_auto_refresh">자동 새로고침</string>
+    <string name="battery_ok">✓ 15분마다, 그리고 캘린더가 바뀌면 바로 새로고침합니다.</string>
+    <string name="battery_needed">지금은 배터리 절전 때문에 15분 새로고침이 늦어지거나 건너뛸 수 있습니다. 아래에서 절전 예외를 허용해 주세요.</string>
+    <string name="battery_allow">절전 예외 허용</string>
+
     <string name="refresh_widget">위젯 새로고침</string>
     <string name="refreshed">위젯을 새로고침했습니다.</string>
     <string name="refresh">새로고침</string>

@@ -16,6 +16,8 @@ class ShiftWidgetProvider : AppWidgetProvider() {
         WidgetUpdater.updateAll(context)
         // 자정 알람은 위젯이 하나라도 있을 때만 의미가 있다.
         MidnightScheduler.schedule(context)
+        // 15분·캘린더 변경 작업의 예약이 사라졌으면 여기서 되살린다(v1.2.5).
+        RefreshWorker.schedule(context)
     }
 
     /**
@@ -38,10 +40,11 @@ class ShiftWidgetProvider : AppWidgetProvider() {
         MidnightScheduler.schedule(context)
     }
 
-    /** 마지막 위젯이 홈 화면에서 사라질 때 — 자정 알람을 걷어 낸다. */
+    /** 마지막 위젯이 홈 화면에서 사라질 때 — 자정 알람과 자동 새로고침 작업을 걷어 낸다. */
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
         MidnightScheduler.cancel(context)
+        RefreshWorker.cancel(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -67,6 +70,7 @@ class ShiftWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_BOOT_COMPLETED -> {
                 WidgetUpdater.updateAll(context)
                 MidnightScheduler.schedule(context)
+                RefreshWorker.schedule(context)
             }
             else -> Unit
         }

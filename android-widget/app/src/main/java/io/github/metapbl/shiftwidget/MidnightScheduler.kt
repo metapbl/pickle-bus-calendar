@@ -39,7 +39,7 @@ object MidnightScheduler {
                 // 정확한 알람 권한 없이 잠든 기기에서도 깨우는 알람.
                 manager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pendingIntent(context, i))
             } catch (e: Exception) {
-                // 알람을 걸지 못해도 위젯 자체는 30분 주기로 계속 갱신된다.
+                // 알람을 걸지 못해도 위젯 자체는 15분 주기로 계속 갱신된다.
             }
         }
     }

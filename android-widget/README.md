@@ -63,11 +63,11 @@
     `partiallyUpdateAppWidget`)은 **모두 걷어 냈습니다** — 오늘이 0번이면 보정할 것이 없고, 삼성 One UI 런처가 어떤 타이밍에 목록을 열어도 결과가 같습니다.
   - `↻` 새로고침은 **확실히 0번(오늘)에서 새로 시작**합니다 — 목록 인텐트의 data URI 에 `refreshNonce` 를 붙여(`shiftwidget://list/{위젯 id}/{행 높이}/{nonce}`),
     런처가 기존 어댑터의 스크롤 위치를 물려받지 않고 새 공장(`RemoteViewsFactory`)을 만들게 합니다.
-    30분 주기·자정·날짜 변경 갱신에서는 nonce 를 올리지 않아 **목록이 다시 만들어지지 않습니다**(불필요한 깜빡임 없음)
+    15분 주기·캘린더 변경·자정 갱신에서는 nonce 를 올리지 않아 **목록이 다시 만들어지지 않습니다**(불필요한 깜빡임 없음)
 - 푸터(목록 아래 한 줄, 고정) — 마지막 갱신 시각 `{HH:mm} 기준`(`9.5sp`, `@color/footer_time`) · `↻`(아이콘 `16dp`·터치 영역 `26dp`, 누르면 `650ms` 동안 돌며 새로고침 후 오늘 위치로) · `⚙️`(아이콘 `16dp`·터치 영역 `26dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
 - 날짜 색: 일요일·공휴일 `@color/date_sun`(다크 `#FF6B78` / 라이트 `#DC2626`), 토요일 `@color/date_sat`(다크 `#4D8EFF` / 라이트 `#2563EB`), 평일 `@color/date_text`
 - 오늘 행: **둥근 바탕 하나로 강조**(v1.1.6) — 다크는 `#2E448AFF`(rgba(68,138,255,0.18)), 라이트는 `#DCFCE7`, 모서리 `8dp`(`@drawable/bg_row_today`). **테두리·왼쪽 강조선·그림자는 없음**
-- 갱신: `updatePeriodMillis` 30분 + **자정 알람**(`00:00:05`·`00:01:15`, `setAndAllowWhileIdle` — 정확한 알람 권한 불필요) + 날짜 변경(`DATE_CHANGED`) · 시간/시간대 변경 · 재부팅 · 캘린더 변경(`PROVIDER_CHANGED`) · 위젯 크기 변경(`onAppWidgetOptionsChanged`) · 라이트/다크 전환(`CONFIGURATION_CHANGED`) · `↻` 수동
+- 갱신: **WorkManager 15분 주기 + 캘린더 변경 감지**(`RefreshWorker`, v1.2.5) + `updatePeriodMillis` 30분(예약이 사라졌을 때 되살리는 안전망) + **자정 알람**(`00:00:05`·`00:01:15`, `setAndAllowWhileIdle` — 정확한 알람 권한 불필요) + 날짜 변경(`DATE_CHANGED`) · 시간/시간대 변경 · 재부팅 · 위젯 크기 변경(`onAppWidgetOptionsChanged`) · 라이트/다크 전환(`CONFIGURATION_CHANGED`) · `↻` 수동
 
 ## 캘린더를 읽는 규칙
 
@@ -147,6 +147,12 @@ APK는 스토어 배포용이 아닙니다. 워크플로에 **고정 서명 Secr
 (좌우 여백 `11dp→8dp`, 날짜칸 `56dp→54dp`, 막대 앞뒤 여백 `4+6dp→3+4dp` → 근무명 칸이 `46.5dp→57.5dp`로 넓어져
 4글자와 `10.1(토)`가 30% 이상 여유를 두고 들어갑니다). 상단 아이콘은 푸터로 내려
 `잔여 연차`를 우측 정렬했고, 푸터에 마지막 갱신 시각과 `↻`·`⚙️`를 두었습니다. 자정 전환 알람도 추가했습니다.
+
+**v1.2.5** — **자동 새로고침을 WorkManager 방식으로 바꿨습니다(MyWeather·MyTicker 와 같은 방식).**
+- **15분마다** 다시 그립니다. 전에는 시스템의 `updatePeriodMillis` 30분에만 기댔습니다. 이제 30분 주기는 15분 예약이 사라졌을 때 되살리는 안전망입니다.
+- **캘린더가 바뀌면 바로** 다시 그립니다 — `CalendarContract` 의 변경을 감시하고, 변경이 3초 잠잠해지면(늦어도 30초 안에) 한 번 읽습니다.
+- 설정 화면에 **`자동 새로고침`** 카드를 넣었습니다. 배터리 절전 대상이면 `절전 예외 허용` 버튼이 보입니다.
+- 위젯을 모두 지우면 두 작업도 멈춥니다. 네트워크는 쓰지 않습니다.
 
 **v1.2.4** — **개인기념일(`[기념일] …`)을 2행 맨 앞에 슬레이트 스카이로, 공휴일의 `대체공휴일` 을 `(대체)` 로.**
 
@@ -356,20 +362,23 @@ gradle assembleDebug          # Android SDK + JDK 17 필요
 - **라이트/다크 자동 전환**은 `@color` 리소스를 런처가 다시 읽어 반영합니다. 일부 런처는 테마가 바뀌어도 위젯을 곧바로 다시 그리지 않을 수 있어,
   `CONFIGURATION_CHANGED` 를 받으면 다시 그리도록 해 두었습니다(안드로이드 8+ 는 이 방송을 매니페스트 리시버로 보내지 않을 수 있습니다).
 - 캘린더 변경 알림(`PROVIDER_CHANGED`)은 안드로이드 버전에 따라 앱에 전달되지 않을 수 있습니다.
-  그래서 30분 주기 갱신과 `↻` 수동 새로고침을 함께 둡니다.
+  그래서 v1.2.5 부터는 `RefreshWorker` 가 캘린더 변경을 직접 감시합니다.
+- **15분 주기도 정확한 시계는 아닙니다.** 안드로이드가 몇 분 늦출 수 있고, 절전 예외를 허용하지 않으면 더 밀립니다.
+  휴대폰이 구글 캘린더를 동기화하기 전에는 새로고침해도 새 일정이 보이지 않습니다.
 - **세로 `2칸`(가장 낮은 크기)은 3행**까지 보입니다(v1.2.2). 카드가 `47dp` 로 두꺼워지는 대신 목록 영역을 꼭 채우므로,
   마지막 행이 잘리거나 반쯤 걸리지 않습니다.
 - 보이는 행 수와 카드 높이는 **위젯 높이로만** 정해집니다(`2칸` 3행 47dp · `3칸` 6행 41dp · `4칸` 9행 39dp · `7칸` 19행 36dp).
   2×3 에서 행 수는 `목록 영역 255~258dp` 경계에 걸려 있어, 런처가 알려 주는 높이가 몇 dp 다르면 `6행` 또는 `7행` 이 됩니다(어느 쪽이든 잘리지 않습니다).
   목록은 61일(오늘 ~ 60일 후)이라 7칸에서도 42일가량이 남아 위아래로 넘겨 봅니다.
 - 자정 알람은 `setAndAllowWhileIdle`이라 초 단위 정밀도를 보장하지 않고, 기기가 절전 중이면 몇 분 늦을 수 있습니다.
-  그래도 하루가 바뀌는 즉시 다시 그려지고, 30분 주기 갱신이 뒤를 받칩니다.
+  그래도 하루가 바뀌는 즉시 다시 그려지고, 15분 주기 갱신이 뒤를 받칩니다.
 
 ## 파일
 
 | 경로 | 내용 |
 |---|---|
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetProvider.kt` | 위젯 리시버(갱신·새로고침·자정) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/RefreshWorker.kt` | 15분 주기·캘린더 변경 자동 새로고침 (v1.2.5) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), 목록 영역을 행 수로 **균등 분할**한 카드 높이(소수점 그대로), `setScrollPosition(0)`, `↻` nonce, 연차 요약 (v1.2.3) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetService.kt` | 61일 목록 `RemoteViewsService`·`RemoteViewsFactory` — `onDataSetChanged()` 는 읽기만 (v1.2.1) |
