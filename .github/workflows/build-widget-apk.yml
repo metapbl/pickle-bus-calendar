@@ -103,8 +103,9 @@ jobs:
             exit 0
           fi
           "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee "$RUNNER_TEMP/certs.txt"
-          APK_SHA="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1)"
-          SIGNER_DN="$(sed -n 's/^Signer #1 certificate DN: //p' "$RUNNER_TEMP/certs.txt" | head -1)"
+          # build-tools 버전에 따라 "Signer #1 certificate …" 또는 "V2 Signer: certificate …" 로 나온다.
+          APK_SHA="$(sed -n 's/^.*Signer.* certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1)"
+          SIGNER_DN="$(sed -n 's/^.*Signer.* certificate DN: //p' "$RUNNER_TEMP/certs.txt" | head -1)"
           echo "cert=$APK_SHA" >> "$GITHUB_OUTPUT"
           if [ "${{ steps.keystore.outputs.used }}" = "true" ]; then
             echo "APK 서명자: $SIGNER_DN"
@@ -112,11 +113,15 @@ jobs:
               | sed -n 's/^[[:space:]]*SHA-\{0,1\}256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
             echo "키스토어 인증서 SHA-256: ${KS_SHA:-확인 못 함}"
             echo "APK 서명 인증서 SHA-256: ${APK_SHA:-확인 못 함}"
+            if [ -z "$KS_SHA" ] || [ -z "$APK_SHA" ]; then
+              echo "::error::서명 인증서 지문을 읽지 못해 고정 키 서명을 확인할 수 없습니다. apksigner·keytool 출력 형식을 확인해 주세요."
+              exit 1
+            fi
             if printf '%s' "$SIGNER_DN" | grep -qi 'CN=Android Debug'; then
               echo "::error::APK 가 등록하신 고정 키스토어로 서명되지 않았습니다(기본 debug 키로 빌드됨). 이대로 배포하면 다음 버전부터 덮어쓰기 업데이트가 깨지므로 배포를 중단합니다."
               exit 1
             fi
-            if [ -n "$KS_SHA" ] && [ -n "$APK_SHA" ] && [ "$KS_SHA" != "$APK_SHA" ]; then
+            if [ "$KS_SHA" != "$APK_SHA" ]; then
               echo "::error::APK 가 등록하신 고정 키스토어로 서명되지 않았습니다(기본 debug 키로 빌드됨). 이대로 배포하면 다음 버전부터 덮어쓰기 업데이트가 깨지므로 배포를 중단합니다."
               exit 1
             fi
