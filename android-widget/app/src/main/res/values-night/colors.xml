@@ -14,7 +14,8 @@
     <color name="button_text">#0B1220</color>
 
     <!-- 위젯 -->
-    <color name="widget_card">#14181D</color>
+    <!-- v1.2.6: #14181D → #1E1E1E. 같은 투명도에서 MyWeather·MyTicker 와 같은 색이 되게 맞춘다. -->
+    <color name="widget_card">#1E1E1E</color>
     <color name="widget_stroke">#14FFFFFF</color>
     <color name="divider">#0EFFFFFF</color>
     <color name="icon">#B3E9EEF4</color>

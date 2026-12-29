@@ -107,6 +107,38 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- v1.2.6: 위젯 배경 투명도 0~100%, 10% 단위. MyWeather·MyTicker 와 같은 기준. -->
+        <LinearLayout style="@style/Card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/section_transparency" />
+
+                <TextView
+                    android:id="@+id/transparencyValue"
+                    style="@style/SectionTitle"
+                    android:layout_width="wrap_content" />
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/transparencyBar"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:contentDescription="@string/section_transparency"
+                android:max="10" />
+
+            <TextView
+                style="@style/Hint"
+                android:text="@string/transparency_hint" />
+        </LinearLayout>
+
         <!-- v1.2.5: 자동 새로고침 상태. 절전 예외가 허용되면 버튼을 감춘다. -->
         <LinearLayout style="@style/Card">
 

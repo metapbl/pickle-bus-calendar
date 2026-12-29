@@ -15,6 +15,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import java.time.LocalDate
@@ -56,6 +57,17 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.btnBattery).setOnClickListener { askBatteryExemption() }
 
+        findViewById<SeekBar>(R.id.transparencyBar).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, step: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                ShiftConfig.setTransparency(this@MainActivity, step * 10)
+                renderTransparency()
+                WidgetUpdater.updateAll(this@MainActivity)
+            }
+            override fun onStartTrackingTouch(bar: SeekBar) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar) = Unit
+        })
+
         // 위젯이 이미 있다면 자정 갱신 알람이 걸려 있도록 앱을 열 때마다 확인한다.
         MidnightScheduler.schedule(this)
         RefreshWorker.schedule(this)
@@ -87,7 +99,15 @@ class MainActivity : Activity() {
         renderCalendars(hasPermission)
         renderHire()
         renderLeave(hasPermission)
+        renderTransparency()
         renderBattery()
+    }
+
+    /** 위젯 배경 투명도(v1.2.6) — 막대 한 칸이 10% 다. */
+    private fun renderTransparency() {
+        val percent = ShiftConfig.transparency(this)
+        findViewById<TextView>(R.id.transparencyValue).text = getString(R.string.transparency_value, percent)
+        findViewById<SeekBar>(R.id.transparencyBar).progress = percent / 10
     }
 
     /** 절전 예외 상태(v1.2.5) — 허용 창에서 돌아오면 [onResume] 이 다시 읽는다. */

@@ -22,6 +22,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 data class LeaveSummary(
     val hire: LocalDate,
@@ -152,6 +153,9 @@ object WidgetUpdater {
         val views = RemoteViews(context.packageName, R.layout.widget_shift)
         val hasPermission = CalendarRepo.hasPermission(context)
         val hire = ShiftConfig.hireDate(context)
+
+        // v1.2.6 — 배경만 투명해지고 글씨와 오늘 행은 그대로다.
+        views.setInt(R.id.widgetBg, "setImageAlpha", ((1 - ShiftConfig.transparency(context) / 100f) * 255).roundToInt())
 
         // v1.1.5 — 머리말은 달 대신 고정 제목 `근무표`. 달은 목록 1번(오늘 `12.13(일)`)과 1일 행이 보여 준다.
         views.setTextViewText(R.id.hdrMonth, context.getString(R.string.widget_title))

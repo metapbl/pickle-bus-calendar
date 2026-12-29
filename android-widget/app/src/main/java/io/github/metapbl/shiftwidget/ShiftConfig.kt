@@ -12,6 +12,7 @@ object ShiftConfig {
     private const val PREFS = "shift_widget_settings"
     private const val KEY_CALENDARS = "calendar_ids"
     private const val KEY_HIRE = "hire_date"
+    private const val KEY_TRANSPARENCY = "widget_transparency"
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -41,5 +42,13 @@ object ShiftConfig {
         val editor = prefs(context).edit()
         if (date == null) editor.remove(KEY_HIRE) else editor.putString(KEY_HIRE, date.toString())
         editor.apply()
+    }
+
+    /** 위젯 배경 투명도 %, 0~100의 10 단위(v1.2.6) — MyWeather·MyTicker 와 같은 기준. */
+    fun transparency(context: Context): Int =
+        prefs(context).getInt(KEY_TRANSPARENCY, 0).takeIf { it in 0..100 step 10 } ?: 0
+
+    fun setTransparency(context: Context, percent: Int) {
+        prefs(context).edit().putInt(KEY_TRANSPARENCY, percent).apply()
     }
 }
