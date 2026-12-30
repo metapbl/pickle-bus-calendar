@@ -1,0 +1,84 @@
+// 미니앱의 저장, 검색, 연차, 복원 동작을 화면을 누르는 것처럼 확인한다. 자료는 모두 가상이다.
+const test = require("node:test");
+const assert = require("node:assert");
+const { open } = require("./harness.js");
+
+const TODAY = "2026-12-30";
+const opts = { today: TODAY };
+const payload = { workStart: "2026-12-29", workEnd: "2026-12-31", workDays: 3, workCodes: ["오전", "연차휴가"], workSeq: "BAB",
+  memos: { "2026-12-31": "점심 약속" }, memoCount: 1 };
+
+/** 오늘의 날짜 상세를 열어 근무와 메모를 고치고 저장을 누른다. */
+function edit(page, { work, memo } = {}) {
+  page.fire("fcard", "click", { "data-openfocus": "1" });
+  if (work) page.fire("workChips", "click", { "data-w": work });
+  if (memo) page.fire("memoList", "input", { "data-min": "0" }, { value: memo });
+  page.fire("shSave", "click");
+}
+function search(page, q) {
+  page.fire("q", "input");
+  page.el("q").value = q;
+  page.fire("q", "input");
+  return page.el("results").innerHTML;
+}
+const sheetOpen = (page) => page.el("sheet").classList.contains("on");
+
+test("날짜 상세에서 저장한 근무와 메모가 새로고침 뒤에도 남는다", async () => {
+  const store = new Map();
+  const page = await open(store, null, opts);
+  page.doRestore({ payload });
+  edit(page, { work: "오후", memo: "저녁 운동" });
+  assert.strictEqual(page.el("toast").textContent, "저장했습니다");
+  assert.strictEqual(sheetOpen(page), false);
+
+  const again = await open(store, null, opts);
+  assert.strictEqual(again.day(TODAY).work, "오후");
+  assert.strictEqual(again.day(TODAY).memo, "저녁 운동");
+});
+
+test("원래대로를 누르면 원래 기록으로 돌아간다", async () => {
+  const store = new Map();
+  const page = await open(store, null, opts);
+  page.doRestore({ payload });
+  edit(page, { work: "오후" });
+  page.fire("fcard", "click", { "data-openfocus": "1" });
+  page.fire("shRevert", "click");
+  assert.strictEqual(page.day(TODAY).work, "오전");
+  assert.strictEqual(store.has("override_" + TODAY), false);
+});
+
+test("저장한 메모를 검색한다. 꺾쇠가 든 메모는 글자 그대로 나온다", async () => {
+  const page = await open(new Map(), null, opts);
+  edit(page, { memo: "</script><b>x" });
+  const found = search(page, "script");
+  assert.match(found, new RegExp(TODAY));
+  assert.doesNotMatch(found, /<b>x/);
+  assert.match(search(page, "없는말"), /empty/);
+});
+
+test("입사일 기준 연차: 근속 1년 이상의 부여, 사용, 예정, 잔여", async () => {
+  const store = new Map([["hireDate", "2020-07-01"]]);
+  const page = await open(store, null, opts);
+  page.doRestore({ payload });
+  const now = page.leaveInfo(page.periodYearFor(TODAY));
+  assert.deepStrictEqual(
+    [now.range.start, now.range.end, now.total, now.used.length, now.pend.length, now.left, now.step],
+    ["2026-07-01", "2027-06-30", 17, 1, 1, 15, 3]);
+  assert.deepStrictEqual([2021, 2022, 2023, 2040, 2041, 2050].map((y) => page.totalLeave(y)), [15, 15, 16, 24, 25, 25]);
+});
+
+test("입사일이 없으면 부여 0일이고 기간은 그해 전체다", async () => {
+  const page = await open(new Map(), null, opts);
+  const info = page.leaveInfo(page.periodYearFor(TODAY));
+  assert.deepStrictEqual([info.range.start, info.range.end, info.total], ["2026-01-01", "2026-12-31", 0]);
+});
+
+test(".zip이 아닌 파일을 복원하면 이유를 알리고 자료를 그대로 둔다", async () => {
+  const page = await open(new Map(), null, opts);
+  page.doRestore({ payload });
+  page.importZip(new File(["zip 이 아닌 글자를 스물두 바이트 넘게 적는다"], "a.txt"));
+  await new Promise((r) => setTimeout(r, 50));
+  assert.strictEqual(page.el("restoreTitle").textContent, "복원하지 못했습니다");
+  assert.match(page.el("restoreSub").textContent, /\.zip/);
+  assert.strictEqual(page.day(TODAY).work, "오전");
+});
