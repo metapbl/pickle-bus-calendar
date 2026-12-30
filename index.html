@@ -1138,43 +1138,38 @@ body.anvdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .anvm{position:fixed;inset:0;z-index:56;display:none;background:rgba(0,0,0,.5);
   padding:18px;align-items:center;justify-content:center}
 .anvm.on{display:flex}
-.anvmbox{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
-  padding:14px;box-shadow:var(--shadow);max-height:88vh;overflow-y:auto}
+.anvmbox{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line);
+  box-shadow:var(--shadow);max-height:88vh;overflow-y:auto}
 .anvmhd{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.anvmhd b{font-size:13px;font-weight:800;letter-spacing:-.4px}
+.anvmhd b{letter-spacing:-.4px}
 .anvin{width:100%;padding:0 10px;border:1px solid var(--line);
   letter-spacing:-.4px;color:var(--text);-webkit-appearance:none;appearance:none}
-.anvin::placeholder{color:var(--dim);font-weight:600}
+.anvin::placeholder{color:var(--dim);}
 /* v1.3.36 A안: 날짜 칸 바로 아래 우측 정렬 — 바깥 테두리·배경 박스를 없애고 작은 체크박스(.bx)와 글자만.
    실제 input 은 상자 위에 겹쳐 두어 라벨 어디를 눌러도 토글되고, 터치 영역은 높이 30px 로 넉넉히 남긴다. */
 .anvcbrow{display:flex;align-items:center;justify-content:flex-end;gap:18px;margin-top:6px;margin-bottom:-4px}
-.anvcb{position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 7px;border:0;background:none;
-  border-radius:8px;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:-.3px;line-height:1;cursor:pointer;
+.anvcb{position:relative;display:flex;align-items:center;gap:6px;padding:0 7px;border:0;background:none;
+  border-radius:8px;letter-spacing:-.3px;line-height:1;cursor:pointer;
   -webkit-tap-highlight-color:transparent}
 .anvcb:active{background:var(--btn)}
 .anvcb input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.anvcb .bx{flex:0 0 auto;position:relative;width:15px;height:15px;border-radius:4px;border:1.5px solid var(--line2);
+.anvcb .bx{flex:0 0 auto;position:relative;border-radius:4px;border:1.5px solid var(--line2);
   background:var(--panel)}
-.anvcb.on{color:var(--anv)}
-.anvcb.on .bx{border-color:var(--anv);background:var(--anv)}
-.anvcb.on .bx::after{content:"";position:absolute;left:3.4px;top:1px;width:4.6px;height:8.4px;
+.anvcb.on .bx::after{content:"";position:absolute;width:4.6px;height:8.4px;
   border-right:1.6px solid var(--anv-ink);border-bottom:1.6px solid var(--anv-ink);transform:rotate(42deg)}
-.anvcb.off{opacity:.42}
 .anvpick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .anvpick select{border:1px solid var(--line);color:var(--text);
   font-family:var(--mono);letter-spacing:-.4px;padding:0 8px;
   -webkit-appearance:none;appearance:none;text-align:center}
-.anvmsg{margin:11px 0 0;font-size:10.5px;line-height:1.5;color:var(--sun);letter-spacing:-.2px;word-break:keep-all;
+.anvmsg{margin:11px 0 0;line-height:1.5;color:var(--sun);letter-spacing:-.2px;word-break:keep-all;
   font-weight:600}
 .anvmsg.err{color:var(--sun)}
-.anvdel{font-size:12px;line-height:1.6;color:var(--muted);letter-spacing:-.3px;padding:6px 0 2px}
+.anvdel{line-height:1.6;color:var(--muted);letter-spacing:-.3px;padding:6px 0 2px}
 .anvdel b{color:var(--text);font-weight:800}
-.anvmbox .sact .primary.danger{background:var(--sun);color:#1A0A0C}
 
 /* ---------- v1.3.34 일일 팝업(상세 시트)의 기념일 칸 ---------- */
-.anvbx{padding:4px 9px 8px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.anvbx{padding:4px 9px 8px;border:1px solid var(--line);}
 /* v1.3.37: `.anvbxhd`(기념일 칸 위 따로 한 줄)를 없애고, 라벨 줄(`.field .lb`) 오른쪽에 `+ 기념일 추가` 를 둔다. */
-.field .lb .anvadd{height:24px;padding:0 8px;font-size:10.5px;border-color:var(--anv);background:var(--anv-bg);color:var(--anv)}
 .anvbx .anvsrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line2);min-width:0}
 .anvbx .anvsrow:first-of-type{border-top:0;padding-top:5px}
 .anvsL{flex:1 1 auto;min-width:0}
@@ -1186,54 +1181,51 @@ body.anvdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .anvsSub i{font-style:normal;color:var(--dim);margin:0 4px}
 .anvsSub b{color:var(--anv);font-weight:700}
 .anvsSub span{color:var(--dim)}
-.anvempty{padding:6px 0 4px;font-size:11.5px;font-weight:600;color:var(--dim);letter-spacing:-.3px}
-.anvhint{margin:7px 0 0;font-size:9.5px;line-height:1.45;color:var(--dim);letter-spacing:-.2px;word-break:keep-all}
+.anvempty{padding:6px 0 4px;color:var(--dim);letter-spacing:-.3px}
+.anvhint{margin:7px 0 0;line-height:1.45;color:var(--dim);letter-spacing:-.2px;word-break:keep-all}
 
 /* ---------- sheet ---------- */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;
   transition:opacity .18s ease;z-index:40}
 .scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:90vh;overflow-y:auto;
-  -webkit-overflow-scrolling:touch;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;
+  -webkit-overflow-scrolling:touch;background:var(--panel);border-top:1px solid var(--line);
   transform:translateY(101%);transition:transform .22s cubic-bezier(.2,.8,.2,1);
-  padding:8px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px rgba(0,0,0,.45)}
+  padding:8px 16px calc(18px + env(safe-area-inset-bottom));}
 .sheet.on{transform:translateY(0)}
 .grab{width:36px;height:4px;border-radius:3px;background:var(--line);margin:2px auto 10px}
-.shead{display:flex;align-items:flex-start;gap:10px}
+.shead{display:flex;gap:10px}
 .shead .sd{flex:1;min-width:0}
 .shead .sd b{font-family:var(--mono);font-size:16px;letter-spacing:-.7px}
-.shead .sd .wk{font-size:11px;color:var(--muted);margin-left:6px}
-.shead .sd .hl{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--amber);
-  background:var(--amber-bg);padding:1px 7px;border-radius:6px;margin-top:5px}
+.shead .sd .hl{display:inline-flex;align-items:center;gap:4px;color:var(--amber);
+  background:var(--amber-bg);padding:1px 7px;margin-top:5px}
 /* v1.3.31: 시트 머리 — 공휴일 칩(빨강)과 기념일·절기 칩(노랑)을 나란히 */
 #shHoli{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .shead .sd .hl.hol{color:var(--sun);background:var(--sun-bg)}
 .sclose{
   display:flex;align-items:center;justify-content:center;color:var(--muted);flex:0 0 auto;font-size:14px}
 .field{margin-top:14px}
-.field .lb{font-size:10.5px;color:var(--dim);font-weight:700;letter-spacing:.3px;margin-bottom:6px;
+.field .lb{margin-bottom:6px;
   display:flex;align-items:center;justify-content:space-between}
-.field .lb em{font-style:normal;font-size:10px;color:var(--dim);font-weight:500}
+.field .lb em{font-style:normal;color:var(--dim);font-weight:500}
 .wchips{display:flex;flex-wrap:wrap;gap:5px}
-.wchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;
-  font-size:11px;font-weight:600;color:var(--muted);background:var(--panel2);letter-spacing:-.3px}
+.wchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);
+  letter-spacing:-.3px}
 .wchip i{width:7px;height:7px;border-radius:2px;display:block;background:var(--c)}
 .wchip.on{background:var(--sw-bg);border-color:var(--sw-c);color:var(--sw-fg)}
-.wchip.off{opacity:.85}
 .field textarea{width:100%;min-height:76px;resize:vertical;background:var(--panel2);border:1px solid var(--line);
   border-radius:9px;padding:9px 10px;font-size:12.5px;line-height:1.5}
 /* ---------- v1.3.43 일정 및 메모 · 시간 선택 ---------- */
-.field .lb .madd{border-color:var(--amber);background:var(--amber-bg);color:var(--amber)}
 .mlist{display:flex;flex-direction:column;gap:6px}
-.mrow{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 8px;background:var(--panel2);
-  border:1px solid var(--line);border-radius:11px;min-width:0}
-.mtagwrap{flex:0 0 66px;width:66px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;
-  border:1px solid var(--line);background:var(--panel);color:var(--muted);min-width:0;overflow:hidden;
+.mrow{display:flex;align-items:center;gap:8px;
+  border:1px solid var(--line);min-width:0}
+.mtagwrap{flex:0 0 66px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);min-width:0;overflow:hidden;
   transition:background .12s,border-color .12s,color .12s}
-.mtagwrap.bucket{border-color:var(--anv-bg);background:var(--anv-bg);color:var(--anv)}
-.mtagwrap.exact{border-color:var(--amber-bg);background:var(--amber-bg);color:var(--amber)}
+.mtagwrap.bucket{color:var(--anv)}
+.mtagwrap.exact{color:var(--amber)}
 .mtag{flex:1 1 auto;min-width:0;height:100%;padding:0;border:0;background:none;color:inherit;
-  font-size:11px;font-weight:800;letter-spacing:-.3px;line-height:1;white-space:nowrap;display:flex;
+  letter-spacing:-.3px;line-height:1;white-space:nowrap;display:flex;
   align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
 .mtagwrap.exact .mtag,.mtagwrap.bucket .mtag{padding-left:8px;font-family:var(--mono);letter-spacing:-.4px}
 .mtag:active{opacity:.7}
@@ -1241,105 +1233,94 @@ body.anvdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
   font-size:11px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;
   -webkit-tap-highlight-color:transparent}
 .mtagx:active{opacity:.6}
-.min{flex:1 1 auto;min-width:0;height:34px;padding:0;border:0;background:transparent;color:var(--text);
-  font-size:13px;font-weight:600;letter-spacing:-.3px}
+.min{flex:1 1 auto;min-width:0;padding:0;border:0;background:transparent;color:var(--text);
+  letter-spacing:-.3px}
 .min::placeholder{color:var(--dim);font-weight:500}
-.mdel{flex:0 0 26px;width:26px;height:34px;padding:0;border:0;background:none;color:var(--muted);
+.mdel{flex:0 0 26px;padding:0;border:0;background:none;color:var(--muted);
   font-size:17px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;
   border-radius:8px;-webkit-tap-highlight-color:transparent}
 .mdel:active{background:var(--btn);color:var(--text)}
 .tpm{position:fixed;inset:0;z-index:58;display:none;background:rgba(0,0,0,.5);
   padding:18px;align-items:center;justify-content:center}
 .tpm.on{display:flex}
-.tpmbox{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
-  padding:14px;box-shadow:var(--shadow);max-height:88vh;overflow-y:auto}
-.tplb{margin:12px 0 6px;font-size:10.5px;font-weight:700;color:var(--dim);letter-spacing:.2px}
-.tptabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0 12px;padding:3px;
-  background:var(--panel2);border:1px solid var(--line);border-radius:11px}
-.tptab{display:flex;align-items:center;justify-content:center;height:32px;min-width:0;padding:0;
-  border:1px solid transparent;border-radius:8px;background:transparent;color:var(--dim);
-  font-size:12px;font-weight:700;letter-spacing:-.2px;line-height:1;-webkit-tap-highlight-color:transparent}
+.tpmbox{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--line);
+  box-shadow:var(--shadow);max-height:88vh;overflow-y:auto}
+.tplb{margin:12px 0 6px;}
+.tptabs{display:grid;grid-template-columns:1fr 1fr;
+  background:var(--panel2);border:1px solid var(--line);}
+.tptab{display:flex;align-items:center;justify-content:center;min-width:0;padding:0;
+  letter-spacing:-.2px;line-height:1;-webkit-tap-highlight-color:transparent}
 .tptab:active{background:var(--btn2)}
-.tptab.on-amber{border-color:var(--amber);background:var(--amber-bg);color:var(--amber);font-weight:800}
-.tptab.on-sky{border-color:var(--anv);background:var(--anv-bg);color:var(--anv);font-weight:800}
 .tppanels{display:grid;grid-template-columns:minmax(0,1fr)}
 .tppanels > .tppanel{grid-area:1 / 1;align-self:start;min-width:0}
 #tpPanelBucket{display:flex;flex-direction:column;height:100%;align-self:stretch}
 .tppanel[aria-hidden="true"]{visibility:hidden;pointer-events:none}
 .tppanel > .tplb:first-child{margin-top:0}
-.tplb.sky{color:var(--anv)}
-.tplbrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px}
-.tpchip{flex:0 0 auto;padding:2px 7px;border-radius:999px;line-height:1.25;
-  border:1px solid color-mix(in srgb,var(--anv) 34%,transparent);background:var(--anv-bg);color:var(--anv);
-  font-size:10px;font-weight:700;letter-spacing:-.1px}
+.tplbrow{display:flex;justify-content:space-between;gap:8px;margin:2px 0 6px}
+.tpchip{flex:0 0 auto;border-radius:999px;line-height:1.25;
+  letter-spacing:-.1px}
 .tprow{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
 .tpopt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:0;
-  border:1px solid color-mix(in srgb,var(--anv) 34%,transparent);border-radius:14px;background:var(--anv-bg);color:var(--anv);
+  border:1px solid color-mix(in srgb,var(--anv) 34%,transparent);
   -webkit-tap-highlight-color:transparent}
-.tpopt b{font-size:20px;font-weight:800;letter-spacing:-.4px;line-height:1;color:var(--anv)}
-.tpopt span{font-family:var(--mono);font-size:12.5px;font-weight:600;letter-spacing:-.3px;color:var(--muted);line-height:1}
-.tpopt.on{border-color:var(--anv);background:color-mix(in srgb,var(--anv) 24%,transparent)}
-.tpopt.on span{color:var(--anv)}
+.tpopt b{letter-spacing:-.4px;line-height:1;}
+.tpopt span{font-family:var(--mono);letter-spacing:-.3px;color:var(--muted);line-height:1}
 .tpopt:active{background:var(--btn2)}
-.tpgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
-.tpcell{display:flex;align-items:center;justify-content:center;min-width:0;height:34px;padding:0;
-  border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);
-  font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:-.3px;line-height:1;
+.tpgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));}
+.tpcell{display:flex;align-items:center;justify-content:center;min-width:0;padding:0;
+  border:1px solid var(--line);color:var(--text);
+  font-family:var(--mono);letter-spacing:-.3px;line-height:1;
   -webkit-tap-highlight-color:transparent}
-.tpcell.mb{height:32px}
-.tpcell.on{border-color:var(--amber);background:var(--amber-bg);color:var(--amber);font-weight:800}
 .tpcell:active{background:var(--btn2)}
 .tptime{display:flex;gap:6px;align-items:center;margin-top:12px}
-.tpdisp{position:relative;flex:1 1 auto;min-width:0;height:42px;background:var(--panel2);border:1px solid var(--line);
-  border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;
-  color:var(--text);font-family:var(--mono);font-size:18px;font-weight:800;letter-spacing:.6px;
+.tpdisp{position:relative;flex:1 1 auto;min-width:0;border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;
+  color:var(--text);font-family:var(--mono);font-size:18px;letter-spacing:.6px;
   -webkit-tap-highlight-color:transparent}
 .tpdisp:focus-within{border-color:var(--amber)}
 .tpdisp .tppen{flex:none;opacity:.6;pointer-events:none}
 .tpdisp input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;
   opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none;background:transparent;color:var(--text)}
-.tpset{flex:0 0 76px;height:42px;border:0;border-radius:10px;background:var(--amber);color:var(--anv-ink);
-  font-size:12.5px;font-weight:800;letter-spacing:-.3px;-webkit-tap-highlight-color:transparent}
+.tpset{flex:0 0 76px;border:0;
+  letter-spacing:-.3px;-webkit-tap-highlight-color:transparent}
 .tpset:active{opacity:.8}
-.tpclear{display:block;width:100%;height:36px;margin-top:10px;border:0;background:none;color:var(--muted);
-  font-size:11px;font-weight:700;letter-spacing:-.2px;-webkit-tap-highlight-color:transparent;border-radius:9px}
+.tpclear{display:block;width:100%;margin-top:10px;border:0;background:none;color:var(--muted);
+  letter-spacing:-.2px;-webkit-tap-highlight-color:transparent;}
 .tpclear:active{background:var(--btn)}
-@media (max-width:374px){.mrow{gap:6px;padding:6px}.mdel{flex-basis:22px;width:22px}}
+@media (max-width:374px){.mrow{gap:6px;}}
 /* ---------- 일자별 팝업: 모닝콜 (v1.3.0) ---------- */
-.alarmro{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line2);
-  border-radius:9px;padding:9px 11px;font-size:11.5px;color:var(--muted)}
+.alarmro{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);
+  padding:9px 11px;color:var(--muted)}
 .alarmro b{font-family:var(--mono);font-size:13px;color:var(--text);letter-spacing:-.4px}
-.alarmro .st{margin-left:auto;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.alarmro .st{margin-left:auto;color:var(--muted);white-space:nowrap}
 .alarmedit{display:flex;gap:6px;align-items:center}
 .alarmedit input{flex:1 1 auto;min-width:0;border:1px solid var(--line);
   padding:8px 10px;font-family:var(--mono);letter-spacing:-.4px}
-.alarmedit .ghost{flex:0 0 auto;padding:8px 10px;font-size:10.5px}
-.alarmhint{font-size:10px;color:var(--dim);margin-top:5px;line-height:1.4}
+.alarmedit .ghost{flex:0 0 auto;padding:8px 10px;}
+.alarmhint{color:var(--dim);margin-top:5px;line-height:1.4}
 .alarmhint b{color:var(--muted);font-weight:600}
 .sact{display:flex;gap:8px;margin-top:14px}
-.sact button{flex:1;border-radius:11px;padding:12px 0;font-size:13px;font-weight:700}
-.sact .primary{background:var(--text);color:var(--bg)}
+.sact button{flex:1;font-weight:700}
 /* v1.3.44: 변동이 없을 때의 `저장` — 흐린 비활성 스타일(크기·자리 그대로, inset 선으로 테두리만 표시) */
-.sact .primary:disabled{background:var(--btn);color:var(--muted);opacity:.5;box-shadow:inset 0 0 0 1px var(--line);cursor:default}
-.sact .ghost{flex:0 0 auto;padding-left:14px;padding-right:14px;font-size:12px;font-weight:600}
+.sact .primary:disabled{background:var(--btn);cursor:default}
+.sact .ghost{flex:0 0 auto;padding-left:14px;padding-right:14px;font-weight:600}
 
 /* ---------- picker (연도·월 선택) ---------- */
 .pick{position:fixed;inset:0;z-index:55;display:none;background:rgba(0,0,0,.5);
   padding:18px;align-items:center;justify-content:center}
 .pick.on{display:flex}
-.pickbox{width:100%;max-width:330px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
-  padding:12px;box-shadow:var(--shadow)}
-.pickhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
-.pickhead b{font-size:12.5px;font-weight:800;letter-spacing:-.3px}
+.pickbox{width:100%;max-width:330px;background:var(--panel);border:1px solid var(--line);
+  box-shadow:var(--shadow)}
+.pickhead{display:flex;align-items:center;justify-content:space-between;}
+.pickhead b{letter-spacing:-.3px}
 /* 선택창: 1열 세로 목록 — 열었을 때 기준 항목(연도=현실 연도, 월=선택 월)이 가운데에 오도록 스크롤.
    v1.3.25: `scroll-behavior:smooth` 를 없앴다 — 있으면 열 때마다 2000년부터 대상 연도까지 목록이 훑고 내려가는
    애니메이션이 보인다. 이제 openPicker 가 scrollTop 을 직접 계산해 곧바로 놓는다(centerPickItem). */
 .pickgrid{display:grid;grid-template-columns:1fr;gap:3px;max-height:56vh;overflow-y:auto;
   scroll-padding-block:40px}
 .pickgrid.months{grid-template-columns:1fr}
-.pickitem{border-radius:8px;padding:8px 0;font-size:12px;font-family:var(--mono);letter-spacing:-.4px;
-  background:var(--panel2);border:1px solid var(--line2);color:var(--muted);text-align:center}
-.pickitem.on{background:var(--text);color:var(--bg);font-weight:800;border-color:var(--text)}
+.pickitem{font-family:var(--mono);letter-spacing:-.4px;
+  border:1px solid var(--line2);text-align:center}
 .pickitem:active{background:var(--btn2)}
 
 /* ---------- toast ---------- */
@@ -1607,6 +1588,72 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
 .anvGrab{width:44px;height:44px;border-radius:6px;border-color:transparent;background:none}
 .anvnone,.mxnone.big{font-size:13px;border-radius:4px;background:none}
 .anvnone span,.mxnone.big .sub{font-size:12px}
+/* --- 날짜 상세 --- */
+.sheet{border-radius:var(--box-r) var(--box-r) 0 0;box-shadow:none}
+.shead{align-items:center}
+.shead .sd .wk{margin:0;font-size:17px;font-weight:700;color:var(--text)}
+.shead .sd .hl{font-size:12px;border-radius:4px}
+.field .lb{font-size:13px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.field .lb em{font-size:11px}
+.wchip{height:44px;padding:0 11px;border-radius:6px;font-size:13px;font-weight:500;background:none;color:var(--text);border-color:var(--line)}
+.wchip.on{font-weight:700}
+.wchip.off{opacity:1}
+.field .lb .madd,.field .lb .anvadd{height:44px;padding:0 10px;font-size:12px;border-color:var(--field-line);background:var(--field);color:var(--text)}
+/* 시간 표시: 테두리 없이 옅은 바탕. 바탕은 ::before 라 누르는 크기(44px)보다 작게 보인다 */
+.mrow{padding:0 0 0 4px;min-height:46px;border-radius:4px;border-color:var(--edge);background:var(--panel)}
+.mtagwrap,.mtagwrap.exact,.mtagwrap.bucket{height:44px;border:0;position:relative;isolation:isolate;background:none;width:96px;flex-basis:96px}
+.mtagwrap::before{content:"";position:absolute;inset:6px 0;border-radius:4px;z-index:-1;background:color-mix(in srgb,currentColor 14%,transparent)}
+.mtagwrap.exact::before{background:var(--amber-tint)}
+.mtag{font-size:13px;font-weight:700}
+.mtagx{flex-basis:44px}
+.min{height:44px;font-size:14px;font-weight:400}
+.mdel{flex-basis:44px;width:44px;height:44px}
+.anvbx{border-radius:4px;background:none}
+.anvempty{font-size:13px;font-weight:400}
+.anvhint,.alarmhint{font-size:11px}
+.alarmro{border-radius:4px;font-size:12px;background:none;border-color:var(--line)}
+.alarmro .st{font-size:11px}
+.alarmedit .ghost{height:44px;font-size:12px}
+.sact button{border-radius:6px;height:48px;padding:0 14px;font-size:14px}
+.sact .primary{background:var(--accent);color:var(--on-accent)}
+.sact .primary:disabled{opacity:1;box-shadow:inset 0 0 0 1px var(--line);color:var(--faint)}
+.sact .ghost{font-size:13px;background:var(--field);border-color:var(--field-line)}
+/* --- 팝업 (기념일 추가 · 시간 선택 · 연·월 선택) --- */
+.anvmbox,.tpmbox,.pickbox{border-radius:var(--box-r);padding:6px 14px 14px}
+.anvmhd b,.pickhead b{font-size:15px;font-weight:700}
+.pickhead{margin-bottom:4px}
+.anvmbox .sclose,.tpmbox .sclose,.pickbox .sclose{margin-right:-8px}
+.anvmbox .field{margin-top:8px}
+.anvin::placeholder{font-weight:400}
+.anvcb{height:44px;font-size:13px;font-weight:500;color:var(--text)}
+.anvcb .bx{width:18px;height:18px;border-color:var(--field-line)}
+.anvcb.on .bx{border-color:var(--accent);background:var(--accent)}
+.anvcb.on{color:var(--text)}
+.anvcb.on .bx::after{left:5px;top:1.5px;border-color:var(--on-accent)}
+.anvcb.off{opacity:1;color:var(--muted)}
+.anvcb.off .bx{border-color:var(--line)}
+.anvmsg,.anvdel{font-size:13px}
+.anvmbox .sact .primary.danger{background:var(--sun);color:var(--on-accent)}
+.tptabs{gap:0;padding:0;margin:4px 0 10px;border-radius:6px;overflow:hidden}
+.tptab,.tptab.on-amber,.tptab.on-sky{height:44px;border:0;border-radius:0;font-size:13px;font-weight:500;background:none;color:var(--muted)}
+.tptab.on-amber,.tptab.on-sky{background:var(--accent);color:var(--on-accent);font-weight:700}
+.tplb,.tplb.sky{font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.tpchip{border:0;padding:0;background:none;font-size:12px;font-weight:500;color:var(--muted)}
+.tplbrow{align-items:baseline}
+.tplbrow .tplb{margin:0}
+.tpgrid{gap:4px}
+.tpcell,.tpcell.mb{height:44px;border-radius:4px;background:none;font-size:14px;font-weight:500}
+.tpcell.on{border-color:var(--accent);background:var(--accent);color:var(--on-accent);font-weight:700}
+.tpopt{border-color:var(--line);border-radius:6px;background:none;color:var(--text)}
+.tpopt b{font-size:17px;font-weight:700;color:inherit}
+.tpopt span{font-size:12px;font-weight:400}
+.tpopt.on{border-color:var(--accent);background:var(--sel);color:var(--on-sel)}
+.tpopt.on span{color:inherit}
+.tpdisp{height:44px;border-radius:var(--in-r);background:var(--field);border-color:var(--field-line);font-weight:700}
+.tpset{height:44px;border-radius:6px;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:700}
+.tpclear{height:44px;border-radius:6px;font-size:13px;font-weight:500}
+.pickitem{height:44px;padding:0;border-radius:4px;border-color:transparent;background:none;color:var(--text);font-size:15px}
+.pickitem.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 </style>
 </head>
 <body>
@@ -1860,7 +1907,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   <div class="grab"></div>
   <div class="shead">
     <div class="sd">
-      <b id="shDate">2026.12.09</b><span class="wk" id="shWk">수요일</span>
+      <span class="wk" id="shWk">수요일</span>
       <div id="shHoli"></div>
     </div>
     <button class="sclose" id="shClose" aria-label="닫기"><svg class="ic-x" width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true"><path d="M2.4 2.4 8.6 8.6M8.6 2.4 2.4 8.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
@@ -4743,7 +4790,6 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     sheetDate = date;
     if (date !== FOCUS){ FOCUS = date; view.y = parseISO(date).getFullYear(); view.m = parseISO(date).getMonth()+1; }
     var d = day(date), dt = parseISO(date);
-    document.getElementById("shDate").textContent = dotText(date);
     document.getElementById("shWk").textContent = dt.getFullYear()+"년 "+(dt.getMonth()+1)+"월 "+dt.getDate()+"일 "+DOW[dt.getDay()]+"요일";
     /* v1.3.31: 머리 칩 — 공휴일은 빨강, 기념일·24절기·세시풍속은 노랑 (앞머리 점 없음)
        v1.3.32: 나만의 기념일 칩(슬레이트 스카이)을 맨 뒤에 나란히 */
