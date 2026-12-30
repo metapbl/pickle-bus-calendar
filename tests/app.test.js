@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { open } = require("./harness.js");
+const leaveCases = require("./leave-cases.json");
 
 const TODAY = "2026-12-30";
 const opts = { today: TODAY };
@@ -69,6 +70,29 @@ test("입사일 기준 연차: 근속 1년 이상의 부여, 사용, 예정, 잔
     [now.range.start, now.range.end, now.total, now.used.length, now.pend.length, now.left, now.step],
     ["2026-07-01", "2027-06-30", 17, 1, 1, 15, 3]);
   assert.deepStrictEqual([2021, 2022, 2023, 2040, 2041, 2050].map((y) => page.totalLeave(y)), [15, 15, 16, 24, 25, 25]);
+});
+
+for (const c of leaveCases) {
+  test("연차 표: " + c.name, async () => {
+    const store = new Map([["hireDate", c.hire], ["leaveBasis", c.basis]]);
+    for (const d of c.used) store.set("override_" + d, JSON.stringify({ work: "연차휴가" }));
+    const info = (await open(store, null, { today: c.today })).leaveInfo(c.year);
+    assert.deepStrictEqual([info.total, info.used.length + info.pend.length, info.left], [c.total, c.usedCount, c.left]);
+  });
+}
+
+test("1월 1일 기준: 기간은 그해 전체이고 호봉은 입사일로 계산한다", async () => {
+  const page = await open(new Map([["hireDate", "2022-07-01"], ["leaveBasis", "jan1"]]), null, opts);
+  const steps = [2025, 2026, 2027].map((y) => page.leaveInfo(y).step);   // 지난 해는 끝날, 올해는 오늘, 앞으로는 첫날
+  assert.deepStrictEqual(steps, [2, 3, 3]);
+  const { range } = page.leaveInfo(page.periodYearFor(TODAY));
+  assert.deepStrictEqual([range.start, range.end], ["2026-01-01", "2026-12-31"]);
+});
+
+test("2월 29일 입사: 평년의 기간은 3월 1일에 시작한다", async () => {
+  const page = await open(new Map([["hireDate", "2024-02-29"]]), null, opts);
+  const { range } = page.leaveInfo(2026);
+  assert.deepStrictEqual([range.start, range.end], ["2026-03-01", "2027-02-28"]);
 });
 
 test("입사일이 없으면 부여 0일이고 기간은 그해 전체다", async () => {

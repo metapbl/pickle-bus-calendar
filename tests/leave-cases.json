@@ -1,0 +1,21 @@
+[
+  {"name": "입사일 기준 6년", "hire": "2020-07-01", "basis": "hire", "today": "2026-12-30", "year": 2026, "used": [], "total": 17, "usedCount": 0, "left": 17},
+  {"name": "입사일 기준 쓴 날과 기간 밖의 날", "hire": "2020-07-01", "basis": "hire", "today": "2026-12-30", "year": 2026, "used": ["2026-06-30", "2026-07-01", "2027-06-30", "2027-07-01"], "total": 17, "usedCount": 2, "left": 15},
+  {"name": "입사일 기준 1년", "hire": "2025-12-30", "basis": "hire", "today": "2026-12-30", "year": 2026, "used": [], "total": 15, "usedCount": 0, "left": 15},
+  {"name": "입사일 기준 1년 미만", "hire": "2026-07-01", "basis": "hire", "today": "2026-12-30", "year": 2026, "used": ["2026-09-01"], "total": 5, "usedCount": 1, "left": 4},
+  {"name": "월 단위 연차는 최대 11일", "hire": "2025-07-01", "basis": "hire", "today": "2026-12-30", "year": 2025, "used": [], "total": 11, "usedCount": 0, "left": 11},
+  {"name": "생긴 것보다 많이 쓰면 음수", "hire": "2026-12-01", "basis": "hire", "today": "2026-12-30", "year": 2026, "used": ["2026-12-10"], "total": 0, "usedCount": 1, "left": -1},
+  {"name": "1월 31일 입사 2월 말", "hire": "2026-01-31", "basis": "hire", "today": "2026-02-28", "year": 2026, "used": [], "total": 0, "usedCount": 0, "left": 0},
+  {"name": "1월 31일 입사 3월 1일", "hire": "2026-01-31", "basis": "hire", "today": "2026-03-01", "year": 2026, "used": [], "total": 1, "usedCount": 0, "left": 1},
+  {"name": "2월 29일 입사, 평년의 기간은 3월 1일부터", "hire": "2024-02-29", "basis": "hire", "today": "2026-12-30", "year": 2026, "used": ["2026-02-28", "2026-03-01"], "total": 15, "usedCount": 1, "left": 14},
+  {"name": "1월 1일 기준 입사한 해", "hire": "2026-07-01", "basis": "jan1", "today": "2026-12-30", "year": 2026, "used": [], "total": 5, "usedCount": 0, "left": 5},
+  {"name": "1월 1일 기준 다음 해", "hire": "2026-07-01", "basis": "jan1", "today": "2027-01-01", "year": 2027, "used": [], "total": 14, "usedCount": 0, "left": 14},
+  {"name": "1월 1일 기준 입사한 해에 2일 씀", "hire": "2026-07-01", "basis": "jan1", "today": "2027-01-01", "year": 2027, "used": ["2026-10-05", "2026-11-05"], "total": 12, "usedCount": 0, "left": 12},
+  {"name": "1월 1일 기준 그다음 해", "hire": "2024-07-01", "basis": "jan1", "today": "2026-12-30", "year": 2026, "used": ["2026-01-01", "2026-12-31"], "total": 15, "usedCount": 2, "left": 13},
+  {"name": "1월 1일 기준 2년 뒤 1일 추가", "hire": "2024-07-01", "basis": "jan1", "today": "2028-01-01", "year": 2028, "used": [], "total": 16, "usedCount": 0, "left": 16},
+  {"name": "1월 1일 입사자, 입사일 기준", "hire": "2026-01-01", "basis": "hire", "today": "2027-01-01", "year": 2027, "used": [], "total": 15, "usedCount": 0, "left": 15},
+  {"name": "1월 1일 입사자, 1월 1일 기준", "hire": "2026-01-01", "basis": "jan1", "today": "2027-01-01", "year": 2027, "used": [], "total": 15, "usedCount": 0, "left": 15},
+  {"name": "최대 25일, 입사일 기준", "hire": "2000-01-02", "basis": "hire", "today": "2030-06-01", "year": 2030, "used": [], "total": 25, "usedCount": 0, "left": 25},
+  {"name": "최대 25일, 1월 1일 기준", "hire": "2000-01-02", "basis": "jan1", "today": "2030-06-01", "year": 2030, "used": [], "total": 25, "usedCount": 0, "left": 25},
+  {"name": "내일 입사", "hire": "2026-12-31", "basis": "hire", "today": "2026-12-30", "year": 2026, "used": [], "total": 0, "usedCount": 0, "left": 0}
+]

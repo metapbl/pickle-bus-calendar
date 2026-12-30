@@ -1981,6 +1981,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   var OVP = "override_";
   var THEME_KEY = "theme";
   var HIRE_KEY = "hireDate";
+  var LEAVE_KEY = "leaveBasis";     /* 연차 기준: hire(입사일) · jan1(1월 1일) */
   var DEFAULT_HIRE = "";            /* 입사일 기본값 없음 — .zip 복원 또는 설정에서 직접 입력 */
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
@@ -3866,17 +3867,51 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   }
 
   /* ---------- 연차 ---------- */
+  function leaveBasis(){
+    try { return localStorage.getItem(LEAVE_KEY) === "jan1" ? "jan1" : "hire"; } catch(e){ return "hire"; }
+  }
+  /* 1월 1일 입사자는 두 기준의 결과가 같아야 하므로 입사일 식을 쓴다 */
+  function byJan1(){ return !!ENTRY && leaveBasis() === "jan1" && !(ENTRY.m === 1 && ENTRY.d === 1); }
+  /* 입사 1년 미만의 월 단위 연차 — 한 달을 채운 날마다 1일, 최대 11일. 그 달에 같은 날이 없으면 다음 달 1일 */
+  function monthlyLeave(untilISO){
+    var n = 0;
+    for (var k=1; k<=11; k++){
+      var y = ENTRY.y + Math.floor((ENTRY.m-1+k)/12), m = (ENTRY.m-1+k)%12 + 1;
+      var dt = ENTRY.d <= daysIn(y,m) ? new Date(y, m-1, ENTRY.d) : new Date(y, m, 1);
+      if (isoOf(dt) <= untilISO) n++;
+    }
+    return n;
+  }
+  function leaveDays(r){
+    var out = [], d = parseISO(r.start), e = parseISO(r.end);
+    for (var dt=new Date(d.getFullYear(),d.getMonth(),d.getDate()); dt<=e; dt.setDate(dt.getDate()+1)){
+      var s = isoOf(dt);
+      if (s < META.start || s > META.end) continue;
+      if (day(s).work === "연차휴가") out.push(s);
+    }
+    return out;
+  }
   function periodYearFor(dateISO){
     var dt = parseISO(dateISO), y = dt.getFullYear();
-    if (!ENTRY) return y;            /* 입사일 미설정 — 연차 기간은 그해 1/1~12/31 */
+    if (!ENTRY || byJan1()) return y;   /* 입사일 미설정 — 연차 기간은 그해 1/1~12/31 */
     var anniv = new Date(y, ENTRY.m-1, ENTRY.d);
     if (dt < anniv) y -= 1;
     return y;
   }
   function totalLeave(py){
-    if (!ENTRY) return 0;
-    var yrs = py - ENTRY.y;
-    if (yrs < 1) return 0;
+    var t = todayISO();
+    if (!ENTRY || hireISO() > t) return 0;
+    var yrs = py - ENTRY.y, end = periodRange(py).end, until = end < t ? end : t;
+    if (yrs < 0) return 0;
+    if (yrs === 0) return monthlyLeave(until);
+    if (byJan1()){
+      if (yrs === 1){                     /* 입사한 해의 재직일수 비례(올림) + 월 단위 연차 - 입사한 해에 쓴 일수 */
+        var y0 = ENTRY.y, inYear = Math.round((new Date(y0+1,0,1) - new Date(y0,0,1)) / 86400000);
+        var worked = Math.round((new Date(y0+1,0,1) - parseISO(hireISO())) / 86400000);
+        return Math.ceil(15 * worked / inYear) + monthlyLeave(until) - leaveDays(periodRange(y0)).length;
+      }
+      yrs -= 1;
+    }
     return Math.min(25, 15 + Math.floor((yrs-1)/2));
   }
   function hobong(n){
@@ -3891,25 +3926,21 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     return 9;
   }
   function periodRange(py){
-    if (!ENTRY) return { start: py+"-01-01", end: py+"-12-31" };
-    var s = py+"-"+p2(ENTRY.m)+"-"+p2(ENTRY.d);
+    if (!ENTRY || byJan1()) return { start: py+"-01-01", end: py+"-12-31" };
+    var s = isoOf(new Date(py, ENTRY.m-1, ENTRY.d));   /* 2월 29일 입사는 평년에 3월 1일 */
     var e = isoOf(new Date(py+1, ENTRY.m-1, ENTRY.d-1));
     return { start: s, end: e };
   }
   function leaveInfo(py){
     var r = periodRange(py), t = todayISO();
-    var used = [], pend = [];
-    var d = parseISO(r.start), e = parseISO(r.end);
-    for (var dt=new Date(d.getFullYear(),d.getMonth(),d.getDate()); dt<=e; dt.setDate(dt.getDate()+1)){
-      var s = isoOf(dt);
-      if (s < META.start || s > META.end) continue;
-      if (day(s).work === "연차휴가"){
-        if (s <= t) used.push(s); else pend.push(s);
-      }
-    }
+    var all = leaveDays(r);
+    var used = all.filter(function(s){ return s <= t; }), pend = all.filter(function(s){ return s > t; });
     var tot = totalLeave(py);
-    var yrs = ENTRY ? (py - ENTRY.y) : 0;
-    return { py:py, range:r, total:tot, used:used, pend:pend, left:tot-used.length-pend.length, yrs:yrs, step:hobong(yrs) };
+    /* yrs: 부여 일수를 정하는 연차 수(표의 강조 줄). 호봉은 기준과 관계없이 입사일로 계산한다 */
+    var yrs = ENTRY ? (py - ENTRY.y - (byJan1() ? 1 : 0)) : 0;
+    var ref = parseISO(t < r.start ? r.start : (t > r.end ? r.end : t)), served = 0;
+    if (ENTRY) served = ref.getFullYear() - ENTRY.y - (ref < new Date(ref.getFullYear(), ENTRY.m-1, ENTRY.d) ? 1 : 0);
+    return { py:py, range:r, total:tot, used:used, pend:pend, left:tot-used.length-pend.length, yrs:yrs, step:hobong(served) };
   }
   /* 근속 연·월·일 (오늘 기준, 달력 계산) */
   function tenureParts(){
@@ -4021,7 +4052,9 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     hob += '</div>';
     var note = '<div class="lci">'
       + '<div class="lci-t" style="--c:#FF6D00">연차 계산 기준<b class="ref">근로기준법 60조</b></div>'
-      + (L.yrs < 1 ? '<p class="lci-x">1년 미만 기간이라 이 기간의 총 연차는 0일로 표시됩니다.</p>' : '')
+      + (ENTRY && L.yrs < 1 ? '<p class="lci-x">'+(byJan1() && L.py > ENTRY.y
+          ? "입사한 해의 비례 일수와 월 단위 연차를 더하고, 입사한 해에 쓴 일수를 뺐습니다."
+          : "입사 1년 미만은 한 달을 채울 때마다 1일씩, 최대 11일입니다.")+'</p>' : '')
       + yleaveTable(L.yrs)
       + '</div>'
       + '<div class="lci">'
