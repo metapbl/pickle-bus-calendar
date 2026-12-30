@@ -140,7 +140,7 @@
             android:maxLines="1"
             android:text="10:08 갱신"
             android:textColor="@color/footer_time"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
         <!-- 누르는 크기는 높이 48dp, 폭은 ↻ 36dp · ⚙️ 38dp. 두 아이콘(18dp) 사이는 8dp 로 붙인다. -->
         <ImageView

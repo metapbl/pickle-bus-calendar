@@ -82,7 +82,7 @@ flex-direction:column;line-height:1.1;font:11.5px "Malgun Gothic",sans-serif}.hd
 .c1{width:62px;padding-left:4px;box-sizing:border-box;font-weight:700}.d{height:16px;font-size:15px;line-height:16px;white-space:nowrap}.d i{font-style:normal;font-size:11.5px}
 .k{height:14px;margin-top:3px;display:flex;align-items:center;font-size:12.5px}.k u{width:2px;height:11px;margin-right:3px}.c2{margin-left:4px;flex:1;min-width:0}
 .c2 p{margin:0;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c2 p+p{height:14px;line-height:14px;margin-top:3px}
-.f{display:flex;align-items:center;padding-left:4px;margin-right:-8px;font-size:11px}.f span{flex:1}.f div{width:36px;height:48px;box-sizing:border-box;padding:15px 4px 15px 14px}.f div+div{width:38px;padding:15px 16px 15px 4px}.f svg{display:block}"""
+.f{display:flex;align-items:center;padding-left:4px;margin-right:-8px;font-size:12px}.f span{flex:1}.f div{width:36px;height:48px;box-sizing:border-box;padding:15px 4px 15px 14px}.f div+div{width:38px;padding:15px 16px 15px 4px}.f svg{display:block}"""
 WIDGET_ROWS = [("12.30", "수", "date_today", "오전", "", "", "anniv", "결혼기념일", " · 11:30 점심 약속"), ("31", "목", "date_text", "오전", "", "", "memo", "· 송년 모임", ""),
                ("1.1", "금", "date_sun", "시프트", "date_sun", "신정", "memo", "· 떡국 약속", ""), ("2", "토", "date_sat", "휴무", "", "", "memo", "", ""),
                ("3", "일", "date_sun", "오후", "", "", "memo", "· 은행 방문", ""), ("4", "월", "date_text", "주휴일", "", "", "memo", "", "")]

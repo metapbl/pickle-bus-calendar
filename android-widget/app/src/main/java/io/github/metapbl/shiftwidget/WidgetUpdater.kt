@@ -109,9 +109,9 @@ object WidgetUpdater {
     /** 푸터의 마지막 갱신 시각 ("HH:mm 갱신", 좁으면 "HH:mm"). */
     private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
-    /** 꼬리말 글자가 못 쓰는 폭: 왼쪽 12 + ↻ 36 + ⚙️ 38, 잰 값의 오차 2. 글자는 11sp (widget_shift.xml). */
+    /** 꼬리말 글자가 못 쓰는 폭: 왼쪽 12 + ↻ 36 + ⚙️ 38, 잰 값의 오차 2. 글자는 12sp (widget_shift.xml). */
     private const val FOOTER_USED_DP = 88f
-    private const val FOOTER_SP = 11f
+    private const val FOOTER_SP = 12f
 
     /** hdrLeave 기본 글자(10.5sp)에 대한 숫자(13.5sp)의 배율. */
     private const val LEAVE_NUM_SCALE = 13.5f / 10.5f

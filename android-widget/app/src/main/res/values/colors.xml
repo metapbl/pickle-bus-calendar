@@ -18,7 +18,7 @@
     <color name="widget_card">#F0F0F0</color>
     <color name="widget_stroke">#D3D3D3</color>
     <color name="divider">#D3D3D3</color>
-    <color name="icon">#606060</color>
+    <color name="icon">#000000</color>
     <color name="date_text">#000000</color>
     <color name="date_sun">#B3261E</color>
     <color name="date_sat">#1A50B0</color>

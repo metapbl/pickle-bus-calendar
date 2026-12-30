@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Icons "refresh" (Apache 2.0). 색은 @color/icon(다크 약 70% 불투명, 라이트 회색) -->
+<!-- Material Icons "refresh" (Apache 2.0). 색은 본문 글자색(@color/icon) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="18dp"
     android:height="18dp"
