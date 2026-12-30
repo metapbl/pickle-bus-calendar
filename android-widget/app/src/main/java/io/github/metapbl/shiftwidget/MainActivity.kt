@@ -15,6 +15,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -56,6 +57,15 @@ class MainActivity : Activity() {
         }
 
         findViewById<Button>(R.id.btnBattery).setOnClickListener { askBatteryExemption() }
+
+        findViewById<RadioGroup>(R.id.leaveBasis).setOnCheckedChangeListener { _, id ->
+            val basis = if (id == R.id.basisJan1) LeaveBasis.JAN1 else LeaveBasis.HIRE
+            if (basis != ShiftConfig.leaveBasis(this)) {
+                ShiftConfig.setLeaveBasis(this, basis)
+                render()
+                WidgetUpdater.updateAll(this)
+            }
+        }
 
         findViewById<SeekBar>(R.id.transparencyBar).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, step: Int, fromUser: Boolean) {
@@ -219,6 +229,9 @@ class MainActivity : Activity() {
         val hire = ShiftConfig.hireDate(this)
         findViewById<TextView>(R.id.hireValue).text =
             if (hire == null) getString(R.string.hire_unset) else hire.format(dateFormat)
+        findViewById<RadioGroup>(R.id.leaveBasis).check(
+            if (ShiftConfig.leaveBasis(this) == LeaveBasis.JAN1) R.id.basisJan1 else R.id.basisHire
+        )
     }
 
     private fun renderLeave(hasPermission: Boolean) {

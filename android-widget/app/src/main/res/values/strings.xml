@@ -23,6 +23,10 @@
     <string name="hire_hint">입사일을 넣으면 연차 주기와 잔여 연차를 계산합니다.</string>
     <string name="pick_date">날짜 선택</string>
     <string name="hire_date_pick">입사일 선택</string>
+    <string name="leave_basis">연차 기준</string>
+    <string name="leave_basis_hire">입사일</string>
+    <string name="leave_basis_jan1">1월 1일</string>
+    <string name="leave_notice">연차 계산은 참고용이며 회사 규정과 다를 수 있습니다. 필요하면 AI 코딩 도구로 고쳐 쓰세요.</string>
 
     <string name="leave_no_hire">입사일을 설정하면 잔여 연차가 계산됩니다.</string>
     <string name="leave_no_permission">캘린더 권한을 허용하면 사용한 연차까지 계산됩니다.</string>
@@ -51,7 +55,7 @@
     <string name="cal_label_account">%1$s · %2$s</string>
     <string name="widget_updated_at">%1$s 기준</string>
 
-    <string name="footer">연차 계산은 근로기준법 60조 기준(1년 미만 0일, 1년 15일, 이후 2년마다 1일, 최대 25일)입니다. 근무일은 캘린더 일정 제목이 - 로 시작하는 날이고, -연차·-연차휴가 일정을 그 연차 주기의 사용 일수로 셉니다.</string>
+    <string name="footer">연차 계산은 근로기준법 60조 기준(1년 미만은 한 달에 1일씩 최대 11일, 1년 15일, 이후 2년마다 1일, 최대 25일)입니다. 근무일은 캘린더 일정 제목이 - 로 시작하는 날이고, -연차·-연차휴가 일정을 그 연차 주기의 사용 일수로 셉니다.</string>
 
     <string name="leave_summary_title">연차 주기</string>
     <string name="leave_summary_one_line">%1$s ~ %2$s · 총 %3$d일 중 %4$d일 사용 · 잔여 %5$d일</string>

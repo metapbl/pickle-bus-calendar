@@ -282,16 +282,25 @@ object WidgetUpdater {
     /** 현재 연차 주기의 부여·사용·잔여. 입사일이 없으면 null. */
     fun leaveSummary(context: Context): LeaveSummary? {
         val hire = ShiftConfig.hireDate(context) ?: return null
-        val periodYear = LeaveCalc.periodYearFor(hire, LocalDate.now())
-        val range = LeaveCalc.periodRange(hire, periodYear)
-        val total = LeaveCalc.totalLeave(hire, periodYear)
-        var used = 0
-        if (CalendarRepo.hasPermission(context)) {
-            used = CalendarRepo.dayData(context, range.first, range.second)
-                .values
-                .count { LeaveCalc.isLeaveShift(it.shift) }
+        val basis = ShiftConfig.leaveBasis(context)
+        val today = LocalDate.now()
+        val periodYear = LeaveCalc.periodYearFor(hire, basis, today)
+        val range = LeaveCalc.periodRange(hire, basis, periodYear)
+        val usedInHireYear = if (LeaveCalc.needsHireYearUse(hire, basis, periodYear)) {
+            usedLeave(context, LeaveCalc.periodRange(hire, basis, hire.year))
+        } else {
+            0
         }
+        val total = LeaveCalc.totalLeave(hire, basis, periodYear, today, usedInHireYear)
+        val used = usedLeave(context, range)
         return LeaveSummary(hire, range.first, range.second, total, used, total - used)
+    }
+
+    private fun usedLeave(context: Context, range: Pair<LocalDate, LocalDate>): Int {
+        if (!CalendarRepo.hasPermission(context)) return 0
+        return CalendarRepo.dayData(context, range.first, range.second)
+            .values
+            .count { LeaveCalc.isLeaveShift(it.shift) }
     }
 
     /**
