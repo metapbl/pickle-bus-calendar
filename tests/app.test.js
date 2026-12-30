@@ -180,3 +180,33 @@ test("연차 기준이 없거나 이상한 백업은 지금 기준을 바꾸지 
     assert.strictEqual(page.minical().leaveBasis, "jan1");
   }
 });
+
+test("기념일 저장에 실패하면 알리고 입력 창과 지금 목록을 남긴다", async () => {
+  let full = true;
+  const page = await open(new Map(), null, { ...opts, full: (k) => full && k.startsWith("anniv_") });
+  page.anivOpenModal("add", null, { where: "settings" });
+  page.el("anvName").value = "가상 기념일";
+  page.el("anvMonth").value = "3";
+  page.el("anvDay").value = "4";
+  page.anivSubmit();
+  assert.match(page.el("anvMsg").textContent, /저장하지 못했습니다/);
+  assert.strictEqual(page.el("anvModal").classList.contains("on"), true);
+  assert.strictEqual(page.anivList().length, 0);
+
+  full = false;
+  page.anivSubmit();
+  assert.strictEqual(page.el("toast").textContent, "기념일을 추가했습니다");
+  full = true;
+  page.anivOpenModal("edit", page.anivList()[0], { where: "settings" });
+  page.el("anvName").value = "바꾼 이름";
+  page.anivSubmit();
+  assert.match(page.el("anvMsg").textContent, /저장하지 못했습니다/);
+  assert.strictEqual(page.anivList()[0].name, "가상 기념일");
+});
+
+test("복원 때 저장하지 못한 기념일은 건수를 알린다", async () => {
+  const page = await open(new Map(), null, { ...opts, full: (k) => k.startsWith("anniv_") });
+  const anniversaries = [{ id: "a", seq: 1, name: "가상", cal: "solar", leap: false, month: 1, day: 2, years: [], frozen: {} }];
+  const r = page.doRestore({ payload, prefs: { anniversaries }, has: { anniversaries: true } });
+  assert.deepStrictEqual([r.anniversaries, r.failed], [0, 1]);
+});

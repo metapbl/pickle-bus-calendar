@@ -2269,6 +2269,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     if (!raw) return null;
     try { var o = JSON.parse(raw); return (o && typeof o === "object") ? o : null; } catch(e){ return null; }
   }
+  var SAVE_FAIL = "저장 공간이 없어 저장하지 못했습니다";
   /* 저장했으면 true. 저장 공간이 없으면 false */
   function ovSet(date, obj){
     try {
@@ -2776,7 +2777,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
         years: item.years.slice().sort(function(a,b){ return a-b; }),
         frozen: anivFrozenOut(item.frozen)
       }));
-    } catch(e){}
+      return true;
+    } catch(e){ return false; }
   }
   function anivRemove(id){
     try { localStorage.removeItem(ANIV_PREFIX + id); } catch(e){}
@@ -3202,7 +3204,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
         it.years = it.years.filter(function(x){ return x !== dy; });
         if (it.frozen) delete it.frozen[String(dy)];
         if (!it.years.length) anivRemove(it.id);
-        else anivSave(it);
+        else if (!anivSave(it)){ anivMsg(SAVE_FAIL, true); return; }
       } else {
         anivRemove(it.id);
       }
@@ -3246,7 +3248,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
           if (rc && !rc.noLeap) it.years.push(cy);   /* 수정하면 올해에도 곧장 적용 */
         }
       }
-      anivSave(it);
+      if (!anivSave(it)){ anivMsg(SAVE_FAIL, true); return; }
       anivCloseModal();
       anivAfterChange();
       toast("기념일을 고쳤습니다");
@@ -3263,7 +3265,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       var rr = anivResolveVals(add, want[i]);
       if (rr && !rr.noLeap && add.years.indexOf(want[i]) < 0) add.years.push(want[i]);
     }
-    anivSave(add);
+    if (!anivSave(add)){ anivMsg(SAVE_FAIL, true); return; }
     anivCloseModal();
     anivAfterChange();
     toast(add.years.length ? "기념일을 추가했습니다"
@@ -3372,7 +3374,9 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     for (i=0;i<ids.length;i++){
       it = anivGet(ids[i]);
       if (!it) continue;
-      if (it.seq !== i + 1){ it.seq = i + 1; anivSave(it); }
+      if (it.seq === i + 1) continue;
+      it.seq = i + 1;
+      if (!anivSave(it)){ toast(SAVE_FAIL); break; }
     }
     syncAnivDirty();
     renderAll();
@@ -3471,7 +3475,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     anivDragCommit();
   }
   function anivApplyYear(){
-    var cy = anivYearNow(), list = anivList(), added = 0, skipped = 0, i;
+    var cy = anivYearNow(), list = anivList(), added = 0, skipped = 0, failed = false, i;
     for (i=0;i<list.length;i++){
       var it = list[i];
       if (it.years.indexOf(cy) >= 0) continue;
@@ -3479,11 +3483,12 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       if (!r || r.noLeap){ skipped++; continue; }
       it.years.push(cy);
       it.years.sort(function(a,b){ return a-b; });
-      anivSave(it);
+      if (!anivSave(it)){ failed = true; break; }
       added++;
     }
     anivAfterChange();
-    if (added) toast(cy + "년 일괄 적용 · " + added + "건" + (skipped ? (" · 윤달 없음 " + skipped + "건") : ""));
+    if (failed) toast(SAVE_FAIL + (added ? " · " + added + "건만 적용" : ""));
+    else if (added) toast(cy + "년 일괄 적용 · " + added + "건" + (skipped ? (" · 윤달 없음 " + skipped + "건") : ""));
     else if (skipped) toast(cy + "년에 넣을 기념일이 없습니다 · 윤달 없음 " + skipped + "건");
     else toast(cy + "년은 이미 모두 적용 중입니다");
   }
@@ -3494,7 +3499,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     if (!r || r.noLeap){ toast(cy + "년에는 그 윤달이 없습니다"); return; }
     it.years.push(cy);
     it.years.sort(function(a,b){ return a-b; });
-    anivSave(it);
+    if (!anivSave(it)){ toast(SAVE_FAIL); return; }
     anivAfterChange();
     toast(cy + "년에 넣었습니다 · " + it.name);
   }
@@ -4799,7 +4804,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     }
     if (!saved){                         /* 반만 저장된 상태로 두지 않고, 창과 쓴 내용을 남긴다 */
       ovSet(date, prev);
-      toast("저장 공간이 없어 저장하지 못했습니다");
+      toast(SAVE_FAIL);
       return;
     }
     var anivChanged = !!(sheetSnap && sheetAnivKey() !== sheetSnap.aniv);
@@ -5360,7 +5365,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     try { localStorage.setItem(LEAVE_KEY, this.value === "jan1" ? "jan1" : "hire"); } catch(e){ ok = false; }
     leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
     renderAll();
-    toast(ok ? "연차 기준을 바꿨습니다" : "저장 공간이 없어 저장하지 못했습니다");
+    toast(ok ? "연차 기준을 바꿨습니다" : SAVE_FAIL);
   });
   /* v1.3.13: 이름 저장 — 타이핑하는 즉시 localStorage 에 남기고 상단 헤더 이름을 바꿍다.
      비우면 기본 이름(사용자)으로 돌아가고, 저장값도 지운다. */
@@ -5753,7 +5758,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     } catch(e){}
     var dayCnt = applyPrefs(prefs, has);
     /* v1.3.32: 나만의 기념일 — 백업에 들어 있으면 목록 전체를 바꿔 넣는다 */
-    var anivCnt = 0;
+    var anivCnt = 0, anivFail = 0;
     if (has.anniversaries && Object.prototype.toString.call(prefs.anniversaries) === "[object Array]"){
       var old = anivList();
       for (var ai=0; ai<old.length; ai++) anivRemove(old[ai].id);
@@ -5764,14 +5769,14 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
         if (!it.id) it.id = anivNewId();
         if (!it.name) continue;
         if (!it.seq) it.seq = ai + 1;
-        anivSave(it);
-        anivCnt++;
+        if (anivSave(it)) anivCnt++;
+        else anivFail++;
       }
     }
     leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
     renderAll();
     renderDataNote();
-    return { cleared: cleared, dayAlarms: dayCnt, anniversaries: anivCnt };
+    return { cleared: cleared, dayAlarms: dayCnt, anniversaries: anivCnt, failed: anivFail };
   }
   function showRestoreResult(j, r){
     var has = j.has || {}, inc = [];
@@ -5783,6 +5788,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     if (has.anniversaries) inc.push("기념일 " + ((r && r.anniversaries) || 0) + "건");
     var title = "복원 완료 · 근무 " + (j.days||0).toLocaleString() + "일 · 메모 " + (j.memoCount||0).toLocaleString() + "건";
     var sub = inc.length ? (inc.join("·") + " 포함") : "이 백업에는 개인 설정이 없어 근무·메모만 복원했습니다";
+    if (r && r.failed) sub = "기념일 " + r.failed + "건은 저장 공간이 없어 저장하지 못했습니다";
     setRestoreNote("", title, sub, "구글 캘린더 적용으로 서버 알람·캘린더도 맞출 수 있습니다");
     toast(r && r.cleared ? ("복원 완료 · 대기 중이던 변경 " + r.cleared + "건은 백업 내용으로 대체")
                           : "백업에서 복원했습니다");
