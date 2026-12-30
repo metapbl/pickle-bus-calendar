@@ -5742,7 +5742,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     (API_OK ? fetch("api/import-zip", { method: "POST", body: fd })
       .then(function(res){
         return res.json().catch(function(){
-          throw new Error(res.status === 413 ? "파일이 너무 큽니다(최대 192 KB)" : "__static__");
+          throw new Error(res.status === 413 ? "파일이 너무 큽니다(최대 4 MB)" : "__static__");
         });
       })
       .then(function(j){

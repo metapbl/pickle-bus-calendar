@@ -16,6 +16,7 @@ index.html 하나만 열어도(정적 호스팅·GitHub Pages) 앱이 그대로 
     pip install -r requirements.txt
     python app.py                # http://127.0.0.1:8000
     PORT=9000 python app.py      # 포트 바꾸기
+    HOST=0.0.0.0 python app.py   # 다른 기기에도 열기 (로그인이 없으니 믿을 수 있는 네트워크에서만)
 """
 import base64
 import datetime
@@ -47,6 +48,7 @@ TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024     # 백업 .zip 은 보통 40 KB 안팎
+MAX_JSON_BYTES = 32 * 1024 * 1024                       # 압축을 푼 크기 — 작은 .zip 이 메모리를 채우지 못하게
 
 
 # ---------------------------------------------------------------- 경로
@@ -125,9 +127,11 @@ def build_work_payload(data):
     by_day = {}
     for r in recs:
         try:
-            by_day[(int(r["year"]), int(r["month"]), int(r["day"]))] = r
+            day = datetime.date(int(r["year"]), int(r["month"]), int(r["day"]))
         except Exception:
             continue
+        if 2000 <= day.year <= 2100:      # 달력이 다루는 기간. 없는 날짜는 위에서 걸러진다
+            by_day[(day.year, day.month, day.day)] = r
     if not by_day:
         return None
     days = sorted(by_day)
@@ -228,7 +232,11 @@ def current_payload():
 # ---------------------------------------------------------------- .zip 읽기
 def read_backup(raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        data = json.loads(z.read(MEMBER).decode("utf-8"))
+        with z.open(MEMBER) as f:
+            text = f.read(MAX_JSON_BYTES + 1)
+        if len(text) > MAX_JSON_BYTES:
+            raise OverflowError
+        data = json.loads(text.decode("utf-8"))
         info = z.getinfo(MEMBER)
     return data, info
 
@@ -455,8 +463,9 @@ def index():
     except Exception:
         return Response("index.html 을 읽지 못했습니다.", status=500, mimetype="text/plain; charset=utf-8")
     init = load().get_json()
+    # 메모에 </script> 가 있어도 스크립트가 끊기지 않게 '<' 를 바꿔 넣는다
     init_js = ("<script>window.initialData=" +
-               json.dumps(init, ensure_ascii=False, separators=(",", ":")) + ";</script>")
+               json.dumps(init, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + ";</script>")
     html = html.replace('<script src="data.js"></script>', init_js + '\n<script src="data.js"></script>', 1)
     return Response(html, mimetype="text/html; charset=utf-8")
 
@@ -519,6 +528,8 @@ def import_zip():
     except KeyError:
         return jsonify(ok=False, error="안에 shiftmanpro_backup.json 이 없는 .zip 입니다. "
                                        "나는교대자다 Pro > 백업 파일을 골라 주십시오.")
+    except OverflowError:
+        return jsonify(ok=False, error="압축을 푼 백업이 너무 큽니다(최대 32 MB).")
     except Exception:
         return jsonify(ok=False, error="백업 파일을 읽지 못했습니다. 파일이 손상되었는지 확인해 주십시오.")
     if not isinstance(data, dict):
@@ -589,7 +600,7 @@ def too_large(_e):
 
 
 if __name__ == "__main__":
-    host = os.environ.get("HOST", "0.0.0.0")
+    host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "8000"))
     print("교대 근무표 — http://127.0.0.1:%d/" % port)
     app.run(host=host, port=port, debug=False)

@@ -3,10 +3,13 @@ import base64
 import io
 import json
 import os
+import re
+import runpy
 import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import app as server  # noqa: E402
@@ -83,6 +86,39 @@ class AppTest(unittest.TestCase):
 
     def test_zip이_아니면_거절한다(self):
         self.assertFalse(self.restore(b"not a zip").get_json()["ok"])
+
+    def test_메모의_스크립트_태그가_화면을_끊지_않는다(self):
+        memo = "</script><b>x"
+        self.restore(backup([record(2026, 12, 29, "오전", memo)]))
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertNotIn(memo, html)
+        init = re.search(r"<script>window\.initialData=(.*?);</script>", html).group(1)
+        self.assertEqual(json.loads(init)["memos"], {"2026-12-29": memo})
+
+    def test_없는_날짜와_범위_밖의_날짜는_건너뛴다(self):
+        res = self.restore(backup([record(2026, 13, 1, "오전"), record(1999, 12, 31, "오전"), record(2101, 1, 1, "오전"),
+                                   record(2026, 2, 29, "오전"), record(2026, 12, 29, "오후")])).get_json()
+        self.assertEqual((res["ok"], res["days"], res["workStart"], res["workEnd"]), (True, 1, "2026-12-29", "2026-12-29"))
+        self.assertEqual(self.load()["workCodes"], ["오후"])
+
+    def test_쓸_수_있는_날짜가_없으면_거절한다(self):
+        self.assertFalse(self.restore(backup([record(2026, 13, 1, "오전")])).get_json()["ok"])
+
+    def test_풀면_32MB가_넘는_파일을_거절하고_이전_복원본이_남는다(self):
+        self.restore(backup([record(2026, 12, 29, "오전")]))
+        good = json.dumps({"dayRecords": [record(2026, 12, 30, "오후")]})
+        res = self.restore(backup([], raw=good + " " * (32 * 1024 * 1024))).get_json()
+        self.assertFalse(res["ok"])
+        self.assertIn("32 MB", res["error"])
+        self.assertEqual(self.load()["workCodes"], ["오전"])
+
+    def test_HOST를_정하지_않으면_이_PC에서만_열린다(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("HOST", "PORT")}
+        for extra, want in (({}, "127.0.0.1"), ({"HOST": "0.0.0.0"}, "0.0.0.0")):
+            with mock.patch.dict(os.environ, {**env, **extra}, clear=True), mock.patch("flask.Flask.run") as run, \
+                    mock.patch("builtins.print"):
+                runpy.run_path(server.__file__, run_name="__main__")
+            self.assertEqual(run.call_args.kwargs["host"], want)
 
 
 if __name__ == "__main__":
