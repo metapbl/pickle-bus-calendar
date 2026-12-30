@@ -6,7 +6,6 @@
      1일 행 `1.1(금)` 이 보여 준다).
 
      v1.1.9: 날짜 사이 구분선 — 목록(`widgetList`)의 `divider="@color/divider"` · `dividerHeight="1dp"`
-     (라이트 #E5E7EB · 다크 #0EFFFFFF).
 
      v1.2.2: 카드가 중간에 잘리지 않게 — `WidgetUpdater` 가 목록 영역을 행 수로 균등 분할해
      한 행 높이를 정하고, 목록에는 패딩을 넣지 않는다(v1.2.1 의 `setViewPadding` 을 걷어 냈다).
@@ -23,7 +22,7 @@
        · 날짜 글씨 시작선 = root padding 8 + 날짜칸 paddingStart 4 = 12dp (v1.1.6 — 왼쪽 선 tline 2dp 를 없애고 그만큼 날짜칸 여백으로 옮겼다)
        · 헤더·푸터 글씨 시작선 = root padding 8 + 각 줄 paddingStart 4 = 12dp  → 12월 / 13(일) / 11:24 기준이 한 줄
        · 표 오른쪽 끝 = root paddingEnd 8 (wk·mm 이 끝까지 씀) → 헤더 글씨 오른쪽 끝도 8dp (paddingEnd 0)
-       · ⚙️ 보이는 아이콘 오른쪽 끝 = (표 오른쪽 8dp + 푸터 marginEnd -5dp) - padding 5dp = 8dp (헤더와 같은 선)
+       · ⚙️ 보이는 아이콘 오른쪽 끝 = 누르는 크기 48dp 안쪽 패딩 16dp
        · 2행 메모는 marginStart 4dp(시작선 12dp)로 왼쪽 끝까지 쓰고 gravity=center_horizontal 로 가운데 정렬 (v1.0.7)
      v1.1.1: 모든 색을 @color 로 빼서 res/values(라이트) · res/values-night(다크) 를 따른다. -->
 <!-- v1.2.6: 배경만 투명해지도록 카드 바탕을 글씨와 떼어 맨 뒤에 깐다. 투명도는 WidgetUpdater 가 넣는다. -->
@@ -46,7 +45,7 @@
     android:paddingStart="8dp"
     android:paddingTop="8dp"
     android:paddingEnd="8dp"
-    android:paddingBottom="6dp"
+    android:paddingBottom="0dp"
     android:clipToPadding="false"
     android:clipChildren="false">
 
@@ -121,17 +120,14 @@
             android:scrollbars="none" />
     </FrameLayout>
 
-    <!-- 글씨 시작선 12dp(= 날짜 글씨 시작선).
-         marginEnd -5dp 로 줄 전체를 5dp 오른쪽으로 넓혀(자식은 줄 안에 그대로) ⚙️ 보이는 아이콘의
-         오른쪽 끝을 8dp(= 표 오른쪽 끝)에 맞춘다. 아이콘 터치 영역 26dp 도 잘리지 않는다. -->
+    <!-- 글씨 시작선 12dp(= 날짜 글씨 시작선). marginEnd -8dp 로 단추가 위젯 오른쪽 끝까지 닿는다. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="-5dp"
+        android:layout_marginEnd="-8dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="4dp"
-        android:paddingTop="3dp"
         android:baselineAligned="false">
 
         <TextView
@@ -144,25 +140,23 @@
             android:maxLines="1"
             android:text="10:08 기준"
             android:textColor="@color/footer_time"
-            android:textSize="9.5sp" />
+            android:textSize="11sp" />
 
-        <!-- 터치 영역 26dp · 보이는 아이콘 16dp(패딩 5dp) — 위젯 우측 하단에서도 손가락이 빗나가지 않도록 -->
+        <!-- 누르는 크기 48dp · 보이는 아이콘 16dp(패딩 16dp) -->
         <ImageView
             android:id="@+id/hdrRefresh"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_marginEnd="2dp"
-            android:padding="5dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="16dp"
             android:contentDescription="@string/refresh"
             android:src="@drawable/ic_refresh" />
 
         <!-- 새로고침 중에만 보이는 회전 아이콘 — hdrRefresh 와 같은 자리·같은 크기 -->
         <ProgressBar
             android:id="@+id/hdrRefreshSpin"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_marginEnd="2dp"
-            android:padding="5dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="16dp"
             android:indeterminate="true"
             android:indeterminateOnly="true"
             android:indeterminateDrawable="@drawable/ic_refresh_spin"
@@ -170,9 +164,9 @@
 
         <ImageView
             android:id="@+id/hdrSettings"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:padding="5dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="16dp"
             android:contentDescription="@string/open_settings"
             android:src="@drawable/ic_settings" />
     </LinearLayout>

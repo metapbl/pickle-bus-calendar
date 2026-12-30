@@ -48,14 +48,14 @@ data class LeaveSummary(
  * **픽셀로 반올림**해 행마다 같은 높이로 놓는다(`floor` 로 잃던 `1dp` 단위 오차가 사라진다).
  *
  * v1.2.2 — **카드가 중간에 잘리지 않게 목록 영역을 행 수로 균등 분할**한다(v1.2.0 방식 복원).
- * 1) 목록 영역(`위젯 높이 − 72dp`)에 기준 높이 [CARD_ROW_DP](36dp)로 **들어갈 수 있는 행 수**를 세고,
+ * 1) 목록 영역(`위젯 높이 − 85dp`)에 기준 높이 [CARD_ROW_DP](36dp)로 **들어갈 수 있는 행 수**를 세고,
  * 2) 그 행들이 영역을 꼭 채우도록 **한 행 높이를 다시 나눈다**([rowHeightDp]). 남는 자투리는 행 높이 안으로
  * 균등하게 흡수되므로, 맨 아래에 반쯤 걸친 카드가 생기지 않고 첫 행의 윗선도 늘 영역 맨 위에 딱 맞는다.
  *
  * v1.2.1 은 카드 높이를 `36dp` 로 고정하고 남는 자투리를 `setViewPadding` 으로 목록 아래 여백에 비웠는데,
  * 삼성 One UI 런처가 주는 `OPTION_APPWIDGET_MAX_HEIGHT` 가 실제 높이보다 2~3dp 크면 그 여백만큼 목록이
  * 줄어 마지막 행(`4(월) | 오전`)의 아래가 잘렸다. v1.2.2 는 **`setViewPadding` 을 쓰지 않고**(패딩 0),
- * [CHROME_DP] 를 `69dp → 72dp` 로 3dp 늘려 그 오차를 미리 빼 둔다 — 오차가 남아도 행 높이 안의 여유
+ * [CHROME_DP] 를 실제 높이보다 3dp 크게 잡아 그 오차를 미리 빼 둔다 — 오차가 남아도 행 높이 안의 여유
  * (행 내용 33dp)가 받아 내 글씨는 잘리지 않는다.
  *
  * v1.1.9 — 목록에 날짜 사이 구분선(`@color/divider` 1dp)을 넣었다. 구분선은 행 사이에만 생기므로
@@ -74,11 +74,11 @@ data class LeaveSummary(
 object WidgetUpdater {
 
     /**
-     * 목록이 쓰지 않는 높이 — 위 여백 8 + 머리말 24 + 구분선 1 + 목록 위 여백 1 + 꼬리말 29 + 아래 여백 6 = 69dp.
+     * 목록이 쓰지 않는 높이 — 위 여백 8 + 머리말 24 + 구분선 1 + 목록 위 여백 1 + 꼬리말 48 = 82dp.
      * v1.2.2 — 삼성 One UI 런처의 `OPTION_APPWIDGET_MAX_HEIGHT` 가 실제 높이보다 2~3dp 크게 오는 오차를
-     * 미리 빼 두도록 **3dp 여유를 더한 `72dp`** 를 쓴다(목록 영역을 조금 작게 잡아 마지막 카드가 잘리지 않는다).
+     * 미리 빼 두도록 **3dp 여유를 더한 `85dp`** 를 쓴다(목록 영역을 조금 작게 잡아 마지막 카드가 잘리지 않는다).
      */
-    private const val CHROME_DP = 72f
+    private const val CHROME_DP = 85f
 
     /** 행 사이 구분선 높이(v1.1.9) — `ListView` 의 `dividerHeight` 1dp. */
     private const val DIVIDER_DP = 1f
@@ -226,7 +226,7 @@ object WidgetUpdater {
      * 픽셀 단위로 반올림해 넣는다. 행마다 같은 픽셀 높이가 되므로 `1dp` 단위로 버리던 오차는 사라지고,
      * 남는 것은 픽셀 반올림 오차뿐이다(행 높이를 같은 값으로 반올림하므로 최악의 경우 `0.5px × 행 수`).
      *
-     * 예) `2칸`(≈215dp) → 3행 × 47dp · `3칸`(≈327dp) → 6행 × 41.67dp · `7칸`(≈775dp) → 19행 × 36.05dp.
+     * 예) `2칸`(≈215dp) → 3행 × 42.67dp · `3칸`(≈327dp) → 6행 × 39.5dp · `7칸`(≈775dp) → 18행 × 37.39dp.
      */
     fun rowHeightDp(context: Context, appWidgetId: Int): Float {
         val area = listAreaDp(context, appWidgetId)

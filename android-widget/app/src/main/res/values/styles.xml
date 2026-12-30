@@ -52,7 +52,7 @@
 
     <style name="GhostButton">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">42dp</item>
+        <item name="android:layout_height">48dp</item>
         <item name="android:background">@drawable/bg_button_ghost</item>
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">13sp</item>

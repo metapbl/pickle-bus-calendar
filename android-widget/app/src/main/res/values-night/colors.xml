@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 다크 모드 (v1.1.1, v1.2.0 에 special_amber 추가) — v1.1.0 까지의 `#14181D` 톤 그대로. -->
+<!-- 다크 모드 — Arche Dark 2.2.0 (MIT, metapbl). 이름은 res/values/colors.xml 과 같다. -->
 <resources>
     <!-- 설정 화면 -->
-    <color name="bg">#0E1012</color>
-    <color name="card">#14181D</color>
-    <color name="card_stroke">#14FFFFFF</color>
-    <color name="text">#E9EEF4</color>
-    <color name="muted">#8B98A8</color>
-    <color name="dim">#61707F</color>
-    <color name="accent">#448AFF</color>
-    <color name="ghost">#1C2531</color>
-    <color name="line">#1FFFFFFF</color>
-    <color name="button_text">#0B1220</color>
+    <color name="bg">#1E1E1E</color>
+    <color name="card">#2D2D2D</color>
+    <color name="card_stroke">#393939</color>
+    <color name="text">#FFFFFF</color>
+    <color name="muted">#A5A5A5</color>
+    <color name="dim">#A5A5A5</color>
+    <color name="accent">#3E99E9</color>
+    <color name="ghost">#1E1E1E</color>
+    <color name="line">#393939</color>
+    <color name="button_text">#1E1E1E</color>
 
     <!-- 위젯 -->
-    <!-- v1.2.6: #14181D → #1E1E1E. 같은 투명도에서 MyWeather·MyTicker 와 같은 색이 되게 맞춘다. -->
+    <!-- 같은 투명도에서 MyWeather·MyTicker 와 같은 색이 되게 맞춘 값(v1.2.6). -->
     <color name="widget_card">#1E1E1E</color>
-    <color name="widget_stroke">#14FFFFFF</color>
-    <color name="divider">#0EFFFFFF</color>
-    <color name="icon">#B3E9EEF4</color>
-    <color name="date_text">#E6EDF5</color>
-    <color name="date_sun">#FF6B78</color>
-    <color name="date_sat">#4D8EFF</color>
-    <color name="date_today">#F2F6FA</color>
-    <color name="memo">#8B98A8</color>
-    <!-- 24절기·기념일·세시풍속 글씨 (v1.2.0) — 다크에서는 밝은 노랑. 공휴일은 @color/date_sun(#FF6B78). -->
+    <color name="widget_stroke">#393939</color>
+    <color name="divider">#393939</color>
+    <color name="icon">#D6D6D6</color>
+    <color name="date_text">#FFFFFF</color>
+    <color name="date_sun">#FF9AA2</color>
+    <color name="date_sat">#8FBCFF</color>
+    <color name="date_today">#FFFFFF</color>
+    <color name="memo">#D6D6D6</color>
+    <!-- 24절기·기념일·세시풍속 글씨 (v1.2.0) — 다크에서는 밝은 노랑. 공휴일은 @color/date_sun. -->
     <color name="special_amber">#F5C542</color>
-    <!-- 개인기념일(`[기념일] …`) 글씨 (v1.2.4) — 슬레이트 스카이(밝은 하늘). 라이트 값은 res/values/colors.xml 의 #0369A1. -->
+    <!-- 개인기념일(`[기념일] …`) 글씨 (v1.2.4) — 슬레이트 스카이(밝은 하늘). -->
     <color name="anniv">#7DD3FC</color>
-    <!-- 오늘 행 바탕 (v1.1.6) — rgba(68,138,255, 0.18) = #2E448AFF. v1.1.5 까지의 5%(#0D7BAAFF)보다 뚜렷하게 진하게. -->
-    <color name="row_today_bg">#2E448AFF</color>
-    <color name="leave_num">#DCE4EC</color>
-    <color name="footer_time">#6E7B8B</color>
+    <!-- 오늘 행 바탕 -->
+    <color name="row_today_bg">#284864</color>
+    <color name="leave_num">#FFFFFF</color>
+    <color name="footer_time">#A5A5A5</color>
 </resources>
