@@ -1899,7 +1899,8 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     try {
       if (v) localStorage.setItem(NAME_KEY, v);
       else localStorage.removeItem(NAME_KEY);
-    } catch(e){}
+      return true;
+    } catch(e){ return false; }
   }
   loadName();
 
@@ -4966,12 +4967,10 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   function saveAlarmDefault(kind, input){
     var v = (input.value || "").slice(0,5);
     if (!/^\d{2}:\d{2}$/.test(v)){ renderAlarmDefaults(); return; }
-    try {
-      if (v === ALARM_DEF_SRV[kind]) localStorage.removeItem(ALARM_DEF_KEY[kind]);
-      else localStorage.setItem(ALARM_DEF_KEY[kind], v);
-    } catch(e){}
+    var ok = setAlarmDefaultValue(kind, v);
     renderAll();
-    if (v === ALARM_DEF_SRV[kind]) toast("모닝콜 기본 시간을 기본값으로 되돌렸습니다 · " + v);
+    if (!ok) toast(SAVE_FAIL);
+    else if (v === ALARM_DEF_SRV[kind]) toast("모닝콜 기본 시간을 기본값으로 되돌렸습니다 · " + v);
     else toast("모닝콜 기본 시간을 저장했습니다 · " + v);
   }
   document.getElementById("defMorning").addEventListener("change", function(){ saveAlarmDefault("morning", this); });
@@ -4994,8 +4993,8 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(dt.getTime()) ||
         dt.getFullYear() < 1950 || dt.getFullYear() > 2100){ toast("1950~2100년 사이로 골라 주세요"); renderHire(); return; }
     if (dt > td){ toast("오늘 이후는 입사일이 될 수 없습니다"); renderHire(); return; }
+    try { localStorage.setItem(HIRE_KEY, v); } catch(e){ toast(SAVE_FAIL); renderHire(); return; }
     ENTRY = { y: dt.getFullYear(), m: dt.getMonth()+1, d: dt.getDate() };
-    try { localStorage.setItem(HIRE_KEY, v); } catch(e){}
     leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
     renderAll();
     toast("입사일을 "+dotText(v)+"로 저장했습니다");
@@ -5026,6 +5025,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
       if (!v){ this.value = DEFAULT_NAME; userName = DEFAULT_NAME; saveName("");
         var nm = document.getElementById("hName"); if (nm) nm.textContent = DEFAULT_NAME;
         toast("이름을 "+DEFAULT_NAME+"으로 되돌렸습니다"); return; }
+      if (!saveName(v)){ toast(SAVE_FAIL); return; }
       /* 받침 유무에 따라 '으로 / 로' — '홍길동으로', '김철수로' */
       var last = v.charCodeAt(v.length-1);
       var rw = (last >= 0xAC00 && last <= 0xD7A3 && (last - 0xAC00) % 28 > 0) ? "으로" : "로";
@@ -5355,7 +5355,8 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     try {
       if (v === ALARM_DEF_SRV[kind]) localStorage.removeItem(ALARM_DEF_KEY[kind]);
       else localStorage.setItem(ALARM_DEF_KEY[kind], v);
-    } catch(e){}
+      return true;
+    } catch(e){ return false; }
   }
   /* .zip preferences(MINICAL_*) 를 화면 설정으로 옮긴다 — 이름·입사일·기본/날짜별 모닝콜 */
   function applyPrefs(prefs, has){
@@ -5400,7 +5401,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     /* v1.3.32: 나만의 기념일 — 백업에 들어 있으면 목록 전체를 바꿔 넣는다 */
     var anivCnt = 0, anivFail = 0;
     if (has.anniversaries && Object.prototype.toString.call(prefs.anniversaries) === "[object Array]"){
-      var old = anivList();
+      var old = anivList(), put = [];
       for (var ai=0; ai<old.length; ai++) anivRemove(old[ai].id);
       for (ai=0; ai<prefs.anniversaries.length; ai++){
         var src = prefs.anniversaries[ai];
@@ -5409,8 +5410,15 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
         if (!it.id) it.id = anivNewId();
         if (!it.name) continue;
         if (!it.seq) it.seq = ai + 1;
+        put.push(it.id);
         if (anivSave(it)) anivCnt++;
         else anivFail++;
+      }
+      /* 하나라도 저장하지 못하면 원래 목록으로 되돌린다 */
+      if (anivFail){
+        for (ai=0; ai<put.length; ai++) anivRemove(put[ai]);
+        for (ai=0; ai<old.length; ai++) anivSave(old[ai]);
+        anivFail = put.length; anivCnt = 0;
       }
     }
     leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
@@ -5428,7 +5436,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     if (has.anniversaries) inc.push("기념일 " + ((r && r.anniversaries) || 0) + "건");
     var title = "복원 완료 · 근무 " + (j.days||0).toLocaleString() + "일 · 메모 " + (j.memoCount||0).toLocaleString() + "건";
     var sub = inc.length ? (inc.join("·") + " 포함") : "이 백업에는 개인 설정이 없어 근무·메모만 복원했습니다";
-    if (r && r.failed) sub = "기념일 " + r.failed + "건은 저장 공간이 없어 저장하지 못했습니다";
+    if (r && r.failed) sub = "저장 공간이 없어 백업의 기념일 " + r.failed + "건은 넣지 못했고, 원래 기념일을 그대로 두었습니다";
     setRestoreNote("", title, sub, "구글 캘린더 적용으로 서버 알람·캘린더도 맞출 수 있습니다");
     toast(r && r.cleared ? ("복원 완료 · 대기 중이던 변경 " + r.cleared + "건은 백업 내용으로 대체")
                           : "백업에서 복원했습니다");

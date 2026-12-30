@@ -375,6 +375,7 @@ gradle testReleaseUnitTest assembleRelease   # Android SDK + JDK 17 + Gradle 8.7
 
 ## 알려진 한계
 
+- **아주 낮거나 좁은 칸** — 버튼을 누르는 크기가 `48dp`라 위젯 높이가 약 `115dp`보다 낮으면 첫 행의 아래가 잘리고, 폭이 `110dp`쯤이면 갱신 시각이 `…`로 줄어듭니다(계산값). 그런 폰에서는 한 칸 더 늘려 쓰세요.
 - **목록 기본 위치**와 **행 높이 고정**은 `RemoteViews.setScrollPosition`·`setViewLayoutHeight` 로 잡기 때문에 **Android 12(API 31) 이상**에서만 동작합니다.
   Android 11 이하에서는 `setScrollPosition` 이 없어도 **목록 첫 행이 오늘이라 그대로 오늘에서 시작**하고(v1.1.4),
   행 높이는 레이아웃의 `minHeight`·내용 높이를 따릅니다.

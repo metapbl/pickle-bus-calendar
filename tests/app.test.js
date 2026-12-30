@@ -211,6 +211,30 @@ test("복원 때 저장하지 못한 기념일은 건수를 알린다", async ()
   assert.deepStrictEqual([r.anniversaries, r.failed], [0, 1]);
 });
 
+test("복원 때 기념일을 다 저장하지 못하면 원래 목록을 그대로 둔다", async () => {
+  const one = (id, name) => ({ id, seq: 1, name, cal: "solar", leap: false, month: 1, day: 2, years: [], frozen: {} });
+  const store = new Map([["anniv_old", JSON.stringify(one("old", "원래 기념일"))]]);
+  const page = await open(store, null, { ...opts, full: (k) => k === "anniv_b" });
+  const anniversaries = [one("a", "새 기념일"), one("b", "못 넣는 기념일")];
+  const r = page.doRestore({ payload, prefs: { anniversaries }, has: { anniversaries: true } });
+  assert.deepStrictEqual([r.anniversaries, r.failed], [0, 2]);
+  assert.deepStrictEqual(Array.from(page.anivList(), (x) => x.name), ["원래 기념일"]);
+});
+
+test("입사일, 이름, 모닝콜 기본 시간을 저장하지 못하면 저장했다고 하지 않는다", async () => {
+  const store = new Map([["hireDate", "2020-07-01"]]);
+  let full = false;
+  const page = await open(store, null, { ...opts, full: () => full });
+  full = true;
+  for (const [id, value] of [["hireInput", "2021-03-02"], ["nameInput", "가상"], ["defMorning", "05:10"]]) {
+    page.el("toast").textContent = "";
+    page.el(id).value = value;
+    page.fire(id, "change");
+    assert.match(page.el("toast").textContent, /저장하지 못했습니다/, id);
+  }
+  assert.strictEqual(page.minical().hireDate, "2020-07-01");
+});
+
 test("테마를 고른 적이 없으면 휴대폰 설정을 따르고, 고르면 그 값을 지킨다", async () => {
   const store = new Map();
   assert.strictEqual((await open(store, null, { ...opts, light: true })).theme(), "light");
