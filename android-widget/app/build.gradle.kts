@@ -29,8 +29,8 @@ android {
         applicationId = "io.github.metapbl.shiftwidget"
         minSdk = 26
         targetSdk = 34
-        versionCode = 28
-        versionName = "1.2.7"
+        versionCode = 29
+        versionName = "1.3.0"
     }
 
     signingConfigs {
@@ -52,8 +52,10 @@ android {
                 signingConfig = signingConfigs.getByName("fixed")
             }
         }
+        // 배포하는 빌드. 키가 없는 포크에서도 설치할 수 있는 APK가 나오게 기본 debug 키로 서명한다.
         getByName("release") {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName(if (hasFixedSigning) "fixed" else "debug")
         }
     }
 

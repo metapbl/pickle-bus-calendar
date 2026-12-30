@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    name: assembleDebug
+    name: assembleRelease
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -81,13 +81,13 @@ jobs:
           echo "used=true" >> "$GITHUB_OUTPUT"
           echo "고정 서명 키스토어 복원·검증 완료 (alias: $KEY_ALIAS)"
 
-      - name: Build debug APK
+      - name: Build release APK
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/android-widget/app/release-key.jks
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
-        run: gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace
+        run: gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace
 
       - name: Check APK signature
         id: signature
@@ -102,7 +102,7 @@ jobs:
             echo "apksigner 를 찾지 못해 서명 확인은 건너뜁니다."
             exit 0
           fi
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee "$RUNNER_TEMP/certs.txt"
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee "$RUNNER_TEMP/certs.txt"
           # build-tools 버전에 따라 "Signer #1 certificate …" 또는 "V2 Signer: certificate …" 로 나온다.
           APK_SHA="$(sed -n 's/^.*Signer.* certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1)"
           SIGNER_DN="$(sed -n 's/^.*Signer.* certificate DN: //p' "$RUNNER_TEMP/certs.txt" | head -1)"
@@ -144,9 +144,21 @@ jobs:
         run: |
           set -euo pipefail
           VER="${{ steps.ver.outputs.ver }}"
-          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/shift-widget-v${VER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/shift-widget-v${VER}.apk"
           ls -l "$RUNNER_TEMP/shift-widget-v${VER}.apk"
           sha256sum "$RUNNER_TEMP/shift-widget-v${VER}.apk" | tee "$RUNNER_TEMP/apk.sha256"
+
+      - name: Check release APK
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          AAPT="$(ls "$SDK"/build-tools/*/aapt2 | sort -V | tail -1)"
+          "$AAPT" dump badging app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/badging.txt"
+          grep -E '^(package|uses-permission)|application-debuggable' "$RUNNER_TEMP/badging.txt"
+          if grep -qE "application-debuggable|android.permission.INTERNET'" "$RUNNER_TEMP/badging.txt"; then
+            echo "::error::디버그용 APK이거나 인터넷 권한이 들어 있어 배포를 중단합니다."
+            exit 1
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
