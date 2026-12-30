@@ -210,3 +210,13 @@ test("복원 때 저장하지 못한 기념일은 건수를 알린다", async ()
   const r = page.doRestore({ payload, prefs: { anniversaries }, has: { anniversaries: true } });
   assert.deepStrictEqual([r.anniversaries, r.failed], [0, 1]);
 });
+
+test("테마를 고른 적이 없으면 휴대폰 설정을 따르고, 고르면 그 값을 지킨다", async () => {
+  const store = new Map();
+  assert.strictEqual((await open(store, null, { ...opts, light: true })).theme(), "light");
+  assert.strictEqual((await open(store, null, opts)).theme(), "dark");
+  const page = await open(store, null, { ...opts, light: true });
+  page.fire("themeBtn", "click");
+  assert.strictEqual(page.theme(), "dark");
+  assert.strictEqual((await open(store, null, { ...opts, light: true })).theme(), "dark");
+});

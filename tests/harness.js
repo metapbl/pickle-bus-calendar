@@ -42,7 +42,7 @@ function fixedDate(iso) {
 }
 
 /** 페이지를 한 번 연다. store 는 새로고침 사이에 남는 localStorage, server 는 /api/load 응답(없으면 정적 모드).
- * opts.today 는 오늘 날짜, opts.full(키) 이 참이면 저장 공간이 없는 것처럼 실패한다. */
+ * opts.today 는 오늘 날짜, opts.light 가 참이면 휴대폰이 라이트 모드, opts.full(키) 이 참이면 저장 공간이 없는 것처럼 실패한다. */
 async function open(store, server, opts = {}) {
   const els = {};
   const localStorage = {
@@ -60,10 +60,12 @@ async function open(store, server, opts = {}) {
     querySelector: () => fakeElement(), querySelectorAll: () => [], createElement: fakeElement,
     addEventListener() {}, documentElement: fakeElement(), body: fakeElement(), head: fakeElement(),
   };
+  let theme;
+  document.documentElement.setAttribute = (k, v) => { if (k === "data-theme") theme = v; };
   const ctx = {
     document, localStorage, console, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame: () => 0,
     addEventListener() {}, innerWidth: 400, innerHeight: 800, navigator: {}, location: { href: "" },
-    getComputedStyle: () => ({ getPropertyValue: () => "" }), matchMedia: () => ({ matches: false, addEventListener() {} }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }), matchMedia: (q) => ({ matches: q.includes("light") === !!opts.light, addEventListener() {} }),
     fetch: async () => (server ? { ok: true, json: async () => structuredClone(server) } : { ok: false }),
   };
   // 브라우저에서 .zip 을 읽을 때 쓰는 기능
@@ -81,7 +83,7 @@ async function open(store, server, opts = {}) {
     hit.closest = (sel) => (Object.keys(attrs).some((k) => sel.includes(`[${k}]`)) ? hit : null);
     for (const fn of el(id).on[type] ?? []) fn.call(el(id), { target: hit, key: target.key, preventDefault() {}, stopPropagation() {} });
   };
-  return { ...ctx.__SHIFT, el, fire };
+  return { ...ctx.__SHIFT, el, fire, theme: () => theme };
 }
 
 module.exports = { open };
