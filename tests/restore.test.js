@@ -48,6 +48,20 @@ test("서버 모드: 같은 설정은 한 번만, 새 설정은 다시 적용한
   assert.deepStrictEqual(names(await open(store, newer)), ["서버기념일"]);
 });
 
+test("서버 모드: 응답에 빈 연차 기준 항목이 생기거나 없어져도 옛 백업을 다시 적용하지 않는다", async () => {
+  const plain = { ok: true, ...payload, prefs, has };
+  const { name, ...rest } = has;
+  const sorted = { ...plain, has: { ...rest, name } };                       // Flask 는 항목을 이름순으로 정렬해 보낸다
+  const withKey = { ...plain, has: { ...rest, leaveBasis: false, name } };
+  for (const [before, after] of [[sorted, withKey], [withKey, sorted]]) {
+    const store = new Map();
+    await open(store, before);
+    userEdits(store);
+    assert.deepStrictEqual(names(await open(store, after)), ["백업기념일", "새기념일"]);
+    assert.strictEqual(store.get("userName"), "새이름");
+  }
+});
+
 test("같은 백업을 직접 다시 복원하면 백업 내용으로 돌아간다", async () => {
   const store = new Map();
   const page = await open(store);
