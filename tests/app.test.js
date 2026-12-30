@@ -154,3 +154,29 @@ test("복원본을 저장하지 못하면 복원을 멈추고 지금 자료와 �
   assert.match(page.el("restoreSub").textContent, /저장 공간/);
   assert.strictEqual(store.has("override_" + TODAY), true);
 });
+
+test("설정에서 고른 연차 기준이 저장되고 .zip 백업과 복원을 거쳐 남는다", async () => {
+  const page = await open(new Map([["hireDate", "2024-07-01"]]), null, opts);
+  page.doRestore({ payload });
+  assert.strictEqual(page.minical().leaveBasis, "hire");
+  page.fire("basisSel", "change", {}, {});
+  page.el("basisSel").value = "jan1";
+  page.fire("basisSel", "change");
+  assert.strictEqual(page.leaveInfo(2026).range.start, "2026-01-01");
+  const zip = await page.staticZipBlob({});
+
+  const store = new Map();
+  const other = await open(store, null, opts);
+  other.importZip(new File([zip.blob], "a.zip"));
+  await new Promise((r) => setTimeout(r, 100));
+  assert.strictEqual(other.minical().leaveBasis, "jan1");
+  assert.strictEqual((await open(store, null, opts)).minical().leaveBasis, "jan1");
+});
+
+test("연차 기준이 없거나 이상한 백업은 지금 기준을 바꾸지 않는다", async () => {
+  for (const leaveBasis of [undefined, "", "abc"]) {
+    const page = await open(new Map([["leaveBasis", "jan1"]]), null, opts);
+    page.doRestore({ payload, prefs: { leaveBasis }, has: { leaveBasis: true } });
+    assert.strictEqual(page.minical().leaveBasis, "jan1");
+  }
+});

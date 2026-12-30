@@ -1733,6 +1733,14 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
           </span>
           <input id="hireInput" class="mxhit" type="date" aria-label="입사일">
         </div>
+        <div class="mxarow">
+          <span class="al">연차 기준</span>
+          <select id="basisSel" class="mxtime" aria-label="연차 기준">
+            <option value="hire">입사일</option>
+            <option value="jan1">1월 1일</option>
+          </select>
+        </div>
+        <p class="mxnote">연차 계산은 참고용이며 회사 규정과 다를 수 있습니다. 필요하면 AI 코딩 도구로 고쳐 쓰세요.</p>
       </div>
 
       <!-- ② 모닝콜 기본 시간 — v1.3.37 그대로 -->
@@ -4474,6 +4482,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     var v = hireISO();
     document.getElementById("hireInput").value = v;
     document.getElementById("hireVal").textContent = v || "미설정";
+    document.getElementById("basisSel").value = leaveBasis();
     var ni = document.getElementById("nameInput");
     if (ni && ni.value !== userName) ni.value = userName;
   }
@@ -5344,6 +5353,13 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     renderAll();
     toast("입사일을 "+dotText(v)+"로 저장했습니다");
   });
+  document.getElementById("basisSel").addEventListener("change", function(){
+    var ok = true;
+    try { localStorage.setItem(LEAVE_KEY, this.value === "jan1" ? "jan1" : "hire"); } catch(e){ ok = false; }
+    leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
+    renderAll();
+    toast(ok ? "연차 기준을 바꿨습니다" : "저장 공간이 없어 저장하지 못했습니다");
+  });
   /* v1.3.13: 이름 저장 — 타이핑하는 즉시 localStorage 에 남기고 상단 헤더 이름을 바꿍다.
      비우면 기본 이름(사용자)으로 돌아가고, 저장값도 지운다. */
   (function(){
@@ -5386,7 +5402,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     /* .zip preferences 에 함께 담는 미니앱 개인 설정 — 백업을 복원할 때 이름·입사일·모닝콜·기념일까지 돌아온다 */
     return { name: userName, hireDate: hireISO(),
              alarmAm: alarmDefault("morning"), alarmOther: alarmDefault("other"),
-             dayAlarms: collectDayAlarms(), anniversaries: anivExportList() };
+             dayAlarms: collectDayAlarms(), anniversaries: anivExportList(), leaveBasis: leaveBasis() };
   }
   /* v1.3.32: 백업 .zip 의 preferences.MINICAL_ANNIVERSARIES 로 나가는 목록 */
   function anivExportList(){
@@ -5571,6 +5587,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
                 dayAlarms: Object.keys(out.dayAlarms).length > 0,
                 /* 빈 목록도 '기념일 정보가 있다'로 본다 — 백업 시점의 0건을 그대로 되돌린다(app.py 와 같은 규칙) */
                 anniversaries: Object.prototype.toString.call(out.anniversaries) === "[object Array]" };
+    if (pf.MINICAL_LEAVE_BASIS === "hire" || pf.MINICAL_LEAVE_BASIS === "jan1"){ out.leaveBasis = pf.MINICAL_LEAVE_BASIS; has.leaveBasis = true; }
     return { prefs: out, has: has };
   }
   /* 정적 모드 복원 — 고른 .zip 을 브라우저에서 풀어 localStorage 에 남긴다 */
@@ -5619,7 +5636,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
                 preferences: { MINICAL_NAME: mc.name || "", MINICAL_HIREDATE: mc.hireDate || "",
                                MINICAL_ALARM_AM: mc.alarmAm, MINICAL_ALARM_OTHER: mc.alarmOther,
                                MINICAL_DAY_ALARMS: mc.dayAlarms,
-                               MINICAL_ANNIVERSARIES: mc.anniversaries || [] },
+                               MINICAL_ANNIVERSARIES: mc.anniversaries || [],
+                               MINICAL_LEAVE_BASIS: mc.leaveBasis },
                 memos: [], memoCategories: [], segments: [] };
     var dataU8 = new TextEncoder().encode(JSON.stringify(doc));
     var stamp = isoOf(new Date()).replace(/-/g, "");
@@ -5703,6 +5721,9 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
         try { localStorage.setItem(HIRE_KEY, prefs.hireDate); } catch(e){}
       }
     }
+    if (has.leaveBasis && (prefs.leaveBasis === "hire" || prefs.leaveBasis === "jan1")){
+      try { localStorage.setItem(LEAVE_KEY, prefs.leaveBasis); } catch(e){}
+    }
     if (has.alarmAm && prefs.alarmAm) setAlarmDefaultValue("morning", prefs.alarmAm);
     if (has.alarmOther && prefs.alarmOther) setAlarmDefaultValue("other", prefs.alarmOther);
     /* 날짜별 모닝콜 — 기본 규칙(서버 단발 예약·기본 시간)과 같은 시각은 따로 남기지 않는다 */
@@ -5754,6 +5775,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     var has = j.has || {}, inc = [];
     if (has.name) inc.push("이름");
     if (has.hireDate) inc.push("입사일");
+    if (has.leaveBasis) inc.push("연차 기준");
     if (has.alarmAm || has.alarmOther) inc.push("기본 모닝콜");
     if (has.dayAlarms) inc.push("일일 모닝콜");
     if (has.anniversaries) inc.push("기념일 " + ((r && r.anniversaries) || 0) + "건");

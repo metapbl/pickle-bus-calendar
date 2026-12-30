@@ -39,7 +39,9 @@ RESTORE_FILE = "restored_payload.json"          # 복원본 영구 캐시 (.giti
 MINICAL_KEYS = ("MINICAL_NAME", "MINICAL_HIREDATE", "MINICAL_ALARM_AM",
                 "MINICAL_ALARM_OTHER", "MINICAL_DAY_ALARMS",
                 # 나만의 기념일·생일 [{id,seq,name,cal,leap,month,day,years:[…],frozen:{…}}]
-                "MINICAL_ANNIVERSARIES")
+                "MINICAL_ANNIVERSARIES",
+                "MINICAL_LEAVE_BASIS")          # 연차 기준: hire(입사일) · jan1(1월 1일)
+LEAVE_BASES = ("hire", "jan1")
 ANNIV_NAME_MAX = 10
 ALARM_DEFAULTS = {"morning": "06:00", "other": "08:00"}
 ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
@@ -375,6 +377,11 @@ def _minical_from_prefs(prefs):
            "alarmOther": bool(clean_other), "dayAlarms": bool(days),
            # 빈 목록도 '기념일 정보가 있다'로 본다 — 백업 시점의 0건을 그대로 되돌린다
            "anniversaries": raw_an is not None}
+    # 기준이 없거나 이상한 백업은 항목 자체를 넣지 않는다 — 미니앱이 지금 기준을 그대로 둔다
+    basis = prefs.get("MINICAL_LEAVE_BASIS")
+    has["leaveBasis"] = basis in LEAVE_BASES
+    if has["leaveBasis"]:
+        vals["leaveBasis"] = basis
     return vals, has
 
 
@@ -398,10 +405,13 @@ def _minical_prefs(src):
             v2 = str(v or "").strip()[:5]
             if DATE_RE.match(k2) and TIME_RE.match(v2):
                 days[k2] = v2
-    return {"MINICAL_NAME": name, "MINICAL_HIREDATE": hire,
-            "MINICAL_ALARM_AM": am, "MINICAL_ALARM_OTHER": other,
-            "MINICAL_DAY_ALARMS": {k: days[k] for k in sorted(days)},
-            "MINICAL_ANNIVERSARIES": _anniv_clean(src.get("anniversaries"))}
+    out = {"MINICAL_NAME": name, "MINICAL_HIREDATE": hire,
+           "MINICAL_ALARM_AM": am, "MINICAL_ALARM_OTHER": other,
+           "MINICAL_DAY_ALARMS": {k: days[k] for k in sorted(days)},
+           "MINICAL_ANNIVERSARIES": _anniv_clean(src.get("anniversaries"))}
+    if src.get("leaveBasis") in LEAVE_BASES:
+        out["MINICAL_LEAVE_BASIS"] = src["leaveBasis"]
+    return out
 
 
 # ---------------------------------------------------------------- .zip 쓰기
@@ -506,7 +516,8 @@ def _prefs_has(prefs):
     return {"name": bool(prefs.get("name")), "hireDate": bool(prefs.get("hireDate")),
             "alarmAm": bool(prefs.get("alarmAm")), "alarmOther": bool(prefs.get("alarmOther")),
             "dayAlarms": bool(prefs.get("dayAlarms")),
-            "anniversaries": isinstance(prefs.get("anniversaries"), list)}
+            "anniversaries": isinstance(prefs.get("anniversaries"), list),
+            "leaveBasis": prefs.get("leaveBasis") in LEAVE_BASES}
 
 
 @app.post("/api/import-zip")

@@ -87,6 +87,22 @@ class AppTest(unittest.TestCase):
     def test_zip이_아니면_거절한다(self):
         self.assertFalse(self.restore(b"not a zip").get_json()["ok"])
 
+    def test_연차_기준이_백업과_복원에_남는다(self):
+        self.restore(backup([record(2026, 12, 29, "오전")]))
+        out = self.client.post("/api/export-zip", json={"minical": {"leaveBasis": "jan1"}}).get_json()
+        self.assertEqual(out["minical"]["MINICAL_LEAVE_BASIS"], "jan1")
+        res = self.restore(base64.b64decode(out["base64"])).get_json()
+        self.assertEqual((res["prefs"]["leaveBasis"], res["has"]["leaveBasis"]), ("jan1", True))
+        self.assertEqual(self.load()["prefs"]["leaveBasis"], "jan1")
+
+    def test_연차_기준이_없거나_이상하면_넣지_않는다(self):
+        for prefs in ({}, {"MINICAL_LEAVE_BASIS": "abc"}, {"MINICAL_LEAVE_BASIS": ["jan1"]}):
+            res = self.restore(backup([record(2026, 12, 29, "오전")], prefs)).get_json()
+            self.assertNotIn("leaveBasis", res["prefs"])
+            self.assertFalse(res["has"]["leaveBasis"])
+        out = self.client.post("/api/export-zip", json={"minical": {"name": "가상"}}).get_json()
+        self.assertNotIn("MINICAL_LEAVE_BASIS", out["minical"])
+
     def test_메모의_스크립트_태그가_화면을_끊지_않는다(self):
         memo = "</script><b>x"
         self.restore(backup([record(2026, 12, 29, "오전", memo)]))
