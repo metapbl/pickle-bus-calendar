@@ -21,6 +21,10 @@ function search(page, q) {
   page.fire("q", "input");
   return page.el("results").innerHTML;
 }
+function setAlarm(page, time) {
+  page.el("alarmInput").value = time;
+  page.fire("alarmInput", "input");
+}
 const sheetOpen = (page) => page.el("sheet").classList.contains("on");
 
 test("날짜 상세에서 저장한 근무와 메모가 새로고침 뒤에도 남는다", async () => {
@@ -81,4 +85,48 @@ test(".zip이 아닌 파일을 복원하면 이유를 알리고 자료를 그대
   assert.strictEqual(page.el("restoreTitle").textContent, "복원하지 못했습니다");
   assert.match(page.el("restoreSub").textContent, /\.zip/);
   assert.strictEqual(page.day(TODAY).work, "오전");
+});
+
+test("복원한 메모가 복원 직후와 새로고침 뒤에 검색된다", async () => {
+  const store = new Map();
+  const page = await open(store, null, opts);
+  page.doRestore({ payload });
+  assert.match(search(page, "약속"), /2026-12-31/);
+
+  store.set("restored_payload", JSON.stringify({ payload }));
+  assert.match(search(await open(store, null, opts), "약속"), /2026-12-31/);
+  assert.match(search(await open(new Map(), { ok: true, ...payload }, opts), "약속"), /2026-12-31/);
+});
+
+for (const [what, key] of [["근무와 메모", "override_"], ["모닝콜", "alarm_override_"]]) {
+  test(`${what} 저장에 실패하면 알리고 창과 쓴 내용을 남긴다`, async () => {
+    const store = new Map();
+    let full = true;
+    const page = await open(store, null, { ...opts, full: (k) => full && k.startsWith(key) });
+    page.doRestore({ payload });
+    page.fire("fcard", "click", { "data-openfocus": "1" });
+    page.fire("workChips", "click", { "data-w": "오후" });
+    page.fire("memoList", "input", { "data-min": "0" }, { value: "저녁 운동" });
+    setAlarm(page, "05:10");
+    page.fire("shSave", "click");
+    assert.match(page.el("toast").textContent, /저장하지 못했습니다/);
+    assert.strictEqual(sheetOpen(page), true);
+    assert.deepStrictEqual([page.day(TODAY).work, page.day(TODAY).memo, page.alarmOvGet(TODAY)], ["오전", "", null]);
+
+    full = false;
+    page.fire("shSave", "click");
+    assert.deepStrictEqual([page.day(TODAY).work, page.day(TODAY).memo, page.alarmOvGet(TODAY)], ["오후", "저녁 운동", "05:10"]);
+  });
+}
+
+test("복원본을 저장하지 못하면 복원을 멈추고 지금 자료와 대기 중인 변경을 남긴다", async () => {
+  const store = new Map();
+  const page = await open(store, null, { ...opts, full: (k) => k === "restored_payload" });
+  edit(page, { work: "오후" });
+  const zip = await page.staticZipBlob({ "2026-12-31": {} });
+  page.importZip(new File([zip.blob], "a.zip"));
+  await new Promise((r) => setTimeout(r, 100));
+  assert.strictEqual(page.el("restoreTitle").textContent, "복원하지 못했습니다");
+  assert.match(page.el("restoreSub").textContent, /저장 공간/);
+  assert.strictEqual(store.has("override_" + TODAY), true);
 });

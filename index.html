@@ -2202,7 +2202,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   }
   function writeLocalRestored(doc){
     try { localStorage.setItem(LS_RESTORED, JSON.stringify(doc)); return true; }
-    catch(e){ toast("브라우저 저장 공간이 부족해 복원본을 남기지 못했습니다"); return false; }
+    catch(e){ return false; }
   }
 
   /* ---------- theme ---------- */
@@ -2258,11 +2258,13 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     if (!raw) return null;
     try { var o = JSON.parse(raw); return (o && typeof o === "object") ? o : null; } catch(e){ return null; }
   }
+  /* 저장했으면 true. 저장 공간이 없으면 false */
   function ovSet(date, obj){
     try {
       if (obj) localStorage.setItem(OVP+date, JSON.stringify(obj));
       else localStorage.removeItem(OVP+date);
-    } catch(e){}
+      return true;
+    } catch(e){ return false; }
   }
   function baseOf(date){
     return { work: WORK[date]||"", holi: HOL[date]||"", memo: MEMO[date]||"" };
@@ -2330,7 +2332,8 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     try {
       if (t) localStorage.setItem(ALARM_OVP+iso, t);
       else localStorage.removeItem(ALARM_OVP+iso);
-    } catch(e){}
+      return true;
+    } catch(e){ return false; }
   }
   /* 화면에 보일 그날의 모닝콜 — 이미 진행됬면 기록된 시각, 아니면 규칙 기본값 */
   function alarmOf(iso, work){
@@ -4741,18 +4744,22 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     var b = baseOf(date);
     var next = null;
     if (work!==b.work || holi!==b.holi || memo!==b.memo) next = { work: work, holi: holi, memo: memo };
-    ovSet(date, next);
+    var prev = ovGet(date), saved = ovSet(date, next);
     /* 모닝콜: 앞으로 올 날만 저장(지난 날은 읽기 전용) */
     var alarmSaved = false;
     if (alarmMode(date) === "edit"){
       var abase = alarmRuleBase(date, work);
       var want = draft.alarm || null;
       if (want && want === abase) want = null;
-      if (want !== alarmOvGet(date)){ alarmOvSet(date, want); alarmSaved = true; }
+      if (saved && want !== alarmOvGet(date)){ saved = alarmSaved = alarmOvSet(date, want); }
+    }
+    if (!saved){                         /* 반만 저장된 상태로 두지 않고, 창과 쓴 내용을 남긴다 */
+      ovSet(date, prev);
+      toast("저장 공간이 없어 저장하지 못했습니다");
+      return;
     }
     var anivChanged = !!(sheetSnap && sheetAnivKey() !== sheetSnap.aniv);
     closeSheet();
-    IDX = null;
     renderAll();
     if (alarmSaved && next) toast("저장했습니다 · 모닝콜 시간도 저장");
     else if (alarmSaved) toast("모닝콜 시간을 저장했습니다");
@@ -4763,13 +4770,13 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
   function revertDate(date){
     ovSet(date, null);
     alarmOvSet(date, null);
-    IDX = null;
     renderAll();
     toast(dotText(date)+" 되돌렸습니다");
   }
 
   /* ---------- render orchestration ---------- */
   function renderAll(){
+    IDX = null;                          /* 근무·메모가 바뀌었을 수 있으니 검색 목록을 다시 만든다 */
     renderHeader();
     renderFocusCard();
     renderCal();
@@ -5548,7 +5555,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
       var pf = prefsFromBackup(data);
       var doc = { savedAt: Date.now() / 1000, source: file.name || ZIP_MEMBER, days: payload.workDays,
                   memoCount: payload.memoCount, prefs: pf.prefs, payload: payload };
-      writeLocalRestored(doc);
+      if (!writeLocalRestored(doc)) throw new Error("브라우저 저장 공간이 없습니다. 지금 자료는 그대로입니다");
       return { ok: true, source: doc.source, days: payload.workDays, workStart: payload.workStart,
                workEnd: payload.workEnd, memoCount: payload.memoCount, prefs: pf.prefs, has: pf.has, payload: payload };
     });
@@ -5836,7 +5843,7 @@ html[data-theme="light"]{--v18-bg:#F1F4F9}
     baseOf:baseOf, ovGet:ovGet, monthCounts:monthCounts, rangeCounts:rangeCounts, tenureText:tenureText,
     hireISO:hireISO, relText:relText,
     apiOk:function(){ return API_OK; }, staticMode:function(){ return !API_OK; },
-    minical:minicalPayload, collectDayAlarms:collectDayAlarms, importZip:importZip, doRestore:doRestore,
+    minical:minicalPayload, collectDayAlarms:collectDayAlarms, importZip:importZip, doRestore:doRestore, staticZipBlob:staticZipBlob,
     anivList:anivList, anivSolar:anivSolar, anivStatus:anivStatus, anivMap:anivMap, anivApplyYear:anivApplyYear,
     anivExportList:anivExportList, lunarToSolar:lunarToSolar, lunarHasLeap:lunarHasLeap, solarToLunar:solarToLunar,
     anivAt:anivAt, anivOnDate:anivOnDate, anivChangeCount:anivChangeCount, anivSnapNow:anivSnapNow,
