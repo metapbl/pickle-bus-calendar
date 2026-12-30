@@ -66,7 +66,7 @@
 > ### ⬇️ [APK 바로 다운로드 — shift-widget-debug.apk](https://github.com/metapbl/pickle-bus-calendar/releases/download/widget-apk-latest/shift-widget-debug.apk)
 >
 > 링크는 늘 **가장 최근에 빌드된 APK** 를 가리킵니다(GitHub Actions가 `main` 소스를 빌드해 Release `widget-apk-latest` 에 올립니다).
-> 지금 올라와 있는 파일은 **v1.2.6** 빌드입니다 — 같은 Release의 `shift-widget-v1.2.6.apk` 와 파일 지문(SHA-256)이 같습니다.
+> 지금 올라와 있는 파일은 **v1.2.7** 빌드입니다 — 같은 Release의 `shift-widget-v1.2.7.apk` 와 파일 지문(SHA-256)이 같습니다.
 
 ### 주요 기능
 

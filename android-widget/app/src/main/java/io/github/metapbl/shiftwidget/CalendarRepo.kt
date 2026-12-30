@@ -266,21 +266,19 @@ object CalendarRepo {
     /** 메모 비교 키 — 앞의 `·` 와 공백(줄바꿈·탭·줄바꿈 없는 공백 포함)을 모두 뺀 글자(v1.1.1). */
     private val MEMO_SPACE = Regex("[\\s\\u00A0]+")
 
-    private fun memoKey(text: String): String =
+    internal fun memoKey(text: String): String =
         text.replace(MEMO_SPACE, "").trimStart('·', '•', 'ㆍ')
 
-    /** 내장 표(공휴일·절기)의 이름 안에 이미 들어 있는 메모인지 — 두 글자 이상일 때만 본다. */
-    private fun isCoveredByBuiltIn(cell: DayData, key: String): Boolean {
+    /**
+     * 내장 표(공휴일·절기) 이름의 앞부분이나 뒷부분만 적은 메모인지(`설날`, `대체공휴일`) — 두 글자 이상일 때만 본다.
+     * v1.2.7 — `동지 팥죽 약속` 처럼 이름에 다른 말을 더 적은 것은 개인 메모이므로 숨기지 않는다.
+     */
+    internal fun isCoveredByBuiltIn(cell: DayData, key: String): Boolean {
         if (key.length < 2) return false
-        for (name in cell.holidayNames) {
+        return (cell.holidayNames + cell.specials).any { name ->
             val k = memoKey(name)
-            if (k == key || k.contains(key) || key.contains(k)) return true
+            k.startsWith(key) || k.endsWith(key)
         }
-        for (name in cell.specials) {
-            val k = memoKey(name)
-            if (k == key || k.contains(key) || key.contains(k)) return true
-        }
-        return false
     }
 
     /**
