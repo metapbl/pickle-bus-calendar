@@ -13,6 +13,8 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.util.TypedValue
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.View
 import android.widget.RemoteViews
@@ -104,8 +106,12 @@ object WidgetUpdater {
     /** [ShiftWidgetService] 에 한 행 높이(dp)를 넘기는 키. */
     const val EXTRA_ROW_HEIGHT_DP = "row_height_dp"
 
-    /** 푸터의 마지막 갱신 시각 ("HH:mm 기준"). */
+    /** 푸터의 마지막 갱신 시각 ("HH:mm 갱신", 좁으면 "HH:mm"). */
     private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+    /** 꼬리말 글자가 못 쓰는 폭: 왼쪽 12 + ↻ 36 + ⚙️ 38, 잰 값의 오차 2. 글자는 11sp (widget_shift.xml). */
+    private const val FOOTER_USED_DP = 88f
+    private const val FOOTER_SP = 11f
 
     /** hdrLeave 기본 글자(10.5sp)에 대한 숫자(13.5sp)의 배율. */
     private const val LEAVE_NUM_SCALE = 13.5f / 10.5f
@@ -171,8 +177,9 @@ object WidgetUpdater {
         }
         views.setTextViewText(R.id.hdrLeave, header)
         val updated = LocalTime.now().format(TIME_FORMAT)
-        views.setTextViewText(R.id.ftrUpdated, updated)
-        views.setContentDescription(R.id.ftrUpdated, context.getString(R.string.widget_updated_at, updated))
+        val updatedFull = context.getString(R.string.widget_updated_at, updated)
+        views.setTextViewText(R.id.ftrUpdated, if (fitsFooter(context, appWidgetId, updatedFull)) updatedFull else updated)
+        views.setContentDescription(R.id.ftrUpdated, updatedFull)
         views.setOnClickPendingIntent(R.id.hdrRefresh, refreshIntent(context))
         views.setOnClickPendingIntent(R.id.hdrRefreshSpin, refreshIntent(context))
         views.setOnClickPendingIntent(R.id.hdrSettings, openAppIntent(context, SETTINGS_REQUEST))
@@ -276,6 +283,18 @@ object WidgetUpdater {
         } catch (e: Exception) {
             0
         }
+    }
+
+    /** 꼬리말에 [text] 가 잘리지 않고 들어가는지. 폭은 세로면 MIN_WIDTH, 가로면 MAX_WIDTH 이고, 모르면 false. */
+    private fun fitsFooter(context: Context, appWidgetId: Int, text: String): Boolean {
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return false
+        val portrait = context.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        val widthDp = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId).getInt(
+            if (portrait) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
+        )
+        val metrics = context.resources.displayMetrics
+        val paint = Paint().apply { textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, FOOTER_SP, metrics) }
+        return paint.measureText(text) <= (widthDp - FOOTER_USED_DP) * metrics.density
     }
 
     /** 현재 연차 주기의 부여·사용·잔여. 입사일이 없으면 null. */

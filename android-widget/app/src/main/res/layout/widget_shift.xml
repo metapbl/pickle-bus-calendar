@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v1.1.0: 가운데 7행 고정 표를 ListView(widgetList) 로 바꿔, 오늘부터 60일 후(61일)를
      위아래로 넘겨 볼 수 있게 했다 (v1.2.1 에서 범위를 오늘 ~ 60일 후로 넓힘). 한 행의 모양은 item_widget_day.xml(v1.2.1 A안 — 왼쪽 날짜·근무 / 오른쪽 공휴일·절기와 메모 두 줄)이다.
-     머리말(근무표 · 잔여 연차)과 꼬리말(HH:mm 기준 · ↻ · ⚙️)은 목록 밖에 고정으로 남는다.
+     머리말(근무표 · 잔여 연차)과 꼬리말(HH:mm 갱신 · ↻ · ⚙️)은 목록 밖에 고정으로 남는다.
      v1.1.5: 머리말 왼쪽 글씨를 `{M}월` 에서 고정 제목 `근무표` 로 바꿨다(달은 목록 1번 `12.13(일)` 과
      1일 행 `1.1(금)` 이 보여 준다).
 
@@ -16,7 +16,7 @@
      v1.0.3: 4글자 근무명(단축휴일·무급휴일)과 10.1(토) 같은 달 바뀜 날짜가 잘리지 않도록
      좌우 여백 11dp→8dp, 날짜칸 56dp→54dp, 막대 앞뒤 여백 4+6dp→3+4dp로 줄이고 근무명 칸에 폭을 넘겼다.
      헤더는 12월(좌) · 잔여 연차 9일(우측 정렬)만 두고, ↻·⚙️는 맨 아래 푸터 오른쪽으로 옮겼다.
-     푸터 왼쪽은 마지막 갱신 시각(HH:mm 기준)이다.
+     푸터 왼쪽은 마지막 갱신 시각(HH:mm 갱신)이다.
 
      v1.0.6/v1.0.7 상·하단 좌우 여백을 7일 일정표와 같은 선에 맞춤 (위젯 왼쪽 끝 = 0dp 기준):
        · 날짜 글씨 시작선 = root padding 8 + 날짜칸 paddingStart 4 = 12dp (v1.1.6 — 왼쪽 선 tline 2dp 를 없애고 그만큼 날짜칸 여백으로 옮겼다)
@@ -138,31 +138,31 @@
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="10:08"
+            android:text="10:08 갱신"
             android:textColor="@color/footer_time"
             android:textSize="11sp" />
 
-        <!-- 누르는 크기는 높이 48dp, 폭은 ↻ 48dp · ⚙️ 38dp. 두 아이콘(16dp) 사이는 12dp 로 붙인다. -->
+        <!-- 누르는 크기는 높이 48dp, 폭은 ↻ 36dp · ⚙️ 38dp. 두 아이콘(18dp) 사이는 8dp 로 붙인다. -->
         <ImageView
             android:id="@+id/hdrRefresh"
-            android:layout_width="48dp"
+            android:layout_width="36dp"
             android:layout_height="48dp"
-            android:paddingStart="26dp"
-            android:paddingTop="16dp"
-            android:paddingEnd="6dp"
-            android:paddingBottom="16dp"
+            android:paddingStart="14dp"
+            android:paddingTop="15dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="15dp"
             android:contentDescription="@string/refresh"
             android:src="@drawable/ic_refresh" />
 
         <!-- 새로고침 중에만 보이는 회전 아이콘 — hdrRefresh 와 같은 자리·같은 크기 -->
         <ProgressBar
             android:id="@+id/hdrRefreshSpin"
-            android:layout_width="48dp"
+            android:layout_width="36dp"
             android:layout_height="48dp"
-            android:paddingStart="26dp"
-            android:paddingTop="16dp"
-            android:paddingEnd="6dp"
-            android:paddingBottom="16dp"
+            android:paddingStart="14dp"
+            android:paddingTop="15dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="15dp"
             android:indeterminate="true"
             android:indeterminateOnly="true"
             android:indeterminateDrawable="@drawable/ic_refresh_spin"
@@ -172,10 +172,10 @@
             android:id="@+id/hdrSettings"
             android:layout_width="38dp"
             android:layout_height="48dp"
-            android:paddingStart="6dp"
-            android:paddingTop="16dp"
+            android:paddingStart="4dp"
+            android:paddingTop="15dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="16dp"
+            android:paddingBottom="15dp"
             android:contentDescription="@string/open_settings"
             android:src="@drawable/ic_settings" />
     </LinearLayout>

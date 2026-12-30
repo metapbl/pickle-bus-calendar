@@ -82,7 +82,7 @@ flex-direction:column;line-height:1.1;font:11.5px "Malgun Gothic",sans-serif}.hd
 .c1{width:62px;padding-left:4px;box-sizing:border-box;font-weight:700}.d{height:16px;font-size:15px;line-height:16px;white-space:nowrap}.d i{font-style:normal;font-size:11.5px}
 .k{height:14px;margin-top:3px;display:flex;align-items:center;font-size:12.5px}.k u{width:2px;height:11px;margin-right:3px}.c2{margin-left:4px;flex:1;min-width:0}
 .c2 p{margin:0;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.c2 p+p{height:14px;line-height:14px;margin-top:3px}
-.f{display:flex;align-items:center;padding-left:4px;margin-right:-8px;font-size:11px}.f span{flex:1}.f div{width:48px;height:48px;box-sizing:border-box;padding:16px 6px 16px 26px}.f div+div{width:38px;padding:16px 16px 16px 6px}.f svg{display:block}"""
+.f{display:flex;align-items:center;padding-left:4px;margin-right:-8px;font-size:11px}.f span{flex:1}.f div{width:36px;height:48px;box-sizing:border-box;padding:15px 4px 15px 14px}.f div+div{width:38px;padding:15px 16px 15px 4px}.f svg{display:block}"""
 WIDGET_ROWS = [("12.30", "수", "date_today", "오전", "", "", "anniv", "결혼기념일", " · 11:30 점심 약속"), ("31", "목", "date_text", "오전", "", "", "memo", "· 송년 모임", ""),
                ("1.1", "금", "date_sun", "시프트", "date_sun", "신정", "memo", "· 떡국 약속", ""), ("2", "토", "date_sat", "휴무", "", "", "memo", "", ""),
                ("3", "일", "date_sun", "오후", "", "", "memo", "· 은행 방문", ""), ("4", "월", "date_text", "주휴일", "", "", "memo", "", "")]
@@ -108,9 +108,9 @@ def widget():
         out.append(
             '<div class=w style="background:%(widget_card)s;border-color:%(widget_stroke)s;color:%(text)s"><div class=hd><b>근무표</b>'
             '<span style="color:%(muted)s">잔여 연차 <b style="color:%(leave_num)s">14</b>일</span></div><div style="height:1px;background:%(divider)s;margin-bottom:1px"></div>'
-            % c + "<div class=l>" + rows + '</div><div class=f><span style="color:%(footer_time)s">09:41</span><div><svg width=16 height=16 viewBox="0 0 16 16">'
-            '<path fill=none stroke="%(icon)s" stroke-width=2.4 stroke-linecap=round d="M8,1.8 A6.2,6.2 0 1,0 12.749,4.015"/><path fill="%(icon)s" d="M10.42,1.96 L14.29,3.77 L11.53,6.08 Z"/></svg></div>'
-            '<div><svg width=16 height=16 viewBox="1 1 22 22"><path fill="%(icon)s" d="' % c + GEAR + '"/></svg></div></div></div>')
+            % c + "<div class=l>" + rows + '</div><div class=f><span style="color:%(footer_time)s">09:41 갱신</span><div><svg width=18 height=18 viewBox="0 0 24 24">'
+            '<path fill="%(icon)s" d="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z"/></svg></div>'
+            '<div><svg width=18 height=18 viewBox="0 0 24 24"><path fill="%(icon)s" d="' % c + GEAR + '"/></svg></div></div></div>')
     return "<style>" + WIDGET_CSS + "</style>" + "".join(out)
 
 

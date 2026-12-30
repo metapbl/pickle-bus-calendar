@@ -53,7 +53,7 @@
          v1.2.0 — 삼성 캘린더 3종을 목록에서 빼면서 `%1$s · 삼성 캘린더` 라벨(cal_label_samsung)은 없앴다. -->
     <string name="cal_label_google_default">구글 기본 캘린더 · %1$s</string>
     <string name="cal_label_account">%1$s · %2$s</string>
-    <string name="widget_updated_at">%1$s 기준</string>
+    <string name="widget_updated_at">%1$s 갱신</string>
 
     <string name="footer">입사일 기준 연차는 근로기준법 60조를 따릅니다(1년 미만은 한 달에 1일씩 최대 11일, 1년 15일, 이후 2년마다 1일, 최대 25일). 1월 1일 기준은 입사 다음 해에 재직일수만큼 비례해 줍니다. 근무일은 캘린더 일정 제목이 - 로 시작하는 날이고, -연차·-연차휴가 일정을 그 연차 주기의 사용 일수로 셉니다.</string>
 
