@@ -55,6 +55,9 @@ function over(b,c){return b.map(function(x,i){return x+(c[i]-x)*c[3]})}
 function bg(e,w){var L=[];while(e){var b=w.getComputedStyle(e,"::before"),s=w.getComputedStyle(e);
 if(b.content!="none"&&b.position=="absolute"&&s.isolation=="isolate")L.push(P(b.backgroundColor));
 var c=P(s.backgroundColor);if(c[3]>0)L.push(c);if(c[3]==1)break;e=e.parentElement}return L.reverse().reduce(over,[255,255,255])}
+// 다른 요소에 가려진 부분을 뺀 실제 누름 크기. 화면 밖이거나 목록 안에 숨어 있으면 상자 크기를 쓴다
+function hit(d,e,b,h){var a=h?b.left:b.top,z=h?b.right:b.bottom,m=h?b.top+b.height/2:b.left+b.width/2,c=0,p,t;
+if(b.top<0||b.bottom>780)return z-a;for(p=a+.5;p<z;p++){t=h?d.elementFromPoint(p,m):d.elementFromPoint(m,p);if(t&&e.contains(t))c++}return c?Math.min(z-a,c+.5):z-a}
 function go(){if(n>=J.length){document.getElementById("o").textContent=JSON.stringify(out);return}
 var q=J[n++],f=document.createElement("iframe");f.style.cssText="border:0;width:"+q[2]+"px;height:780px";f.src="app.html#"+q[1]+","+q[0];
 f.onload=function(){setTimeout(function(){var d=f.contentDocument,w=f.contentWindow,r={job:q.join(" "),low:{},small:{},clip:{},tiny:{},
@@ -67,7 +70,7 @@ if(own&&!e.closest(":disabled")){var B=bg(e,w),c=over(B,P(s.color)),x=lum(c),y=l
 if(k<4.5)r.low[name+" "+k.toFixed(2)]=e.textContent.trim().slice(0,12);
 if(parseFloat(s.fontSize)<10)r.small[name+" "+parseFloat(s.fontSize).toFixed(1)]=e.textContent.trim().slice(0,12);
 if(s.overflowX!="visible"&&e.scrollWidth>e.clientWidth+1)r.clip[name]=e.textContent.trim().slice(0,14)}
-if(/^(BUTTON|A|INPUT|SELECT)$/.test(e.tagName)&&(b.height<43.5||b.width<43.5))r.tiny[name]=Math.round(b.width)+"x"+Math.round(b.height)});
+if(/^(BUTTON|A|INPUT|SELECT)$/.test(e.tagName)){var hw=hit(d,e,b,1),hh=hit(d,e,b,0);if(hh<43.5||hw<43.5)r.tiny[name]=Math.round(hw)+"x"+Math.round(hh)}});
 out.push(r);f.remove();go()},1900)};document.body.appendChild(f)}go()
 </script>"""
 
