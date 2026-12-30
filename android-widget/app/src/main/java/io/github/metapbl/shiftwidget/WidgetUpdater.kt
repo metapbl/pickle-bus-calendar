@@ -170,10 +170,9 @@ object WidgetUpdater {
             }
         }
         views.setTextViewText(R.id.hdrLeave, header)
-        views.setTextViewText(
-            R.id.ftrUpdated,
-            context.getString(R.string.widget_updated_at, LocalTime.now().format(TIME_FORMAT))
-        )
+        val updated = LocalTime.now().format(TIME_FORMAT)
+        views.setTextViewText(R.id.ftrUpdated, updated)
+        views.setContentDescription(R.id.ftrUpdated, context.getString(R.string.widget_updated_at, updated))
         views.setOnClickPendingIntent(R.id.hdrRefresh, refreshIntent(context))
         views.setOnClickPendingIntent(R.id.hdrRefreshSpin, refreshIntent(context))
         views.setOnClickPendingIntent(R.id.hdrSettings, openAppIntent(context, SETTINGS_REQUEST))

@@ -65,7 +65,7 @@
   - `↻` 새로고침은 **확실히 0번(오늘)에서 새로 시작**합니다 — 목록 인텐트의 data URI 에 `refreshNonce` 를 붙여(`shiftwidget://list/{위젯 id}/{행 높이}/{nonce}`),
     런처가 기존 어댑터의 스크롤 위치를 물려받지 않고 새 공장(`RemoteViewsFactory`)을 만들게 합니다.
     15분 주기·캘린더 변경·자정 갱신에서는 nonce 를 올리지 않아 **목록이 다시 만들어지지 않습니다**(불필요한 깜빡임 없음)
-- 푸터(목록 아래 한 줄, 고정) — 마지막 갱신 시각 `{HH:mm} 기준`(`11sp`, `@color/footer_time`) · `↻`(아이콘 `16dp`·누르는 크기 `48dp`, 누르면 `650ms` 동안 돌며 새로고침 후 오늘 위치로) · `⚙️`(아이콘 `16dp`·누르는 크기 `48dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
+- 푸터(목록 아래 한 줄, 고정) — 마지막 갱신 시각 `{HH:mm}`(`11sp`, `@color/footer_time`) · `↻`(아이콘 `16dp`·누르는 크기 `48dp`, 누르면 `650ms` 동안 돌며 새로고침 후 오늘 위치로) · `⚙️`(아이콘 `16dp`·누르는 크기 `38×48dp`, 앱 설정 열기). `잔여 연차` 글자를 눌러도 설정이 열립니다
 - 날짜 색: 일요일·공휴일 `@color/date_sun`(다크 `#FF9AA2` / 라이트 `#B3261E`), 토요일 `@color/date_sat`(다크 `#8FBCFF` / 라이트 `#1A50B0`), 평일 `@color/date_text`
 - 오늘 행: **둥근 바탕 하나로 강조**(v1.1.6) — 다크는 `#284864`, 라이트는 `#BCDBF7`, 모서리 `4dp`(`@drawable/bg_row_today`). **테두리·왼쪽 강조선·그림자는 없음**
 - 갱신: **WorkManager 15분 주기 + 캘린더 변경 감지**(`RefreshWorker`, v1.2.5) + `updatePeriodMillis` 30분(예약이 사라졌을 때 되살리는 안전망) + **자정 알람**(`00:00:05`·`00:01:15`, `setAndAllowWhileIdle` — 정확한 알람 권한 불필요) + 날짜 변경(`DATE_CHANGED`) · 시간/시간대 변경 · 재부팅 · 위젯 크기 변경(`onAppWidgetOptionsChanged`) · 라이트/다크 전환(`CONFIGURATION_CHANGED`) · `↻` 수동
@@ -375,7 +375,7 @@ gradle testReleaseUnitTest assembleRelease   # Android SDK + JDK 17 + Gradle 8.7
 
 ## 알려진 한계
 
-- **아주 낮거나 좁은 칸** — 버튼을 누르는 크기가 `48dp`라 위젯 높이가 약 `115dp`보다 낮으면 첫 행의 아래가 잘리고, 폭이 `110dp`쯤이면 갱신 시각이 `…`로 줄어듭니다(계산값). 그런 폰에서는 한 칸 더 늘려 쓰세요.
+- **아주 낮거나 좁은 칸** — 버튼 높이가 `48dp`라 위젯 높이가 약 `115dp`보다 낮으면 첫 행의 아래가 잘리고, 폭이 `110dp`쯤이면 갱신 시각이 `…`로 줄어듭니다(계산값). 그런 폰에서는 한 칸 더 늘려 쓰세요.
 - **목록 기본 위치**와 **행 높이 고정**은 `RemoteViews.setScrollPosition`·`setViewLayoutHeight` 로 잡기 때문에 **Android 12(API 31) 이상**에서만 동작합니다.
   Android 11 이하에서는 `setScrollPosition` 이 없어도 **목록 첫 행이 오늘이라 그대로 오늘에서 시작**하고(v1.1.4),
   행 높이는 레이아웃의 `minHeight`·내용 높이를 따릅니다.

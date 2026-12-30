@@ -138,16 +138,19 @@
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="10:08 기준"
+            android:text="10:08"
             android:textColor="@color/footer_time"
             android:textSize="11sp" />
 
-        <!-- 누르는 크기 48dp · 보이는 아이콘 16dp(패딩 16dp) -->
+        <!-- 누르는 크기는 높이 48dp, 폭은 ↻ 48dp · ⚙️ 38dp. 두 아이콘(16dp) 사이는 12dp 로 붙인다. -->
         <ImageView
             android:id="@+id/hdrRefresh"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:padding="16dp"
+            android:paddingStart="26dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="16dp"
             android:contentDescription="@string/refresh"
             android:src="@drawable/ic_refresh" />
 
@@ -156,7 +159,10 @@
             android:id="@+id/hdrRefreshSpin"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:padding="16dp"
+            android:paddingStart="26dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="16dp"
             android:indeterminate="true"
             android:indeterminateOnly="true"
             android:indeterminateDrawable="@drawable/ic_refresh_spin"
@@ -164,9 +170,12 @@
 
         <ImageView
             android:id="@+id/hdrSettings"
-            android:layout_width="48dp"
+            android:layout_width="38dp"
             android:layout_height="48dp"
-            android:padding="16dp"
+            android:paddingStart="6dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="16dp"
             android:contentDescription="@string/open_settings"
             android:src="@drawable/ic_settings" />
     </LinearLayout>
