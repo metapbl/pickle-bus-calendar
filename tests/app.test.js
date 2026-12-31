@@ -4,6 +4,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const zlib = require("node:zlib");
 const { open } = require("./harness.js");
 const leaveCases = require("./leave-cases.json");
 
@@ -150,15 +151,13 @@ test("복원본을 저장하지 못하면 복원을 멈추고 지금 자료와 �
   const store = new Map();
   const page = await open(store, null, { ...opts, full: (k) => k === "restored_payload" });
   edit(page, { work: "오후" });
-  const zip = await page.staticZipBlob({ "2026-12-31": {} });
-  page.importZip(new File([zip.blob], "a.zip"));
-  await new Promise((r) => setTimeout(r, 100));
+  await importBackup(page, { dayRecords: [record(2026, 12, 31, "오전")] });
   assert.strictEqual(page.el("restoreTitle").textContent, "복원하지 못했습니다");
   assert.match(page.el("restoreSub").textContent, /저장 공간/);
   assert.strictEqual(store.has("override_" + TODAY), true);
 });
 
-test("설정에서 고른 연차 기준이 저장되고 .zip 백업과 복원을 거쳐 남는다", async () => {
+test("설정에서 고른 연차 기준이 저장되고 압축한 .zip 백업을 복원해도 남는다", async () => {
   const page = await open(new Map([["hireDate", "2024-07-01"]]), null, opts);
   page.doRestore({ payload });
   assert.strictEqual(page.minical().leaveBasis, "hire");
@@ -166,12 +165,11 @@ test("설정에서 고른 연차 기준이 저장되고 .zip 백업과 복원을
   page.el("basisSel").value = "jan1";
   page.fire("basisSel", "change");
   assert.strictEqual(page.leaveInfo(2026).range.start, "2026-01-01");
-  const zip = await page.staticZipBlob({});
 
   const store = new Map();
   const other = await open(store, null, opts);
-  other.importZip(new File([zip.blob], "a.zip"));
-  await new Promise((r) => setTimeout(r, 100));
+  await importBackup(other, { dayRecords: [record(2026, 12, 31, "오전")],
+    preferences: { MINICAL_LEAVE_BASIS: page.minical().leaveBasis } }, zlib.deflateRawSync);
   assert.strictEqual(other.minical().leaveBasis, "jan1");
   assert.strictEqual((await open(store, null, opts)).minical().leaveBasis, "jan1");
 });
@@ -250,13 +248,15 @@ test("테마를 고른 적이 없으면 휴대폰 설정을 따르고, 고르면
 
 const aniv = (more) => ({ id: "a", seq: 1, name: "가상", cal: "solar", leap: false, month: 3, day: 4, years: [], frozen: {}, ...more });
 
-/** 백업 JSON 을 압축하지 않은 .zip 으로 만들어 복원한다. */
-async function importBackup(page, doc) {
-  const name = Buffer.from("shiftmanpro_backup.json"), body = Buffer.from(JSON.stringify(doc));
+/** 백업 JSON 을 .zip 으로 만들어 복원한다. deflate 를 주면 압축한다. */
+async function importBackup(page, doc, deflate) {
+  const raw = Buffer.from(JSON.stringify(doc)), body = deflate ? deflate(raw) : raw;
+  const name = Buffer.from("shiftmanpro_backup.json");
   const local = Buffer.alloc(30), dir = Buffer.alloc(46), end = Buffer.alloc(22);
   local.writeUInt32LE(0x04034b50, 0);
   local.writeUInt16LE(name.length, 26);
   dir.writeUInt32LE(0x02014b50, 0);
+  dir.writeUInt16LE(deflate ? 8 : 0, 10);
   dir.writeUInt32LE(body.length, 20);
   dir.writeUInt16LE(name.length, 28);
   end.writeUInt32LE(0x06054b50, 0);
@@ -344,16 +344,6 @@ test("& 가 든 메모를 검색해도 글자가 깨지지 않는다", async () 
 test("'연차'라고 적은 날도 위젯처럼 쓴 연차로 센다", async () => {
   const page = await open(new Map([["hireDate", "2020-07-01"], ["override_2026-12-01", JSON.stringify({ work: "연차" })]]), null, opts);
   assert.strictEqual(page.leaveInfo(2026).used.length, 1);
-});
-
-test("메모만 있는 날도 .zip 백업에 들어간다", async () => {
-  const page = await open(new Map(), null, opts);
-  page.doRestore({ payload: { ...payload, memos: { "2026-12-20": "메모만" } } });
-  const zip = await page.staticZipBlob({});
-  const other = await open(new Map(), null, opts);
-  other.importZip(new File([zip.blob], "a.zip"));
-  await new Promise((r) => setTimeout(r, 100));
-  assert.strictEqual(other.day("2026-12-20").memo, "메모만");
 });
 
 test("Esc 는 날짜 상세보다 위에 뜬 기념일 창을 먼저 닫는다", async () => {

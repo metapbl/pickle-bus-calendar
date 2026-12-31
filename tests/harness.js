@@ -71,7 +71,7 @@ async function open(store, server, opts = {}) {
     fetch: async () => (server ? { ok: true, json: async () => structuredClone(server) } : { ok: false }),
   };
   // 브라우저에서 .zip 을 읽을 때 쓰는 기능
-  Object.assign(ctx, { TextDecoder, TextEncoder, DecompressionStream, CompressionStream, Response, Blob, FormData });
+  Object.assign(ctx, { TextDecoder, TextEncoder, DecompressionStream, Response, Blob, FormData });
   if (opts.today) ctx.Date = fixedDate(opts.today);
   ctx.window = ctx;
   vm.createContext(ctx);

@@ -1839,8 +1839,8 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   /* ---------- 서버 모드 / 정적(서버리스) 모드 ----------
      app.py 로 열면 /api/load · /api/import-zip · /api/export-zip 을 그대로 쓴다.
      index.html 을 정적 호스팅(GitHub Pages·python -m http.server·파일 직접 열기)으로 열면
-     같은 일을 브라우저 안에서 한다 — 복원본은 localStorage(restored_payload)에, .zip 해제·생성은
-     DecompressionStream·CompressionStream 과 순수 JS ZIP 처리로. */
+     같은 일을 브라우저 안에서 한다 — 복원본은 localStorage(restored_payload)에, .zip 해제는
+     DecompressionStream 과 순수 JS ZIP 처리로. */
   var LS_RESTORED = "restored_payload";
   var LS_PREFS_APPLIED = "restored_prefs_applied";   /* 마지막으로 적용한 복원본 개인 설정 */
   var ZIP_MEMBER = "shiftmanpro_backup.json";
@@ -5081,23 +5081,8 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     }
     return out;
   }
-  /* ---------- 순수 JS ZIP + .zip 백업/복원 (정적 모드) ----------
-     DecompressionStream('deflate-raw') 로 압축을 풀고(무압축 STORE 도 지원), 내려받기는
-     CompressionStream('deflate-raw') 로 다시 압축한다(없는 브라우저는 STORE 로 만든다). */
-  var CRC_TABLE = (function(){
-    var t = new Uint32Array(256);
-    for (var n=0;n<256;n++){
-      var c = n;
-      for (var k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-      t[n] = c >>> 0;
-    }
-    return t;
-  })();
-  function crc32(u8){
-    var c = 0xFFFFFFFF;
-    for (var i=0;i<u8.length;i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
-    return (c ^ 0xFFFFFFFF) >>> 0;
-  }
+  /* ---------- 순수 JS ZIP + .zip 복원 (정적 모드) ----------
+     DecompressionStream('deflate-raw') 로 압축을 푼다(무압축 STORE 도 지원). */
   function inflateRaw(u8){
     if (typeof DecompressionStream !== "function")
       return Promise.reject(new Error("이 브라우저는 .zip 압축 해제를 지원하지 않습니다"));
@@ -5106,48 +5091,6 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
       return new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer()
         .then(function(ab){ return new Uint8Array(ab); });
     } catch(e){ return Promise.reject(new Error(".zip 압축을 풀지 못했습니다")); }
-  }
-  function deflateRaw(u8){
-    if (typeof CompressionStream !== "function") return Promise.resolve(null);
-    try {
-      var cs = new CompressionStream("deflate-raw");
-      return new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer()
-        .then(function(ab){ return new Uint8Array(ab); })
-        .catch(function(){ return null; });
-    } catch(e){ return Promise.resolve(null); }
-  }
-  /* 단일 파일 .zip 을 만든다 — method 8(deflate) 또는 0(STORE) */
-  function zipBuild(name, dataU8, compU8, method){
-    var nameU8 = new TextEncoder().encode(name);
-    var crc = crc32(dataU8);
-    var dt = new Date();
-    var dosTime = ((dt.getHours()<<11) | (dt.getMinutes()<<5) | Math.floor(dt.getSeconds()/2)) & 0xFFFF;
-    var dosDate = (((dt.getFullYear()-1980)<<9) | ((dt.getMonth()+1)<<5) | dt.getDate()) & 0xFFFF;
-    var lh = new Uint8Array(30 + nameU8.length), lv = new DataView(lh.buffer);
-    lv.setUint32(0, 0x04034b50, true);
-    lv.setUint16(4, 20, true); lv.setUint16(6, 0, true); lv.setUint16(8, method, true);
-    lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
-    lv.setUint32(14, crc, true);
-    lv.setUint32(18, compU8.length, true); lv.setUint32(22, dataU8.length, true);
-    lv.setUint16(26, nameU8.length, true); lv.setUint16(28, 0, true);
-    lh.set(nameU8, 30);
-    var cd = new Uint8Array(46 + nameU8.length), cv = new DataView(cd.buffer);
-    cv.setUint32(0, 0x02014b50, true);
-    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0, true);
-    cv.setUint16(10, method, true); cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
-    cv.setUint32(16, crc, true);
-    cv.setUint32(20, compU8.length, true); cv.setUint32(24, dataU8.length, true);
-    cv.setUint16(28, nameU8.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
-    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, 0, true);
-    cd.set(nameU8, 46);
-    var cdOff = lh.length + compU8.length;
-    var eo = new Uint8Array(22), ev = new DataView(eo.buffer);
-    ev.setUint32(0, 0x06054b50, true);
-    ev.setUint16(8, 1, true); ev.setUint16(10, 1, true);
-    ev.setUint32(12, cd.length, true); ev.setUint32(16, cdOff, true);
-    var out = new Uint8Array(lh.length + compU8.length + cd.length + eo.length);
-    out.set(lh, 0); out.set(compU8, lh.length); out.set(cd, cdOff); out.set(eo, cdOff + cd.length);
-    return out;
   }
   /* .zip 안에서 이름이 같은 항목(중앙 디렉터리 기준)을 찾아 내용을 돌려준다 */
   function zipEntry(buf, name){
@@ -5262,46 +5205,6 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
                workEnd: payload.workEnd, memoCount: payload.memoCount, prefs: pf.prefs, has: pf.has, payload: payload };
     });
   }
-  /* 정적 모드 백업 — 화면의 근무·메모 + 대기 중 변경을 Pro 백업 형식 .zip Blob 으로 만든다(v1.3.40: 내려받지 않고 Blob 만 돌려준다)
-     v1.3.41: 화면에서 부르는 곳은 없다(백업은 피클에게 요청한다). 서버 없이 .zip 을 만들어야 할 때 쓰는 함수로 남겨 둔다. */
-  function staticZipBlob(ov){
-    var dates = {}, s;
-    for (s in WORK){ if (Object.prototype.hasOwnProperty.call(WORK, s)) dates[s] = 1; }
-    for (s in MEMO){ if (Object.prototype.hasOwnProperty.call(MEMO, s) && MEMO[s]) dates[s] = 1; }
-    for (s in ov){ if (Object.prototype.hasOwnProperty.call(ov, s)) dates[s] = 1; }
-    var list = Object.keys(dates).sort(), recs = [], i;
-    for (i = 0; i < list.length; i++){
-      s = list[i];
-      var dd = day(s), dt = parseISO(s);
-      var memos = [], memoColors = [], checks = [], photos = [], ot = [];
-      for (var j = 0; j < 10; j++){ memos.push(j === 0 ? (dd.memo || "") : ""); memoColors.push(""); checks.push(false); photos.push(false); }
-      for (var j2 = 0; j2 < 16; j2++) ot.push(0);
-      recs.push({ year: dt.getFullYear(), month: dt.getMonth()+1, day: dt.getDate(),
-                  work: dd.work || "", workColor: "", sticker: "", sticker2: "",
-                  memos: memos, memoColors: memoColors, checks: checks, photos: photos,
-                  hours: ["", "", "", ""], mins: ["", "", "", ""], ot: ot,
-                  workBgColor: "", subWork: "", subWorkColor: "", subWorkBgColor: "" });
-    }
-    if (!recs.length) return Promise.reject(new Error("내려받을 근무 기록이 없습니다"));
-    var mc = minicalPayload();
-    var doc = { version: 1, exportedAt: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
-                dayRecords: recs, teams: [], subTeam: null, alarms: [],
-                preferences: { MINICAL_NAME: mc.name || "", MINICAL_HIREDATE: mc.hireDate || "",
-                               MINICAL_ALARM_AM: mc.alarmAm, MINICAL_ALARM_OTHER: mc.alarmOther,
-                               MINICAL_DAY_ALARMS: mc.dayAlarms,
-                               MINICAL_ANNIVERSARIES: mc.anniversaries || [],
-                               MINICAL_LEAVE_BASIS: mc.leaveBasis },
-                memos: [], memoCategories: [], segments: [] };
-    var dataU8 = new TextEncoder().encode(JSON.stringify(doc));
-    var stamp = isoOf(new Date()).replace(/-/g, "");
-    var fileName = "shiftmanpro_updated_" + stamp + ".zip";
-    return deflateRaw(dataU8).then(function(comp){
-      var method = comp ? 8 : 0;
-      var z = zipBuild(ZIP_MEMBER, dataU8, comp || dataU8, method);
-      return { blob: new Blob([z], { type: "application/zip" }), fileName: fileName };
-    });
-  }
-
   /* ---------- v1.3.14: 백업 .zip 복원 ---------- */
   function renderDataNote(){
     var el = document.getElementById("dataNote");
@@ -5576,7 +5479,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     baseOf:baseOf, ovGet:ovGet, monthCounts:monthCounts, rangeCounts:rangeCounts, tenureText:tenureText,
     hireISO:hireISO, relText:relText,
     apiOk:function(){ return API_OK; }, staticMode:function(){ return !API_OK; },
-    minical:minicalPayload, collectDayAlarms:collectDayAlarms, importZip:importZip, doRestore:doRestore, staticZipBlob:staticZipBlob,
+    minical:minicalPayload, collectDayAlarms:collectDayAlarms, importZip:importZip, doRestore:doRestore,
     anivList:anivList, anivSolar:anivSolar, anivStatus:anivStatus, anivMap:anivMap, anivApplyYear:anivApplyYear,
     anivExportList:anivExportList, lunarToSolar:lunarToSolar, lunarHasLeap:lunarHasLeap, solarToLunar:solarToLunar,
     anivAt:anivAt, anivOnDate:anivOnDate, anivChangeCount:anivChangeCount, anivSnapNow:anivSnapNow,
