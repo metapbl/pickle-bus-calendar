@@ -125,9 +125,9 @@ def build_work_payload(data):
     날짜를 하루 간격으로 이어 붙이고 근무 이름을 한 글자 코드로 바꾼다(5,226일 ≈ 5.2 KB).
     코드 0(= '.') 은 기록이 없는 날.
     """
-    recs = data.get("dayRecords") or []
+    recs = data.get("dayRecords")
     by_day = {}
-    for r in recs:
+    for r in recs if isinstance(recs, list) else []:
         try:
             day = datetime.date(int(r["year"]), int(r["month"]), int(r["day"]))
         except Exception:
@@ -143,8 +143,8 @@ def build_work_payload(data):
     codes, code_of, seq, memos = [], {}, [], {}
     while cur <= end:
         r = by_day.get((cur.year, cur.month, cur.day))
-        work = (r.get("work") or "") if r else ""
-        if not work:
+        work = r.get("work") if r else ""
+        if not work or not isinstance(work, str):
             seq.append(".")
         else:
             c = code_of.get(work)
@@ -159,7 +159,8 @@ def build_work_payload(data):
             else:
                 seq.append(ALPHA[c - 1])
         if r:
-            slots = [s for s in (r.get("memos") or []) if s]
+            slots = r.get("memos")
+            slots = [s for s in slots if s and isinstance(s, str)] if isinstance(slots, list) else []
             if slots:
                 memos[_dkey(cur.year, cur.month, cur.day)] = "\n".join(slots)
         cur += datetime.timedelta(days=1)
@@ -219,15 +220,16 @@ def restored_if_newer():
 
 
 def current_payload():
-    """(payload, 이름) — 복원본 → data.js 순서."""
+    """(payload, 이름, 복원본) — 둘 중 새로운 쪽. data.js 에 근무가 없으면(공휴일만 갱신) 복원본을 쓴다."""
     doc = restored_if_newer()
-    if doc:
-        return doc.get("payload"), "복원 .zip(%s)" % str(doc.get("source") or "backup.zip")[:60], doc
-    js, _text = read_data_js()
-    if js:
-        payload = build_payload_from_data_js(js)
+    if not doc:
+        js, _text = read_data_js()
+        payload = build_payload_from_data_js(js) if js else None
         if payload:
             return payload, "data.js", None
+        doc = restore_doc_read()
+    if doc:
+        return doc.get("payload"), "복원 .zip(%s)" % str(doc.get("source") or "backup.zip")[:60], doc
     return None, "", None
 
 
@@ -610,8 +612,16 @@ def too_large(_e):
     return jsonify(ok=False, error="파일이 너무 큽니다(최대 4 MB). 나는교대자다 Pro 백업 .zip을 골라 주십시오."), 413
 
 
+def only_this_pc():
+    """다른 사이트가 자기 주소를 이 PC로 돌려 자료를 읽지 못하게 한다(DNS rebinding)."""
+    if request.host.split(":")[0] not in ("127.0.0.1", "localhost"):
+        return Response("이 PC에서만 열 수 있습니다.", status=403, mimetype="text/plain; charset=utf-8")
+
+
 if __name__ == "__main__":
     host = os.environ.get("HOST", "127.0.0.1")
+    if host == "127.0.0.1":
+        app.before_request(only_this_pc)
     port = int(os.environ.get("PORT", "8000"))
     print("교대 근무표 — http://127.0.0.1:%d/" % port)
     app.run(host=host, port=port, debug=False)

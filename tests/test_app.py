@@ -128,6 +128,36 @@ class AppTest(unittest.TestCase):
         self.assertIn("32 MB", res["error"])
         self.assertEqual(self.load()["workCodes"], ["오전"])
 
+    def test_글자가_아닌_근무와_메모는_빈_값으로_본다(self):
+        bad = [{**record(2026, 12, 28), "work": ["오전"], "memos": [5, "점심"]}, {**record(2026, 12, 29, "오후"), "memos": 5}]
+        res = self.restore(backup(bad))
+        self.assertEqual(res.status_code, 200)
+        got = res.get_json()["payload"]
+        self.assertEqual((got["workSeq"], got["workCodes"], got["memos"]), (".A", ["오후"], {"2026-12-28": "점심"}))
+        self.assertFalse(self.restore(backup(5)).get_json()["ok"])
+
+    def test_근무가_없는_data_js_가_새로워져도_복원본을_쓴다(self):
+        self.restore(backup([record(2026, 12, 29, "오전")], PREFS))
+        path = os.path.join(self.dir.name, "data.js")
+        for work, want in (({}, ["오전"]), ({"2026-12-30": "오후"}, ["오후"])):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("window.SHIFT_DATA=" + json.dumps({"work": work, "memos": {}}) + ";")
+            os.utime(path, (4e9, 4e9))
+            with mock.patch.object(server, "DATA_JS", path):
+                got = self.load()
+            self.assertEqual((got["ok"], got["workCodes"]), (True, want))
+            self.assertEqual("prefs" in got, not work)
+
+    def test_이_PC에서만_열면_다른_주소로_온_요청을_거절한다(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("HOST", "PORT")}
+        for extra, want in (({}, 403), ({"HOST": "0.0.0.0"}, 200)):
+            with mock.patch.dict(os.environ, {**env, **extra}, clear=True), mock.patch("flask.Flask.run"), \
+                    mock.patch("builtins.print"):
+                client = runpy.run_path(server.__file__, run_name="__main__")["app"].test_client()
+                self.assertEqual(client.get("/api/load", headers={"Host": "evil.example:8000"}).status_code, want)
+                for host in ("127.0.0.1:8000", "localhost:8000"):
+                    self.assertEqual(client.get("/api/load", headers={"Host": host}).status_code, 200)
+
     def test_HOST를_정하지_않으면_이_PC에서만_열린다(self):
         env = {k: v for k, v in os.environ.items() if k not in ("HOST", "PORT")}
         for extra, want in (({}, "127.0.0.1"), ({"HOST": "0.0.0.0"}, "0.0.0.0")):
