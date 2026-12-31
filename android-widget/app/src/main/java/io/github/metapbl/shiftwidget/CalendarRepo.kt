@@ -234,33 +234,38 @@ object CalendarRepo {
             val last = if (event.endDay.isAfter(to)) to else event.endDay
             while (!day.isAfter(last)) {
                 val cell = result[day] ?: DayData().also { result[day] = it }
-                val title = event.title.trim()
-                if (title.startsWith("-")) {
-                    val name = title.substring(1).trim()
-                    if (name.isNotEmpty() && cell.shift == null) cell.shift = name
-                } else if (title.startsWith(ANNIV_PREFIX)) {
-                    // v1.2.4 — `[기념일] 결혼기념일` 은 개인기념일(슬레이트 스카이)로 따로 담고 접두사는 뗀다.
-                    val name = title.removePrefix(ANNIV_PREFIX).trim()
-                    if (name.isNotEmpty()) {
-                        val key = memoKey(name)
-                        if (cell.titleKeys.add(key) && !isCoveredByBuiltIn(cell, key)) {
-                            cell.annivs.add(name)
-                        }
-                    }
-                } else if (title.isNotEmpty()) {
-                    // 같은 날 여러 캘린더가 같은 기념일을 띄어쓰기만 다르게 넣는다
-                    // (예: 공휴일 `어린이날` + 법정기념일 `어린이 날`). 먼저 나온 표기 하나만 남긴다(v1.0.9).
-                    // v1.2.0 — 캘린더에 적어 둔 공휴일 이름이 내장 표와 겹치면(예: `대체공휴일`)
-                    // 내장 표의 빨간 이름 하나만 남기고 개인 메모로 또 적지 않는다.
-                    val key = memoKey(title)
-                    if (cell.titleKeys.add(key) && !isCoveredByBuiltIn(cell, key)) {
-                        cell.memos.add(title)
-                    }
-                }
+                addTitle(cell, event.title)
                 day = day.plusDays(1)
             }
         }
         return result
+    }
+
+    /** 일정 제목 하나를 근무(`-오후`), 개인기념일(`[기념일] …`), 메모로 나눠 그날 칸에 담는다. */
+    internal fun addTitle(cell: DayData, rawTitle: String) {
+        val title = rawTitle.trim()
+        if (title.startsWith("-")) {
+            val name = title.substring(1).trim()
+            if (name.isNotEmpty() && cell.shift == null) cell.shift = name
+        } else if (title.startsWith(ANNIV_PREFIX)) {
+            // v1.2.4 — `[기념일] 결혼기념일` 은 개인기념일(슬레이트 스카이)로 따로 담고 접두사는 뗀다.
+            val name = title.removePrefix(ANNIV_PREFIX).trim()
+            if (name.isNotEmpty()) {
+                val key = memoKey(name)
+                if (cell.titleKeys.add(key) && !isCoveredByBuiltIn(cell, key)) {
+                    cell.annivs.add(name)
+                }
+            }
+        } else if (title.isNotEmpty()) {
+            // 같은 날 여러 캘린더가 같은 기념일을 띄어쓰기만 다르게 넣는다
+            // (예: 공휴일 `어린이날` + 법정기념일 `어린이 날`). 먼저 나온 표기 하나만 남긴다(v1.0.9).
+            // v1.2.0 — 캘린더에 적어 둔 공휴일 이름이 내장 표와 겹치면(예: `대체공휴일`)
+            // 내장 표의 빨간 이름 하나만 남기고 개인 메모로 또 적지 않는다.
+            val key = memoKey(title)
+            if (cell.titleKeys.add(key) && !isCoveredByBuiltIn(cell, key)) {
+                cell.memos.add(title)
+            }
+        }
     }
 
     /** 메모 비교 키 — 앞의 `·` 와 공백(줄바꿈·탭·줄바꿈 없는 공백 포함)을 모두 뺀 글자(v1.1.1). */

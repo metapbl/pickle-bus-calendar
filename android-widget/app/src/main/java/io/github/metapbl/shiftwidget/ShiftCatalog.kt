@@ -56,11 +56,11 @@ object ShiftCatalog {
 
     /**
      * 근무명 글자색 — 다크 모드에서는 원색을 흰색과 60% 섞어 밝게,
-     * 라이트 모드에서는 먹색과 60% 섞어 어둡게 한다.
+     * 라이트 모드에서는 먹색과 60% 섞어 어둡게 한다. 이름에 맞는 색이 없으면 null.
      */
-    fun textColor(context: Context, name: String?): Int {
-        val c = colorInt(name) ?: return context.getColor(R.color.memo)
-        return if (isNight(context)) mix(c, 0xFFFFFF, 0.6f) else mix(c, INK, 0.6f)
+    fun textColor(name: String?, night: Boolean): Int? {
+        val c = colorInt(name) ?: return null
+        return mix(c, if (night) 0xFFFFFF else INK, 0.6f)
     }
 
     private fun mix(from: Int, to: Int, amount: Float): Int {

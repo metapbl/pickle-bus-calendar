@@ -43,6 +43,11 @@ class LeaveCalcTest {
     }
 
     @Test
+    fun 연차로_세는_이름() {
+        assertEquals(listOf(true, true, false, false), listOf("연차휴가", " 연차 ", "유급휴일", null).map(LeaveCalc::isLeaveShift))
+    }
+
+    @Test
     fun 오늘이_속한_주기() {
         val hire = LocalDate.of(2020, 7, 1)
         assertEquals(2025, LeaveCalc.periodYearFor(hire, LeaveBasis.HIRE, LocalDate.of(2026, 6, 30)))

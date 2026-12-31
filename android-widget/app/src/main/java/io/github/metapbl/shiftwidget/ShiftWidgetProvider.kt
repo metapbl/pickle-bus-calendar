@@ -60,9 +60,7 @@ class ShiftWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_PROVIDER_CHANGED,
-            // 시스템 라이트/다크 모드가 바뀌면 @color/… (values · values-night) 를 다시 읽어 그린다(v1.1.1).
-            Intent.ACTION_CONFIGURATION_CHANGED -> {
+            Intent.ACTION_PROVIDER_CHANGED -> {
                 WidgetUpdater.updateAll(context)
                 // 시각·날짜·시간대가 바뀌면 다음 자정 알람도 다시 계산해 건다.
                 MidnightScheduler.schedule(context)

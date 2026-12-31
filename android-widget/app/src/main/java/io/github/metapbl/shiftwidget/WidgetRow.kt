@@ -1,6 +1,7 @@
 package io.github.metapbl.shiftwidget
 
 import android.content.Context
+import android.os.Build
 import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -70,11 +71,10 @@ internal object WidgetRow {
         val shift = cell?.shift
         val colorInt = ShiftCatalog.colorInt(shift)
         val dateColor = when {
-            isToday -> context.getColor(R.color.date_today)
-            cell?.holiday == true || day.dayOfWeek == DayOfWeek.SUNDAY ->
-                context.getColor(R.color.date_sun)
-            day.dayOfWeek == DayOfWeek.SATURDAY -> context.getColor(R.color.date_sat)
-            else -> context.getColor(R.color.date_text)
+            isToday -> R.color.date_today
+            cell?.holiday == true || day.dayOfWeek == DayOfWeek.SUNDAY -> R.color.date_sun
+            day.dayOfWeek == DayOfWeek.SATURDAY -> R.color.date_sat
+            else -> R.color.date_text
         }
 
         // v1.1.5 — 1일과 목록 1번(오늘)은 `M.d`, 나머지는 `d`.
@@ -85,25 +85,27 @@ internal object WidgetRow {
             else -> day.dayOfMonth.toString()
         }
         views.setTextViewText(R.id.dnum, number)
-        views.setTextColor(R.id.dnum, dateColor)
+        setTextColorRes(context, views, R.id.dnum, dateColor)
         views.setTextViewText(R.id.ddow, "(${DOW[day.dayOfWeek.value % 7]})")
-        views.setTextColor(R.id.ddow, dateColor)
+        setTextColorRes(context, views, R.id.ddow, dateColor)
 
         views.setViewVisibility(R.id.bar, if (colorInt != null) View.VISIBLE else View.INVISIBLE)
         if (colorInt != null) {
             views.setInt(R.id.bar, "setBackgroundColor", colorInt)
         }
         views.setTextViewText(R.id.wk, shift?.let { ShiftCatalog.displayName(it) } ?: "")
-        views.setTextColor(R.id.wk, ShiftCatalog.textColor(context, shift))
+        setShiftColor(context, views, shift)
 
         // ── 오른쪽 칸 두 줄(A안 + v1.2.4 개인기념일) ─────────────────────────────
         val memos = (cell?.memos ?: emptyList()).map { it.trim() }.filter { it.isNotEmpty() }
         val annivs = (cell?.annivs ?: emptyList()).map { it.trim() }.filter { it.isNotEmpty() }
         val special = specialText(context, cell)
-        val memoColor = context.getColor(R.color.memo)
 
         var line1: CharSequence = ""
         var line2: CharSequence = ""
+        // 줄의 바탕색. 한 줄에 두 색이 섞이면 나머지 색만 글자에 직접 입힌다.
+        var color1 = R.color.date_text
+        var color2 = R.color.memo
         var shown1 = View.INVISIBLE
         var shown2 = View.INVISIBLE
 
@@ -113,14 +115,17 @@ internal object WidgetRow {
             //    메모는 1행으로 올리지 않는다.
             if (special != null) {
                 shown1 = View.VISIBLE
-                line1 = special
+                line1 = special.first
+                color1 = special.second
             }
             shown2 = View.VISIBLE
-            line2 = annivMemoText(context, annivs, memos, memoColor)
+            line2 = annivMemoText(context, annivs, memos)
+            color2 = R.color.anniv
         } else if (special != null) {
             // ① 공휴일·절기가 있는 날 — 1행은 공휴일·절기, 2행은 메모.
             shown1 = View.VISIBLE
-            line1 = special
+            line1 = special.first
+            color1 = special.second
             if (memos.isNotEmpty()) {
                 shown2 = View.VISIBLE
                 line2 = MEMO_DOT + memos.joinToString(SEPARATOR)
@@ -145,7 +150,8 @@ internal object WidgetRow {
         views.setTextViewText(R.id.tvRight2, line2)
         views.setViewVisibility(R.id.tvRight1, shown1)
         views.setViewVisibility(R.id.tvRight2, shown2)
-        views.setTextColor(R.id.tvRight2, memoColor)
+        setTextColorRes(context, views, R.id.tvRight1, color1)
+        setTextColorRes(context, views, R.id.tvRight2, color2)
 
         views.setInt(
             R.id.itemRoot,
@@ -155,40 +161,48 @@ internal object WidgetRow {
     }
 
     /**
+     * 글자색을 색 이름으로 넘긴다(v1.3.2) — 라이트·다크가 바뀌면 런처가 위젯 갱신을 기다리지 않고 새 색을 읽는다.
+     * Android 11 이하에는 이 기능이 없어 지금 모드의 색으로 고정된다.
+     */
+    private fun setTextColorRes(context: Context, views: RemoteViews, viewId: Int, colorRes: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColor(viewId, "setTextColor", colorRes)
+        } else {
+            views.setTextColor(viewId, context.getColor(colorRes))
+        }
+    }
+
+    /** 근무명 글자색 — 계산한 색이라 라이트와 다크 값을 함께 넘긴다. 이름에 맞는 색이 없으면 메모 색. */
+    private fun setShiftColor(context: Context, views: RemoteViews, shift: String?) {
+        val light = ShiftCatalog.textColor(shift, night = false)
+        val dark = ShiftCatalog.textColor(shift, night = true)
+        if (light == null || dark == null) {
+            setTextColorRes(context, views, R.id.wk, R.color.memo)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorInt(R.id.wk, "setTextColor", light, dark)
+        } else {
+            views.setTextColor(R.id.wk, if (ShiftCatalog.isNight(context)) dark else light)
+        }
+    }
+
+    /**
      * 2행의 글(v1.2.4) — 개인기념일(슬레이트 스카이) 뒤에 메모(회색)를 ` · ` 로 잇는다.
      * - 개인기념일만: `결혼기념일` (전부 슬레이트 스카이)
      * - 개인기념일 + 메모: `결혼기념일 · 저녁 약속` (앞은 슬레이트 스카이, ` · 저녁 약속` 부터 회색)
-     * - 메모만: `· ` + 메모 (전부 회색 — 예전 A안 그대로)
-     * 두 색이 한 줄에 섞이므로 [SpannableStringBuilder] + [ForegroundColorSpan] 으로 나눈다.
+     * 줄의 바탕색이 슬레이트 스카이이므로 메모에만 [ForegroundColorSpan] 을 입힌다.
      */
     private fun annivMemoText(
         context: Context,
         annivs: List<String>,
-        memos: List<String>,
-        memoColor: Int
+        memos: List<String>
     ): CharSequence {
-        val annivColor = context.getColor(R.color.anniv)
-        val sb = SpannableStringBuilder()
-        if (annivs.isEmpty()) {
-            // 개인기념일이 없으면 예전 A안 그대로 — `· ` + 메모(전부 회색).
-            val text = MEMO_DOT + memos.joinToString(SEPARATOR)
-            sb.append(text)
-            sb.setSpan(ForegroundColorSpan(memoColor), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            return sb
-        }
-        sb.append(annivs.joinToString(SEPARATOR))
-        sb.setSpan(
-            ForegroundColorSpan(annivColor),
-            0,
-            sb.length,
-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
+        val sb = SpannableStringBuilder(annivs.joinToString(SEPARATOR))
         if (memos.isNotEmpty()) {
             val start = sb.length
             sb.append(SEPARATOR)
             sb.append(memos.joinToString(SEPARATOR))
             sb.setSpan(
-                ForegroundColorSpan(memoColor),
+                ForegroundColorSpan(context.getColor(R.color.memo)),
                 start,
                 sb.length,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -203,7 +217,7 @@ internal object WidgetRow {
      * - 1건이 긴 경우: 가운데에서 가장 가까운 띄어쓰기에서 자른다 — 단어가 두 줄에 걸치지 않게.
      *   띄어쓰기가 없어 자를 곳이 없으면 앞줄 하나에 다 넣고 뒷줄은 비운다(끝은 `…` 로 줄어든다).
      */
-    private fun splitMemo(memos: List<String>): Pair<String, String> {
+    internal fun splitMemo(memos: List<String>): Pair<String, String> {
         if (memos.size >= 2) {
             return memos[0] to memos.drop(1).joinToString(SEPARATOR)
         }
@@ -224,51 +238,25 @@ internal object WidgetRow {
 
     /**
      * 1행의 글 — 공휴일(빨강) 먼저, 그다음 절기·기념일·풍속(노랑)을 ` · ` 로 잇는다.
-     * 항목마다 색이 다르므로 `SpannableString` + [ForegroundColorSpan] 으로 한 줄 안에서 나눈다.
+     * 글과 줄의 바탕색(색 이름)을 돌려준다. 둘 다 있는 날은 바탕색이 빨강이고 노란 부분에만 색을 따로 입힌다.
      * 구분자(` · `)는 앞 항목의 색을 그대로 쓴다. 보여 줄 것이 없으면 null.
      */
-    private fun specialText(context: Context, cell: CalendarRepo.DayData?): CharSequence? {
+    private fun specialText(context: Context, cell: CalendarRepo.DayData?): Pair<CharSequence, Int>? {
         if (cell == null) return null
-        val holidayColor = context.getColor(R.color.date_sun)
-        val specialColor = context.getColor(R.color.special_amber)
+        // v1.2.4 — `어린이날 대체공휴일` → `어린이날(대체)` 로 위젯에서만 줄여 쓴다.
+        val holidays = cell.holidayNames.joinToString(SEPARATOR) { holidayLabel(it) }
+        val specials = cell.specials.joinToString(SEPARATOR)
+        if (holidays.isEmpty()) return if (specials.isEmpty()) null else specials to R.color.special_amber
+        if (specials.isEmpty()) return holidays to R.color.date_sun
 
-        val parts = ArrayList<String>(cell.holidayNames.size + cell.specials.size)
-        val colors = ArrayList<Int>(parts.size)
-        for (name in cell.holidayNames) {
-            // v1.2.4 — `어린이날 대체공휴일` → `어린이날(대체)` 로 위젯에서만 줄여 쓴다.
-            parts.add(holidayLabel(name))
-            colors.add(holidayColor)
-        }
-        for (name in cell.specials) {
-            parts.add(name)
-            colors.add(specialColor)
-        }
-        if (parts.isEmpty()) return null
-
-        val text = StringBuilder()
-        // (시작, 끝, 색) — 글을 다 만든 뒤 SpannableString 에 얹는다.
-        val spans = ArrayList<IntArray>(parts.size * 2)
-        for (i in parts.indices) {
-            if (i > 0) {
-                val start = text.length
-                text.append(SEPARATOR)
-                spans.add(intArrayOf(start, text.length, colors[i - 1]))
-            }
-            val start = text.length
-            text.append(parts[i])
-            spans.add(intArrayOf(start, text.length, colors[i]))
-        }
-
-        val spannable = SpannableString(text.toString())
-        for (span in spans) {
-            spannable.setSpan(
-                ForegroundColorSpan(span[2]),
-                span[0],
-                span[1],
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        return spannable
+        val text = SpannableString(holidays + SEPARATOR + specials)
+        text.setSpan(
+            ForegroundColorSpan(context.getColor(R.color.special_amber)),
+            text.length - specials.length,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        return text to R.color.date_sun
     }
 
     /**
