@@ -32,19 +32,21 @@ function fakeElement() {
   });
 }
 
+/** 정한 날의 낮 12시에 멈춘 시계. moveTo(날짜) 로 날을 넘긴다. */
 function fixedDate(iso) {
-  const [y, m, d] = iso.split("-").map(Number);
-  const now = new Date(y, m - 1, d, 12).getTime();
+  const noon = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12).getTime(); };
+  let now = noon(iso);
   return class extends Date {
     constructor(...a) { super(...(a.length ? a : [now])); }
     static now() { return now; }
+    static moveTo(s) { now = noon(s); }
   };
 }
 
 /** 페이지를 한 번 연다. store 는 새로고침 사이에 남는 localStorage, server 는 /api/load 응답(없으면 정적 모드).
  * opts.today 는 오늘 날짜, opts.light 가 참이면 휴대폰이 라이트 모드, opts.full(키) 이 참이면 저장 공간이 없는 것처럼 실패한다. */
 async function open(store, server, opts = {}) {
-  const els = {};
+  const els = {}, docOn = {};
   const localStorage = {
     get length() { return store.size; },
     key: (i) => [...store.keys()][i] ?? null,
@@ -58,12 +60,12 @@ async function open(store, server, opts = {}) {
   const document = {
     getElementById: (id) => (els[id] ??= fakeElement()),
     querySelector: () => fakeElement(), querySelectorAll: () => [], createElement: fakeElement,
-    addEventListener() {}, documentElement: fakeElement(), body: fakeElement(), head: fakeElement(),
+    addEventListener: (type, fn) => void (docOn[type] ??= []).push(fn), documentElement: fakeElement(), body: fakeElement(), head: fakeElement(),
   };
   let theme;
   document.documentElement.setAttribute = (k, v) => { if (k === "data-theme") theme = v; };
   const ctx = {
-    document, localStorage, console, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame: () => 0,
+    document, localStorage, console, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, requestAnimationFrame: () => 0,
     addEventListener() {}, innerWidth: 400, innerHeight: 800, navigator: {}, location: { href: "" },
     getComputedStyle: () => ({ getPropertyValue: () => "" }), matchMedia: (q) => ({ matches: q.includes("light") === !!opts.light, addEventListener() {} }),
     fetch: async () => (server ? { ok: true, json: async () => structuredClone(server) } : { ok: false }),
@@ -83,7 +85,9 @@ async function open(store, server, opts = {}) {
     hit.closest = (sel) => (Object.keys(attrs).some((k) => sel.includes(`[${k}]`)) ? hit : null);
     for (const fn of el(id).on[type] ?? []) fn.call(el(id), { target: hit, key: target.key, preventDefault() {}, stopPropagation() {} });
   };
-  return { ...ctx.__SHIFT, el, fire, theme: () => theme };
+  /** 문서 전체에 보내는 이벤트(키보드, 화면으로 돌아오기). */
+  const fireDoc = (type, ev = {}) => { for (const fn of docOn[type] ?? []) fn(ev); };
+  return { ...ctx.__SHIFT, el, fire, fireDoc, moveTo: (iso) => ctx.Date.moveTo(iso), theme: () => theme };
 }
 
 module.exports = { open };

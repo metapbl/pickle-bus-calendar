@@ -518,7 +518,6 @@ mark{border-radius:2px;padding:0 1px}
 .mxhd .sp{margin-left:auto}
 .mxct{font-family:var(--mono);letter-spacing:-.2px;
   padding:3.5px 7px;line-height:1;flex:0 0 auto}
-.mxct.zero{color:var(--dim);background:var(--panel2);border:1px solid var(--line2)}
 .mxst{color:var(--dim);letter-spacing:-.25px;white-space:nowrap;flex:0 0 auto}
 .mxst.dirty{color:var(--amber);font-weight:700}
 .mxcard i{font-style:normal;color:var(--dim)}
@@ -1262,9 +1261,6 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
         <span class="tn" id="hTen">-년 -개월</span>
         <span class="hb" id="hHob">-호봉</span>
       </div>
-      <!-- 예전 표기 — renderHeader() 가 그대로 찾으므로 hidden 으로 DOM 에 남긴다 -->
-      <span id="hHire" hidden>-년 -월 -일</span>
-      <span id="hServ" hidden>-년 -개월 · -호봉</span>
       <button class="iconbtn" id="themeBtn" aria-label="라이트·다크 전환" title="라이트·다크 전환">
         <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M15.5 12.2A6.6 6.6 0 0 1 7.8 4.5a6.6 6.6 0 1 0 7.7 7.7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
@@ -1643,7 +1639,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   /* v1.3.13: 헤더에 보여 줄 이름 — 변경 탭 설정·관리에서 바꾸면 localStorage(userName)에 남는다 */
   var NAME_KEY = "userName";
   var DEFAULT_NAME = "사용자";
-  var APP_VER = "v1.5.0";
+  var APP_VER = "v1.5.1";
   /* v1.3.32: 나만의 기념일 · 생일 — localStorage `anniv_<id>` 한 항목에 하나.
      적용 연도(years)는 `일괄 적용`으로 더한 해만 담는다.
      v1.3.36: 50개 상한을 없앴다 — 개수 제한 없이 등록할 수 있다. */
@@ -1953,9 +1949,8 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   }
 
   /* ---------- state ---------- */
-  var td = todayDate();
   var FOCUS = todayISO();
-  var view = {y: td.getFullYear(), m: td.getMonth()+1};
+  var view = {y: todayDate().getFullYear(), m: todayDate().getMonth()+1};
   var leaveYear = null;
   var curView = "cal";
   var sheetDate = null, draft = null;
@@ -1964,7 +1959,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
 
   /* ---------- 날짜 관계·알람 ---------- */
   function relText(iso){
-    var dd = Math.round((parseISO(iso) - td)/86400000);
+    var dd = Math.round((parseISO(iso) - todayDate())/86400000);
     if (dd === 0) return "오늘";
     if (dd === 1) return "내일";
     if (dd === 2) return "모레";
@@ -2061,9 +2056,9 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   function renderFocusCard(){
     var s = day(FOCUS), dt = parseISO(FOCUS);
     var color = COLOR[s.work] || (s.work ? "#8B98A8" : null);
-    /* v1.3.8: 좌측 날짜(FOCUS)를 ‹ ›·달력으로 옮겨도 우측 '내일'·'다음근무'는 항상 실제 오늘(td) 기준.
+    /* v1.3.8: 좌측 날짜(FOCUS)를 ‹ ›·달력으로 옮겨도 우측 '내일'·'다음근무'는 항상 실제 오늘 기준.
        포커스 날짜가 과거·미래 어디여도 오늘의 내일 근무·모닝콜·다음 근무 D-day가 그대로 보인다. */
-    var TD_ISO = isoOf(td);
+    var TD_ISO = todayISO();
     var nextISO = addDays(TD_ISO, 1);
     var nd = (nextISO <= META.end) ? day(nextISO) : null;
     var wsISO = META.workStart || META.start, weISO = META.workEnd || META.end;
@@ -2738,7 +2733,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     var mex = document.getElementById("anvMonth"), dex = document.getElementById("anvDay");
     if (!mex || !dex) return;
     var m = parseInt(mex.value, 10) || 1;
-    var max = anivLunarOn() ? 30 : daysIn(anivYearNow(), m);
+    var max = anivLunarOn() ? 30 : daysIn(2000, m);   /* 윤년 기준 — 평년에도 2월 29일을 고를 수 있게 */
     var h = "", i;
     for (i=1;i<=max;i++) h += '<option value="' + i + '">' + i + '일</option>';
     dex.innerHTML = h;
@@ -2823,13 +2818,13 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     anivMode = "add"; anivEditId = null; anivCtx = null;
     anivMsg("", false);
   }
-  /* 해가 바뀌어도 이미 적용된 지난 해 기록이 바뀌지 않도록 옛 값을 얼린다 */
-  function anivFreezePast(item, cy){
+  /* 해가 바뀌어도 이미 적용된 지난 해 기록이 바뀌지 않도록 옛 값을 얼린다. all 이면 앞으로 올 해도 얼린다 */
+  function anivFreezePast(item, cy, all){
     if (!item.frozen) item.frozen = {};
     var n = 0;
     for (var i=0;i<item.years.length;i++){
       var y = item.years[i];
-      if (y >= cy || item.frozen[String(y)]) continue;
+      if (y === cy || (y > cy && !all) || item.frozen[String(y)]) continue;
       item.frozen[String(y)] = { name: item.name, cal: item.cal, leap: !!item.leap, month: item.month, day: item.day };
       n++;
     }
@@ -2890,7 +2885,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
         it.frozen[String(ey)] = val;
         if (it.years.indexOf(ey) < 0) it.years.push(ey);
       } else {
-        anivFreezePast(it, cy);          /* 지난 해 기록 보호 — 옛 값을 먼저 얼린다 */
+        anivFreezePast(it, cy, ctx.where === "sheet");   /* 다른 해 기록 보호 — 옛 값을 먼저 얼린다 */
         it.name = val.name; it.cal = val.cal; it.leap = val.leap; it.month = val.month; it.day = val.day;
         if (it.frozen) delete it.frozen[String(cy)];
         if (it.years.indexOf(cy) < 0){
@@ -3552,7 +3547,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     for (var dt=new Date(d.getFullYear(),d.getMonth(),d.getDate()); dt<=e; dt.setDate(dt.getDate()+1)){
       var s = isoOf(dt);
       if (s < META.start || s > META.end) continue;
-      if (day(s).work === "연차휴가") out.push(s);
+      if (/^\s*연차(휴가)?\s*$/.test(day(s).work)) out.push(s);   /* 위젯 LeaveCalc.kt 의 LEAVE_NAMES 와 같다 */
     }
     return out;
   }
@@ -3610,7 +3605,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   /* 근속 연·월·일 (오늘 기준, 달력 계산) */
   function tenureParts(){
     if (!ENTRY) return null;          /* 입사일 미설정 */
-    var t = td;
+    var t = todayDate();
     var y = t.getFullYear() - ENTRY.y;
     var m = t.getMonth()+1 - ENTRY.m;
     var d = t.getDate() - ENTRY.d;
@@ -3628,20 +3623,8 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     if (!t) return "-년 -개월 -일";
     return t.y+"년 "+t.m+"개월 "+t.d+"일";
   }
-  /* 상단 우측 표기: 근속 N년 N개월 · N호봉 (개월 0도 그대로 표시) */
-  function tenureHeader(){
-    var t = tenureParts();
-    if (!t) return "-년 -개월 · -호봉";
-    return t.y+"년 "+t.m+"개월 · "+hobong(t.y)+"호봉";
-  }
-  /* 상단 입사일 표기: yyyy년 mm월 dd일 (월·일 두 자리) */
-  function korDateText(s){ return s.slice(0,4)+"년 "+s.slice(5,7)+"월 "+s.slice(8,10)+"일"; }
   function renderHeader(){
-    var hire = document.getElementById("hHire");
-    if (hire) hire.textContent = hireISO() ? korDateText(hireISO()) : "-년 -월 -일";
     var t = tenureParts(), hob = t ? hobong(t.y) : null;
-    var serv = document.getElementById("hServ");
-    if (serv) serv.textContent = tenureHeader();
     /* v1.3.13: 우측 근속 2행 — 1행 'N년 N개월', 2행 'N호봉' (미설정이면 '-년 -개월' · '-호봉') */
     var ten = document.getElementById("hTen");
     if (ten) ten.textContent = t ? (t.y+"년 "+t.m+"개월") : "-년 -개월";
@@ -3943,7 +3926,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
       var bar = (sw2 ? '<div class="gb gw" style="flex:'+sw2+' 0 0">'+vsegs(wl)+'</div>' : '')
               + (sr2 ? '<div class="gb gr" style="flex:'+sr2+' 0 0">'+vsegs(rl)+'</div>' : '');
       var hgt = Math.round(months[q].total / maxM * ych);
-      var curCls = (y===td.getFullYear() && (q+1)===td.getMonth()+1) ? " cur" : "";
+      var curCls = (y+"-"+p2(q+1) === todayISO().slice(0,7)) ? " cur" : "";
       chart += '<div class="ycol'+curCls+'" title="'+y+"-"+(q+1)+'">'
         + '<div class="bar" style="height:'+(months[q].total?hgt:0)+'px">'+bar+'</div>'
         + '<div class="lb">'+(q+1)+'</div></div>';
@@ -4014,9 +3997,9 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     for (var a=0;a<shown;a++){
       var r = out[a], dt = parseISO(r.date);
       var c = COLOR[r.work];
-      var tt = esc(r.t);
       var re = new RegExp("("+q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi");
-      tt = tt.replace(re, "<mark>$1</mark>");
+      /* 원래 글을 먼저 나누고 조각마다 esc — &amp; 같은 글자 안까지 칠하지 않게 */
+      var tt = r.t.split(re).map(function(s, i){ return i % 2 ? "<mark>"+esc(s)+"</mark>" : esc(s); }).join("");
       html += '<button class="res" data-jump="'+r.date+'">'
         + '<span class="rd"><b>'+mdText(r.date)+'</b><span>'+DOW[dt.getDay()]+' · '+r.date.slice(0,4)+'</span></span>'
         + '<span class="rb">';
@@ -4087,7 +4070,6 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     badge.className = "bdg" + (total ? "" : " zero");
     var hint = document.getElementById("chHint");
     hint.textContent = total + "건";
-    hint.className = "mxct" + (total ? "" : " zero");
     document.getElementById("chState").textContent = total ? "반영 전" : "모두 반영됨";
     var note = document.getElementById("chNote");
     var list = document.getElementById("chlist");
@@ -4724,7 +4706,6 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   });
   document.getElementById("btnToday").addEventListener("click", function(){
     setFocus(todayISO());
-    goMonth(td.getFullYear(), td.getMonth()+1);
     toast("오늘로 이동했습니다");
   });
 
@@ -5000,7 +4981,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     var dt = parseISO(v);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(dt.getTime()) ||
         dt.getFullYear() < 1950 || dt.getFullYear() > 2100){ toast("1950~2100년 사이로 골라 주세요"); renderHire(); return; }
-    if (dt > td){ toast("오늘 이후는 입사일이 될 수 없습니다"); renderHire(); return; }
+    if (dt > todayDate()){ toast("오늘 이후는 입사일이 될 수 없습니다"); renderHire(); return; }
     try { localStorage.setItem(HIRE_KEY, v); } catch(e){ toast(SAVE_FAIL); renderHire(); return; }
     ENTRY = { y: dt.getFullYear(), m: dt.getMonth()+1, d: dt.getDate() };
     leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
@@ -5045,10 +5026,22 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   document.addEventListener("keydown", function(ev){
     if (ev.key==="Escape"){
       if (tpIdx >= 0) closeTimeModal();
+      else if (document.getElementById("anvModal").classList.contains("on")) anivCloseModal();
       else if (sheetDate) closeSheet();
       else if (document.getElementById("pick").classList.contains("on")) closePicker();
     }
   });
+  /* 앱을 켜 둔 채 날이 바뀌면 다시 그린다. 어제의 '오늘'을 보고 있었으면 새 오늘로 옮긴다 */
+  var shownToday = todayISO();
+  function checkNewDay(){
+    var t = todayISO();
+    if (t === shownToday) return;
+    if (FOCUS === shownToday && !sheetDate) setFocus(t);
+    shownToday = t;
+    renderAll();
+  }
+  document.addEventListener("visibilitychange", checkNewDay);
+  setInterval(checkNewDay, 60000);
   window.addEventListener("resize", scheduleFit);
   window.addEventListener("orientationchange", function(){ setTimeout(fitCalendar, 250); });
   if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleFit);
@@ -5188,11 +5181,12 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   }
   /* 나는교대자다 Pro 백업 JSON → 날짜 연속 문자열 payload (app.py build_work_payload 와 같은 형식) */
   function payloadFromBackup(data){
-    var recs = data.dayRecords || [], byDay = {}, i;
+    var recs = Array.isArray(data.dayRecords) ? data.dayRecords : [], byDay = {}, i;
     for (i = 0; i < recs.length; i++){
-      var r = recs[i];
-      var y = +r.year, m = +r.month, d = +r.day;
-      if (!y || !m || !d) continue;
+      var r = recs[i] || {};
+      var y = +r.year, m = +r.month, d = +r.day, real = new Date(y, m - 1, d);
+      /* 달력이 다루는 기간의 실제 날짜만 받는다 */
+      if (!(y >= MINY && y <= MAXY) || real.getFullYear() !== y || real.getMonth() !== m - 1 || real.getDate() !== d) continue;
       byDay[y + "-" + p2(m) + "-" + p2(d)] = r;
     }
     var list = Object.keys(byDay).sort();
@@ -5200,17 +5194,20 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     var codes = [], codeOf = {}, seq = [], memos = {};
     var cur = parseISO(list[0]), end = parseISO(list[list.length - 1]);
     while (cur <= end){
-      var s = isoOf(cur), w = (byDay[s] && byDay[s].work) || "";
-      if (!w){ seq.push("."); }
+      var s = isoOf(cur), w = byDay[s] && byDay[s].work;
+      if (!w || typeof w !== "string"){ seq.push("."); }
       else {
         var ci = codeOf[w];
-        if (ci === undefined){ codes.push(w); ci = codes.length - 1; codeOf[w] = ci; }
-        seq.push(ALPHA62.charAt(ci));
+        if (ci === undefined && codes.length >= ALPHA62.length){ seq.push("."); }
+        else {
+          if (ci === undefined){ codes.push(w); ci = codes.length - 1; codeOf[w] = ci; }
+          seq.push(ALPHA62.charAt(ci));
+        }
       }
       var rec = byDay[s];
       if (rec){
-        var slots = rec.memos || [], txt = [];
-        for (var j = 0; j < slots.length; j++) if (slots[j]) txt.push(slots[j]);
+        var slots = Array.isArray(rec.memos) ? rec.memos : [], txt = [];
+        for (var j = 0; j < slots.length; j++) if (slots[j] && typeof slots[j] === "string") txt.push(slots[j]);
         if (txt.length) memos[s] = txt.join("\n");
       }
       cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
@@ -5270,6 +5267,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
   function staticZipBlob(ov){
     var dates = {}, s;
     for (s in WORK){ if (Object.prototype.hasOwnProperty.call(WORK, s)) dates[s] = 1; }
+    for (s in MEMO){ if (Object.prototype.hasOwnProperty.call(MEMO, s) && MEMO[s]) dates[s] = 1; }
     for (s in ov){ if (Object.prototype.hasOwnProperty.call(ov, s)) dates[s] = 1; }
     var list = Object.keys(dates).sort(), recs = [], i;
     for (i = 0; i < list.length; i++){
@@ -5366,33 +5364,41 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
       return true;
     } catch(e){ return false; }
   }
-  /* .zip preferences(MINICAL_*) 를 화면 설정으로 옮긴다 — 이름·입사일·기본/날짜별 모닝콜 */
+  /* .zip preferences(MINICAL_*) 를 화면 설정으로 옮긴다 — 이름·입사일·기본/날짜별 모닝콜.
+     저장하지 못한 항목은 지금 값을 그대로 두고 이름을 failed 로 돌려준다 */
   function applyPrefs(prefs, has){
     prefs = prefs || {}; has = has || {};
-    if (has.name && prefs.name){ userName = String(prefs.name).slice(0,8); saveName(userName); }
+    var failed = [];
+    if (has.name && prefs.name){
+      var nm = String(prefs.name).slice(0,8);
+      if (saveName(nm)) userName = nm; else failed.push("이름");
+    }
     if (has.hireDate && /^\d{4}-\d{2}-\d{2}$/.test(prefs.hireDate || "")){
       var dt = parseISO(prefs.hireDate);
       if (!isNaN(dt.getTime()) && dt.getFullYear() >= 1950 && dt.getFullYear() <= 2100){
-        ENTRY = { y: dt.getFullYear(), m: dt.getMonth()+1, d: dt.getDate() };
-        try { localStorage.setItem(HIRE_KEY, prefs.hireDate); } catch(e){}
+        try {
+          localStorage.setItem(HIRE_KEY, prefs.hireDate);
+          ENTRY = { y: dt.getFullYear(), m: dt.getMonth()+1, d: dt.getDate() };
+        } catch(e){ failed.push("입사일"); }
       }
     }
     if (has.leaveBasis && (prefs.leaveBasis === "hire" || prefs.leaveBasis === "jan1")){
-      try { localStorage.setItem(LEAVE_KEY, prefs.leaveBasis); } catch(e){}
+      try { localStorage.setItem(LEAVE_KEY, prefs.leaveBasis); } catch(e){ failed.push("연차 기준"); }
     }
-    if (has.alarmAm && prefs.alarmAm) setAlarmDefaultValue("morning", prefs.alarmAm);
-    if (has.alarmOther && prefs.alarmOther) setAlarmDefaultValue("other", prefs.alarmOther);
+    var amOk = !(has.alarmAm && prefs.alarmAm) || setAlarmDefaultValue("morning", prefs.alarmAm);
+    var otherOk = !(has.alarmOther && prefs.alarmOther) || setAlarmDefaultValue("other", prefs.alarmOther);
+    if (!amOk || !otherOk) failed.push("기본 모닝콜");
     /* 날짜별 모닝콜 — 기본 규칙(서버 단발 예약·기본 시간)과 같은 시각은 따로 남기지 않는다 */
-    var day = prefs.dayAlarms || {}, dayCnt = 0, d;
+    var day = prefs.dayAlarms || {}, dayCnt = 0, dayFail = false, d;
     for (d in day){
       if (!Object.prototype.hasOwnProperty.call(day, d)) continue;
       var t = String(day[d] || "");
       if (!/^\d{2}:\d{2}$/.test(t)) continue;
       if (t === alarmRuleBase(d, WORK[d] || "")) continue;
-      alarmOvSet(d, t);
-      dayCnt++;
+      if (alarmOvSet(d, t)) dayCnt++; else dayFail = true;
     }
-    return dayCnt;
+    if (dayFail) failed.push("일일 모닝콜");
+    return { dayCnt: dayCnt, failed: failed };
   }
   function doRestore(j, opts){
     var p = j.payload || {}, prefs = j.prefs || {}, has = j.has || {};
@@ -5407,7 +5413,7 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
       if (opts && opts.keepPending && sigOf(localStorage.getItem(LS_PREFS_APPLIED)) === sig){ prefs = {}; has = {}; }
       else if (j.prefs) localStorage.setItem(LS_PREFS_APPLIED, sig);
     } catch(e){}
-    var dayCnt = applyPrefs(prefs, has);
+    var applied = applyPrefs(prefs, has);
     /* v1.3.32: 나만의 기념일 — 백업에 들어 있으면 목록 전체를 바꿔 넣는다 */
     var anivCnt = 0, anivFail = 0;
     if (has.anniversaries && Object.prototype.toString.call(prefs.anniversaries) === "[object Array]"){
@@ -5434,7 +5440,9 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     leaveYear = periodYearFor(isoOf(new Date(view.y, view.m-1, 1)));
     renderAll();
     renderDataNote();
-    return { cleared: cleared, dayAlarms: dayCnt, anniversaries: anivCnt, failed: anivFail };
+    /* 앱을 열며 적용할 때는 결과 창이 없으므로 여기서 알린다 */
+    if (opts && opts.keepPending && (anivFail || applied.failed.length)) toast(SAVE_FAIL);
+    return { cleared: cleared, dayAlarms: applied.dayCnt, anniversaries: anivCnt, failed: anivFail, failedPrefs: applied.failed };
   }
   function showRestoreResult(j, r){
     var has = j.has || {}, inc = [];
@@ -5445,8 +5453,12 @@ section[data-view="stats"] .heroc{padding:0 9px 10px}
     if (has.dayAlarms) inc.push("일일 모닝콜");
     if (has.anniversaries) inc.push("기념일 " + ((r && r.anniversaries) || 0) + "건");
     var title = "복원 완료 · 근무 " + (j.days||0).toLocaleString() + "일 · 메모 " + (j.memoCount||0).toLocaleString() + "건";
+    var lost = (r && r.failedPrefs) || [];
+    inc = inc.filter(function(x){ return lost.indexOf(x) < 0; });
     var sub = inc.length ? (inc.join("·") + " 포함") : "이 백업에는 개인 설정이 없어 근무·메모만 복원했습니다";
     if (r && r.failed) sub = "저장 공간이 없어 백업의 기념일 " + r.failed + "건은 넣지 못했고, 원래 기념일을 그대로 두었습니다";
+    if (lost.length) sub = "저장 공간이 없어 저장하지 못한 설정: " + lost.join("·")
+      + (r.failed ? ". 기념일 " + r.failed + "건도 넣지 못했고, 원래 기념일을 그대로 두었습니다" : "");
     setRestoreNote("", title, sub, "구글 캘린더 적용으로 서버 알람·캘린더도 맞출 수 있습니다");
     toast(r && r.cleared ? ("복원 완료 · 대기 중이던 변경 " + r.cleared + "건은 백업 내용으로 대체")
                           : "백업에서 복원했습니다");
