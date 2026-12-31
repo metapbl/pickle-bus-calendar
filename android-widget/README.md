@@ -382,7 +382,7 @@ gradle testReleaseUnitTest assembleRelease   # Android SDK + JDK 17 + Gradle 8.7
 - **라이트/다크 자동 전환**은 `@color` 리소스를 런처가 다시 읽어 반영합니다(Android 12+, v1.3.2). 한 줄에 두 색이 섞인 글의 뒷부분과 잔여 일수,
   그리고 Android 11 이하의 글자색은 다음 갱신(보통 15분) 때 바뀝니다.
 - 캘린더 변경 알림(`PROVIDER_CHANGED`)은 안드로이드 버전에 따라 앱에 전달되지 않을 수 있습니다.
-  그래서 v1.2.5 부터는 `RefreshWorker` 가 캘린더 변경을 직접 감시합니다.
+  그래서 v1.2.5 부터는 `RefreshWorker` 가 캘린더 변경을 직접 감시합니다. 앱이 꺼져 있던 때의 변경은 앱이 켜지면서 그립니다(v1.3.3).
 - **15분 주기도 정확한 시계는 아닙니다.** 안드로이드가 몇 분 늦출 수 있고, 절전 예외를 허용하지 않으면 더 밀립니다.
   휴대폰이 구글 캘린더를 동기화하기 전에는 새로고침해도 새 일정이 보이지 않습니다.
 - **세로 `2칸`(가장 낮은 크기)은 3행**까지 보입니다(v1.2.2). 카드가 `42.67dp` 로 두꺼워지는 대신 목록 영역을 꼭 채우므로,
@@ -397,6 +397,7 @@ gradle testReleaseUnitTest assembleRelease   # Android SDK + JDK 17 + Gradle 8.7
 | 경로 | 내용 |
 |---|---|
 | `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetProvider.kt` | 위젯 리시버(갱신·새로고침·자정) |
+| `app/src/main/java/io/github/metapbl/shiftwidget/ShiftWidgetApp.kt` | 앱이 새로 켜질 때 위젯을 한 번 그리기 (v1.3.3) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/RefreshWorker.kt` | 15분 주기·캘린더 변경 자동 새로고침 (v1.2.5) |
 | `app/src/main/java/io/github/metapbl/shiftwidget/MidnightScheduler.kt` | 자정 `00:00:05`·`00:01:15` 자동 갱신 알람 |
 | `app/src/main/java/io/github/metapbl/shiftwidget/WidgetUpdater.kt` | 위젯 한 장 그리기(머리말·꼬리말·목록 연결), 목록 영역을 행 수로 **균등 분할**한 카드 높이(소수점 그대로), `setScrollPosition(0)`, `↻` nonce, 연차 요약 (v1.2.3) |
